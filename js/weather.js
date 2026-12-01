@@ -9,6 +9,12 @@ window.WeatherEngine = (() => {
   const HA_NOI = { lat: 21.0285, lon: 105.8542, name: "Hà Nội" };
 
   const STORAGE_KEY = "hukeo_weather_data";
+  const CITY_CACHE_KEY = "hukeo_city_names";
+  // Open-Meteo / Nominatim are free and rate-limited (Open-Meteo has answered 429 during tests, Nominatim asks for
+  // light use). Weather younger than this, for a position within FRESH_NEAR_KM, is reused instead of fetched again.
+  const WEATHER_FRESH_MS = 15 * 60 * 1000;
+  const FRESH_NEAR_KM = 3;
+  const CITY_CACHE_MAX = 20;
 
   // WMO Weather interpretation table (Vietnamese)
   const WMO_CODES = {
@@ -149,8 +155,75 @@ window.WeatherEngine = (() => {
     ];
   }
 
-  // Fetch live weather from Open-Meteo
-  async function fetchForecast(lat, lon, cityName = null) {
+  // True when the weather we already have is recent and for (about) this position — no need to ask Open-Meteo again.
+  function isFreshFor(lat, lon, now = Date.now()) {
+    const w = currentWeather;
+    if (!w || w.fallback || typeof w.updatedAt !== "number") return false;
+    if (now - w.updatedAt < 0 || now - w.updatedAt >= WEATHER_FRESH_MS) return false;
+    if (typeof w.lat !== "number" || typeof w.lon !== "number") return false;
+    return getDistanceKm(lat, lon, w.lat, w.lon) < FRESH_NEAR_KM;
+  }
+
+  // City names from Nominatim, cached by position rounded to ~1 km so the same place is looked up only once.
+  function cityCacheKey(lat, lon) {
+    return `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  }
+
+  function readCityCache() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CITY_CACHE_KEY) || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function rememberCity(lat, lon, name) {
+    try {
+      const cache = readCityCache();
+      const key = cityCacheKey(lat, lon);
+      delete cache[key];
+      cache[key] = name;
+      const keys = Object.keys(cache);
+      keys.slice(0, Math.max(0, keys.length - CITY_CACHE_MAX)).forEach((k) => delete cache[k]);
+      localStorage.setItem(CITY_CACHE_KEY, JSON.stringify(cache));
+    } catch {
+      // ignore (private mode / storage full)
+    }
+  }
+
+  // Reverse geocoding via Nominatim (3.5 s timeout), cached. Returns null when unknown (the closest-city table is used).
+  async function lookupCity(lat, lon) {
+    const cached = readCityCache()[cityCacheKey(lat, lon)];
+    if (typeof cached === "string" && cached) return cached;
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 3500);
+      const geoRes = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=vi`,
+        { signal: ctrl.signal, headers: { "User-Agent": "HuKeoCuaSun-App/1.0" } }
+      );
+      clearTimeout(tid);
+      if (!geoRes.ok) return null;
+      const geo = await geoRes.json();
+      const addr = geo.address || {};
+      let cityName = addr.city || addr.state || addr.province || addr.county || null;
+      if (cityName) {
+        cityName = cityName.replace(/Thành phố\s*/i, "").replace(/Tỉnh\s*/i, "");
+        rememberCity(lat, lon, cityName);
+      }
+      return cityName;
+    } catch {
+      return null;
+    }
+  }
+
+  // Fetch live weather from Open-Meteo (skipped while the saved weather is fresh, unless force is set)
+  async function fetchForecast(lat, lon, cityName = null, { force = false } = {}) {
+    if (!force && isFreshFor(lat, lon)) {
+      notifyListeners();
+      return currentWeather;
+    }
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FBangkok`;
       const res = await fetch(url);
@@ -257,13 +330,15 @@ window.WeatherEngine = (() => {
       isDay: true,
       isRaining: false,
       caringMessage: "Hôm nay thời tiết Hải Phòng mát mẻ dễ chịu, em đi làm nhớ khoác thêm áo mỏng nha!",
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      fallback: true // made-up numbers: never counts as fresh weather
     };
     notifyListeners();
     return currentWeather;
   }
 
-  // Request actual user location with graceful fallback
+  // Request actual user location with graceful fallback ("📍 Vị trí" button: always fresh weather, except when the last
+  // update is under a minute old, so tapping repeatedly can't hammer the free API).
   function requestLocation(onSuccess, onError) {
     if (!navigator.geolocation) {
       if (onError) onError("Trình duyệt không hỗ trợ định vị");
@@ -273,29 +348,9 @@ window.WeatherEngine = (() => {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
-        let cityName = null;
-        try {
-          // Optional reverse geocoding via Nominatim with 3.5s timeout
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 3500);
-          const geoRes = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=vi`,
-            { signal: ctrl.signal, headers: { "User-Agent": "HuKeoCuaSun-App/1.0" } }
-          );
-          clearTimeout(tid);
-          if (geoRes.ok) {
-            const geo = await geoRes.json();
-            const addr = geo.address || {};
-            cityName = addr.city || addr.state || addr.province || addr.county || null;
-            if (cityName) {
-              cityName = cityName.replace(/Thành phố\s*/i, "").replace(/Tỉnh\s*/i, "");
-            }
-          }
-        } catch {
-          // Fall back to closest city table
-        }
-
-        const weather = await fetchForecast(latitude, longitude, cityName);
+        const recent = currentWeather && !currentWeather.fallback && Date.now() - currentWeather.updatedAt < 60000;
+        const cityName = await lookupCity(latitude, longitude);
+        const weather = await fetchForecast(latitude, longitude, cityName, { force: !recent });
         if (onSuccess) onSuccess(weather);
       },
       (err) => {
@@ -319,26 +374,9 @@ window.WeatherEngine = (() => {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
-        let cityName = null;
-        try {
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 3500);
-          const geoRes = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=vi`,
-            { signal: ctrl.signal, headers: { "User-Agent": "HuKeoCuaSun-App/1.0" } }
-          );
-          clearTimeout(tid);
-          if (geoRes.ok) {
-            const geo = await geoRes.json();
-            const addr = geo.address || {};
-            cityName = addr.city || addr.state || addr.province || addr.county || null;
-            if (cityName) {
-              cityName = cityName.replace(/Thành phố\s*/i, "").replace(/Tỉnh\s*/i, "");
-            }
-          }
-        } catch {
-          // Fallback to distance matching
-        }
+        // Same place, recent weather: no Nominatim and no Open-Meteo request at all
+        if (isFreshFor(latitude, longitude)) return;
+        const cityName = await lookupCity(latitude, longitude);
         await fetchForecast(latitude, longitude, cityName);
       },
       () => {

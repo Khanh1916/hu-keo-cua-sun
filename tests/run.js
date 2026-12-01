@@ -597,5 +597,96 @@ check("study modules never pay rewards directly",
     return [/\.candy\s*[+-]?=/.test(s) && `${f} edits state.candy`, /window\.addRewards/.test(s) && `${f} calls window.addRewards`];
   }));
 
-console.log(`\n${passes} passed, ${failures} failed\n`);
-process.exit(failures ? 1 : 0);
+// Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
+async function weatherCachingProblems() {
+  const vm = require("vm");
+  const out = [];
+  const store = {};
+  const calls = [];
+  let now = 1_800_000_000_000;
+  let position = { latitude: 20.85, longitude: 106.69 };
+  const RealDate = Date;
+  class FakeDate extends RealDate {
+    constructor(...a) { super(...(a.length ? a : [now])); }
+    static now() { return now; }
+  }
+  const base = {
+    console: { warn() {}, error() {}, log() {} },
+    Date: FakeDate, Math, JSON, Object, Array, String, Number, Boolean, Promise, Error,
+    setTimeout: () => 0, clearTimeout() {},
+    AbortController: class { constructor() { this.signal = {}; } abort() {} },
+    localStorage: {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; }
+    },
+    navigator: { geolocation: { getCurrentPosition: (ok) => ok({ coords: position }) } },
+    fetch: async (url) => {
+      calls.push(url.includes("nominatim") ? "city" : "weather");
+      if (url.includes("nominatim")) return { ok: true, json: async () => ({ address: { city: "Thành phố Hải Phòng" } }) };
+      return { ok: true, json: async () => ({ current: { temperature_2m: 25, weather_code: 1, is_day: 1 }, daily: {} }) };
+    }
+  };
+  const load = (extra = {}) => {
+    const sb = { ...base, ...extra, window: {} };
+    vm.createContext(sb);
+    vm.runInContext(read("js/weather.js"), sb);
+    return sb.window.WeatherEngine;
+  };
+  const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+  const count = (k) => calls.filter((c) => c === k).length;
+
+  const W = load();
+  W.init(); await settle();
+  if (count("weather") < 1) out.push("first open did not fetch weather");
+  if (count("city") !== 1) out.push(`first open looked up the city ${count("city")} times, want 1`);
+  const afterFirst = calls.length;
+
+  // Re-open 5 minutes later at the same place (new page = new engine, same localStorage)
+  now += 5 * 60 * 1000;
+  const W2 = load();
+  W2.init(); await settle();
+  if (calls.length !== afterFirst) out.push(`re-opening after 5 min at the same place made ${calls.length - afterFirst} requests, want 0`);
+  if (W2.getWeather().city !== "Hải Phòng") out.push(`reused weather has city "${W2.getWeather().city}", want "Hải Phòng"`);
+
+  // 20 minutes later: weather is refreshed, the city comes from the cache
+  now += 20 * 60 * 1000;
+  W.tryAutoLocate(true); await settle();
+  if (count("weather") < 2) out.push("weather older than 15 min was not refreshed");
+  if (count("city") !== 1) out.push("the same place was looked up on Nominatim again (city cache unused)");
+
+  // Moved 30 km within the 15 min: fetch again, and look up the new place once
+  now += 60 * 1000;
+  position = { latitude: 21.12, longitude: 106.69 };
+  const beforeMove = count("weather");
+  W.tryAutoLocate(true); await settle();
+  if (count("weather") !== beforeMove + 1) out.push("moving 30 km did not fetch new weather");
+  if (count("city") !== 2) out.push(`a new place was looked up ${count("city") - 1} times, want 1`);
+
+  // "📍 Vị trí" button forces new weather (more than a minute after the last update)
+  now += 2 * 60 * 1000;
+  const beforeBtn = count("weather");
+  let gotCb = false;
+  W.requestLocation(() => { gotCb = true; }, () => {}); await settle();
+  if (count("weather") !== beforeBtn + 1) out.push("the 📍 Vị trí button did not force a weather refresh");
+  if (!gotCb) out.push("the 📍 Vị trí button never called back");
+
+  // The made-up Hải Phòng fallback never counts as fresh
+  const F = load({
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async () => { calls.push("weather"); throw new Error("offline"); }
+  });
+  const before = count("weather");
+  await F.fetchForecast(20.8449, 106.6881, "Hải Phòng");
+  await F.fetchForecast(20.8449, 106.6881, "Hải Phòng");
+  if (count("weather") !== before + 2) out.push("after a failed fetch the fallback weather was treated as fresh");
+  return out;
+}
+
+const WEATHER_CHECK = "weather: reuse fresh weather, cache city names, 📍 button forces a refresh";
+weatherCachingProblems()
+  .then((problems) => check(WEATHER_CHECK, problems), (err) => check(WEATHER_CHECK, [String((err && err.stack) || err)]))
+  .then(() => {
+    console.log(`\n${passes} passed, ${failures} failed\n`);
+    process.exit(failures ? 1 : 0);
+  });
