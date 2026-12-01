@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=91" />
+  <link rel="stylesheet" href="css/style.css?v=92" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -199,7 +199,7 @@
         <button class="close-btn pixel-btn" aria-label="Đóng" id="btnCloseMiniGame">✕</button>
       </div>
 
-      <!-- Arcade Menu (5 Games) -->
+      <!-- Arcade Menu (6 Games) -->
       <div id="arcadeMenu" class="arcade-menu">
         <p class="modal-subtitle">Góc trò chơi tuổi thơ Vườn trẻ Kim Đồng Hải Phòng để em giải trí và tích kẹo nhé:</p>
         <p class="arcade-candy-left" id="arcadeCandyLeft"></p>
@@ -250,6 +250,16 @@
             <span class="arcade-name">Ghép Cặp Kỷ Niệm</span>
             <span class="arcade-desc">Lật tìm các cặp thẻ bài kỷ niệm Hải Phòng - Hà Nội, rèn luyện trí nhớ!</span>
             <span class="arcade-best" id="bestMemoryText">Kỷ lục: 0</span>
+          </div>
+          <span class="arcade-play-tag">Chơi ▶</span>
+        </button>
+
+        <button class="arcade-card pixel-btn btn-cream" data-game="banhmi">
+          <span class="arcade-icon">🥖</span>
+          <div class="arcade-info">
+            <span class="arcade-name">Quán Bánh Mì Cay</span>
+            <span class="arcade-desc">Làm bánh mì cay, pha trà đá đúng món khách gọi trước khi họ hết kiên nhẫn!</span>
+            <span class="arcade-best" id="bestBanhMiText">Kỷ lục: 0</span>
           </div>
           <span class="arcade-play-tag">Chơi ▶</span>
         </button>
@@ -559,20 +569,21 @@
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=91"></script>
-  <script defer src="js/lunar.js?v=91"></script>
-  <script defer src="js/weather.js?v=91"></script>
-  <script defer src="js/audio.js?v=91"></script>
-  <script defer src="js/sprites.js?v=91"></script>
-  <script defer src="js/room.js?v=91"></script>
-  <script defer src="js/minigame.js?v=91"></script>
-  <script defer src="js/game_crossing.js?v=91"></script>
-  <script defer src="js/game_flappy.js?v=91"></script>
-  <script defer src="js/game_nonla.js?v=91"></script>
-  <script defer src="js/game_memory.js?v=91"></script>
-  <script defer src="js/chinese.js?v=91"></script>
-  <script defer src="js/english.js?v=91"></script>
-  <script defer src="js/photos.js?v=91"></script>
-  <script defer src="js/app.js?v=91"></script>
+  <script defer src="js/data.js?v=92"></script>
+  <script defer src="js/lunar.js?v=92"></script>
+  <script defer src="js/weather.js?v=92"></script>
+  <script defer src="js/audio.js?v=92"></script>
+  <script defer src="js/sprites.js?v=92"></script>
+  <script defer src="js/room.js?v=92"></script>
+  <script defer src="js/minigame.js?v=92"></script>
+  <script defer src="js/game_crossing.js?v=92"></script>
+  <script defer src="js/game_flappy.js?v=92"></script>
+  <script defer src="js/game_nonla.js?v=92"></script>
+  <script defer src="js/game_memory.js?v=92"></script>
+  <script defer src="js/game_banhmi.js?v=92"></script>
+  <script defer src="js/chinese.js?v=92"></script>
+  <script defer src="js/english.js?v=92"></script>
+  <script defer src="js/photos.js?v=92"></script>
+  <script defer src="js/app.js?v=92"></script>
 </body>
 </html>

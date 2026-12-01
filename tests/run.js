@@ -599,6 +599,168 @@ check("study modules never pay rewards directly",
     return [/\.candy\s*[+-]?=/.test(s) && `${f} edits state.candy`, /window\.addRewards/.test(s) && `${f} calls window.addRewards`];
   }));
 
+// ---------------------------------------------------------------------------------------------------------------
+// Arcade: every card in the menu is fully wired (a missing piece = a game that never pauses, never saves its best, …)
+check("every arcade game is wired: meta, best score, pause list, exit list, init", (() => {
+  const out = [];
+  const keys = [...html.matchAll(/class="arcade-card[^"]*" data-game="([a-z]+)"/g)].map((m) => m[1]);
+  if (keys.length < 6) out.push(`only ${keys.length} arcade cards`);
+  const metaSrc = app.slice(app.indexOf("const ARCADE_META = {"), app.indexOf("function stopAllGames"));
+  const stopList = (app.match(/const games = \[([^\]]+)\]/) || [])[1] || "";
+  const exitSrc = extractFunction(app, "handleAppExitOrHide");
+  const menuSrc = extractFunction(app, "showArcadeMenu");
+  const defaults = app.slice(app.indexOf("const DEFAULT_STATE = {"), app.indexOf("ownedDecor:"));
+  keys.forEach((k) => {
+    const block = (metaSrc.match(new RegExp(`\\n    ${k}: \\{([\\s\\S]*?)\\n    \\}`)) || [])[1];
+    if (!block) return out.push(`${k}: no ARCADE_META entry`);
+    const mod = (block.match(/mod: \(\) => (\w+)/) || [])[1];
+    const bestKey = (block.match(/bestKey: "(\w+)"/) || [])[1];
+    if (!mod) return out.push(`${k}: ARCADE_META has no mod`);
+    if (!new RegExp(`\\b${mod}\\b`).test(stopList)) out.push(`${k}: ${mod} missing from stopAllGames (never suspended)`);
+    if (!new RegExp(`\\b${mod}\\.isRunning\\(\\)`).test(exitSrc)) out.push(`${k}: ${mod} missing from handleAppExitOrHide`);
+    if (!new RegExp(`${mod}\\.init\\(mgCanvas[\\s\\S]{0,200}handleArcadeGameOver\\("${k}"`).test(app)) out.push(`${k}: ${mod}.init does not report to handleArcadeGameOver("${k}")`);
+    if (!bestKey || !new RegExp(`\\b${bestKey}: 0`).test(defaults)) out.push(`${k}: bestKey ${bestKey} not in DEFAULT_STATE`);
+    const bestEl = (html.match(new RegExp(`data-game="${k}"[\\s\\S]*?id="(best\\w+Text)"`)) || [])[1];
+    if (!bestEl || !menuSrc.includes(bestEl)) out.push(`${k}: best-score label not refreshed in showArcadeMenu`);
+  });
+  return out;
+})());
+
+// Quán Bánh Mì Cay: run the real game headless (stub canvas/audio/sprites, manual requestAnimationFrame).
+check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry customers end the run, 60 Hz = 120 Hz", (() => {
+  const vm = require("vm");
+  const src = read("js/game_banhmi.js");
+  const out = [];
+  const make = () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const listeners = {};
+    const winListeners = {};
+    let rafCb = null;
+    const ctxStub = new Proxy({ measureText: () => ({ width: 30 }) }, {
+      get: (t, k) => (k in t ? t[k] : () => {}),
+      set: (t, k, v) => { t[k] = v; return true; }
+    });
+    const canvas = {
+      width: 240,
+      height: 280,
+      getContext: () => ctxStub,
+      addEventListener: (type, fn) => { listeners[type] = fn; },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 280 })
+    };
+    const sounds = [];
+    const sb = {
+      window: { addEventListener: (type, fn) => { winListeners[type] = fn; } },
+      Math: Object.assign(Object.create(Math), { random: rand }),
+      AudioManager: new Proxy({}, { get: (t, k) => () => sounds.push(k) }),
+      PixelSprites: { px() {}, drawKhanh() {}, drawBong() {} },
+      requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
+      cancelAnimationFrame: () => { rafCb = null; },
+      console
+    };
+    vm.createContext(sb);
+    vm.runInContext(src, sb);
+    const G = sb.window.BanhMiGame;
+    const result = { overs: [] };
+    G.init(canvas, { onHudUpdate() {}, onGameOver: (r) => result.overs.push(r) });
+    let t = 0;
+    const run = (ms, hz = 60) => {
+      const step = 1000 / hz;
+      for (let e = 0; e < ms; e += step) {
+        t += step;
+        const cb = rafCb;
+        rafCb = null;
+        if (cb) cb(t);
+      }
+    };
+    const tap = (x, y) => listeners.pointerdown({ clientX: x, clientY: y, preventDefault() {} });
+    const tapIng = (id) => {
+      const b = G.snapshot().layout.buttons.find((x) => x.id === id);
+      tap(b.x, b.y);
+    };
+    const tapCustomer = (c) => tap(c.x, G.snapshot().layout.customerY);
+    return { G, run, tapIng, tapCustomer, result, winListeners, sounds };
+  };
+
+  // 1) serve the first customer correctly
+  const a = make();
+  a.G.start();
+  a.run(1200);
+  let s = a.G.snapshot();
+  const first = s.customers.find((c) => c.state === "wait");
+  if (!first) return ["no customer waiting after 1.2 s"];
+  a.tapIng("pate"); // a filling without bread does nothing
+  if (a.G.snapshot().tray) out.push("a filling without bread started a sandwich");
+  if (first.order.kind === "tra") a.tapIng("tra");
+  else {
+    a.tapIng("banh");
+    [...first.order.fillings].reverse().forEach((f) => a.tapIng(f)); // any order of fillings is fine
+  }
+  a.tapCustomer(first);
+  s = a.G.snapshot();
+  if (s.served !== 1 || s.score <= 0) out.push(`correct delivery gave served ${s.served}, score ${s.score}`);
+  if (s.tray) out.push("tray not emptied after delivery");
+
+  // 2) a wrong order costs patience, not points
+  a.run(5000);
+  s = a.G.snapshot();
+  const next = s.customers.find((c) => c.state === "wait");
+  if (!next) out.push("no second customer");
+  else {
+    const before = s.score;
+    if (next.order.kind === "tra") a.tapIng("banh");
+    else a.tapIng("tra");
+    a.tapCustomer(next);
+    const after = a.G.snapshot();
+    const n2 = after.customers.find((c) => c.slot === next.slot);
+    if (after.score !== before) out.push("a wrong order changed the score");
+    if (!n2 || n2.patience > next.patience - Math.round(next.patienceMax * 0.2)) out.push("a wrong order did not cost patience");
+  }
+
+  // 3) nobody served: three customers leave angry, the run ends exactly once
+  a.run(120000);
+  s = a.G.snapshot();
+  if (a.G.isRunning()) out.push(`still running after 2 idle minutes (lives ${s.lives})`);
+  if (a.result.overs.length !== 1) out.push(`onGameOver called ${a.result.overs.length} times`);
+  else if (typeof a.result.overs[0].score !== "number" || !a.result.overs[0].reason) out.push("game-over result lacks score/reason");
+  if (s.lives !== 0) out.push(`lives ${s.lives} at the end, want 0`);
+
+  // 4) keys are ignored while not running (rule 6)
+  let prevented = false;
+  a.winListeners.keydown({ key: "1", target: {}, preventDefault: () => { prevented = true; } });
+  if (prevented) out.push("keydown handled while the game is not running");
+
+  // 5) fixed-step timing: 1 s at 120 Hz drains the same patience as 1 s at 60 Hz
+  const drain = (hz) => {
+    const g = make();
+    g.G.start();
+    g.run(1200);
+    const c0 = g.G.snapshot().customers.find((c) => c.state === "wait");
+    g.run(1000, hz);
+    const c1 = g.G.snapshot().customers.find((c) => c.slot === c0.slot);
+    return c0.patience - c1.patience;
+  };
+  const d60 = drain(60);
+  const d120 = drain(120);
+  // (±3 steps of float rounding in this loop; a frame-counting bug would drain ~120 at 120 Hz)
+  if (Math.abs(d60 - d120) > 3 || d60 < 55) out.push(`patience drained ${d60} at 60 Hz vs ${d120} at 120 Hz`);
+
+  // 6) suspended runs do not move
+  const p = make();
+  p.G.start();
+  p.run(1200);
+  const w0 = p.G.snapshot().customers.find((c) => c.state === "wait");
+  p.G.suspend();
+  p.run(3000);
+  const w1 = p.G.snapshot().customers.find((c) => c.slot === w0.slot);
+  if (!p.G.isPaused() || w1.patience !== w0.patience) out.push("patience kept draining while suspended");
+  p.G.resume();
+  p.run(500);
+  if (p.G.snapshot().customers.find((c) => c.slot === w0.slot).patience >= w0.patience) out.push("resume did not continue the run");
+  if (/setTimeout|setInterval/.test(src)) out.push("game_banhmi.js uses setTimeout/setInterval (use update() steps)");
+  return out;
+})());
+
 // Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
 async function weatherCachingProblems() {
   const vm = require("vm");

@@ -105,7 +105,7 @@
 
     await test("app loads: every module is on window", () => {
       const names = ["GameState", "RoomScene", "PixelSprites", "AudioManager", "MiniGame", "CrossingGame", "FlappyGame",
-        "NonLaGame", "MemoryGame", "EnglishApp", "ChineseApp", "GAME_DATA", "showToast"];
+        "NonLaGame", "MemoryGame", "BanhMiGame", "EnglishApp", "ChineseApp", "GAME_DATA", "showToast"];
       return names.filter((n) => !w[n]).map((n) => `window.${n} missing`);
     });
 
@@ -119,7 +119,7 @@
     });
 
     // ---- every mini-game: start → leave the app (pagehide) → paused overlay → resume ----
-    const GAMES = { catch: "MiniGame", crossing: "CrossingGame", flappy: "FlappyGame", nonla: "NonLaGame", memory: "MemoryGame" };
+    const GAMES = { catch: "MiniGame", crossing: "CrossingGame", flappy: "FlappyGame", nonla: "NonLaGame", memory: "MemoryGame", banhmi: "BanhMiGame" };
     for (const [key, modName] of Object.entries(GAMES)) {
       await test(`${key}: leaving mid-game pauses it, resume continues`, async () => {
         const mod = w[modName];
@@ -148,6 +148,43 @@
         return problems;
       });
     }
+
+    await test("Quán Bánh Mì Cay: tap ingredients and the customer to serve an order", async () => {
+      const G = w.BanhMiGame;
+      const problems = [];
+      click($("btnPlayMiniGame"));
+      await sleep(100);
+      click(doc.querySelector('.arcade-card[data-game="banhmi"]'));
+      await sleep(150);
+      if (G.isPaused()) G.stop();
+      click($("btnStartMiniGame"));
+      const canvas = $("miniGameCanvas");
+      const tapAt = (x, y) => {
+        const r = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new w.PointerEvent("pointerdown", {
+          clientX: r.left + (x * r.width) / 240, clientY: r.top + (y * r.height) / 280, bubbles: true, cancelable: true
+        }));
+      };
+      const waiting = () => G.snapshot().customers.find((c) => c.state === "wait");
+      if (!(await waitFor(() => waiting(), 5000))) problems.push("no customer came to the counter");
+      else {
+        const c = waiting();
+        const btn = (id) => G.snapshot().layout.buttons.find((b) => b.id === id);
+        const items = c.order.kind === "tra" ? ["tra"] : ["banh", ...c.order.fillings];
+        items.forEach((id) => tapAt(btn(id).x, btn(id).y));
+        const tray = G.snapshot().tray;
+        if (!tray || tray.kind !== c.order.kind || tray.fillings.length !== c.order.fillings.length) problems.push(`tray after taps: ${JSON.stringify(tray)}`);
+        tapAt(c.x, G.snapshot().layout.customerY);
+        await sleep(50);
+        const s = G.snapshot();
+        if (s.served !== 1) problems.push(`served ${s.served} after delivering`);
+        if (String(s.score) !== $("mgScore").textContent) problems.push(`HUD score ${$("mgScore").textContent}, game ${s.score}`);
+      }
+      G.stop();
+      click($("btnCloseMiniGame"));
+      await sleep(100);
+      return problems;
+    });
 
     await test("study rewards stop at 4 per day", () => {
       const st = w.GameState.get();

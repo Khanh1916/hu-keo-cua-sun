@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bestFlappy: 0,
     bestNonla: 0,
     bestMemory: 0,
+    bestBanhMi: 0,
     ownedDecor: [],
     placedDecor: [],
     visitDays: 0, // different local days the app was opened (the shared plant grows with it)
@@ -1268,7 +1269,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   );
 
-  // Arcade Hub Setup (4 Mini-Games)
+  // Arcade Hub Setup (6 Mini-Games)
   let activeGameKey = "catch";
   const mgCanvas = document.getElementById("miniGameCanvas");
 
@@ -1317,12 +1318,21 @@ document.addEventListener("DOMContentLoaded", () => {
       bestKey: "bestMemory",
       defaultLives: "🎯 12 lượt",
       mod: () => MemoryGame
+    },
+    banhmi: {
+      title: "🥖 Quán Bánh Mì Cay",
+      overlayTitle: "Quán Bánh Mì Cay Của Sún 🥖",
+      overlayDesc: `Khách gọi món trong <strong>bong bóng</strong> trên đầu. Chạm <strong>Bánh mì</strong> trước, thêm đủ nhân (thứ tự nào cũng được), rồi <strong>chạm vào vị khách</strong> để giao. Có người chỉ gọi <strong>Trà đá</strong> thôi nha!<br />Để khách chờ hết thanh kiên nhẫn là họ giận bỏ về, 3 lần là đóng quán 😅`,
+      hint: "Chạm nguyên liệu rồi chạm khách để giao • Máy tính: phím 1–7, 0 để bỏ, Q/W/E giao cho khách trái/giữa/phải",
+      bestKey: "bestBanhMi",
+      defaultLives: "❤️❤️❤️",
+      mod: () => BanhMiGame
     }
   };
 
   // Default: every running game is *suspended* (run kept, resumable from the overlay). forceStop ends them.
   function stopAllGames(forceStop = false) {
-    const games = [MiniGame, CrossingGame, FlappyGame, NonLaGame, window.MemoryGame].filter(Boolean);
+    const games = [MiniGame, CrossingGame, FlappyGame, NonLaGame, window.MemoryGame, window.BanhMiGame].filter(Boolean);
     games.forEach((g) => {
       if (forceStop) g.stop();
       else if (g.isRunning()) g.suspend();
@@ -1491,6 +1501,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  if (window.BanhMiGame) {
+    BanhMiGame.init(mgCanvas, {
+      onHudUpdate: handleArcadeHud,
+      onGameOver: (res) => handleArcadeGameOver("banhmi", res)
+    });
+  }
+
   function showArcadeMenu() {
     stopAllGames(false);
     document.getElementById("bestCatchText").textContent = `Kỷ lục: ${state.bestScore}`;
@@ -1499,6 +1516,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("bestNonlaText").textContent = `Kỷ lục: ${state.bestNonla}`;
     const bestMemEl = document.getElementById("bestMemoryText");
     if (bestMemEl) bestMemEl.textContent = `Kỷ lục: ${state.bestMemory || 0}`;
+    const bestBanhMiEl = document.getElementById("bestBanhMiText");
+    if (bestBanhMiEl) bestBanhMiEl.textContent = `Kỷ lục: ${state.bestBanhMi || 0}`;
     document.getElementById("arcadeTitle").textContent = "🎮 Vườn Trẻ Kim Đồng";
     renderArcadeCandyLeft();
     document.getElementById("btnBackArcade").classList.add("hidden");
@@ -1938,7 +1957,8 @@ document.addEventListener("DOMContentLoaded", () => {
       CrossingGame.isRunning() ||
       FlappyGame.isRunning() ||
       NonLaGame.isRunning() ||
-      Boolean(window.MemoryGame && MemoryGame.isRunning());
+      Boolean(window.MemoryGame && MemoryGame.isRunning()) ||
+      Boolean(window.BanhMiGame && BanhMiGame.isRunning());
     stopAllGames();
     // Catch/Crossing/Flappy get stopped and Memory/Non La suspended; without an overlay the player returns to a frozen
     // canvas with no button. openArcadeGame() shows the paused-resume overlay or a fresh-start overlay as appropriate.
