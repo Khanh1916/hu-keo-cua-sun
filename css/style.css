@@ -838,6 +838,14 @@ body {
   color: var(--pink-accent);
 }
 
+.arcade-bonus-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #b26a00;
+}
+
 .arcade-play-tag {
   font-family: var(--font-pixel);
   font-size: 12px;

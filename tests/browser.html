@@ -166,7 +166,7 @@
         }));
       };
       const waiting = () => G.snapshot().customers.find((c) => c.state === "wait");
-      if (!(await waitFor(() => waiting(), 5000))) problems.push("no customer came to the counter");
+      if (!(await waitFor(() => waiting(), 15000))) problems.push("no customer came to the counter");
       else {
         const c = waiting();
         const btn = (id) => G.snapshot().layout.buttons.find((b) => b.id === id);

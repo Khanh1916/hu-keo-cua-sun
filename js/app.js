@@ -45,7 +45,8 @@ document.addEventListener("DOMContentLoaded", () => {
       talkCount: 0,
       lastTalkAt: 0,
       vinylCount: 0,
-      arcadeCandy: 0 // candy paid by mini-games today (capped by ARCADE_DAILY_CANDY)
+      arcadeCandy: 0, // candy paid by mini-games today (capped by ARCADE_DAILY_CANDY)
+      arcadeFirstRuns: [] // game keys whose first rewarded run today already paid ARCADE_FIRST_RUN_BONUS
     },
     dailyStudy: {
       date: "",
@@ -59,6 +60,10 @@ document.addEventListener("DOMContentLoaded", () => {
       claimed: false
     }
   };
+
+  // Daily quests (3 small tasks): one claim per day.
+  const QUEST_CANDY = 35;
+  const QUEST_XP = 35;
 
   // Max rewarded quiz/match rounds per day across Chinese + English (daily 5-words lessons have their own once-a-day flag).
   const STUDY_DAILY_LIMIT = 4;
@@ -491,7 +496,7 @@ document.addEventListener("DOMContentLoaded", () => {
       changed = true;
     }
     if (!state.dailyInteractions || state.dailyInteractions.date !== todayStr) {
-      state.dailyInteractions = { ...DEFAULT_STATE.dailyInteractions, date: todayStr };
+      state.dailyInteractions = { ...freshDefaults().dailyInteractions, date: todayStr }; // deep copy: holds an array
       changed = true;
     }
     if (!state.dailyStudy || state.dailyStudy.date !== todayStr) {
@@ -586,6 +591,9 @@ document.addEventListener("DOMContentLoaded", () => {
       listEl.appendChild(row);
     });
 
+    const rewardVal = document.querySelector("#questRewardBox .quest-reward-val");
+    if (rewardVal) rewardVal.textContent = `+${QUEST_CANDY} 🍬 Kẹo & +${QUEST_XP} XP`;
+
     const allDone = q.hugDone && q.feedDone && q.gameDone;
     const btnClaim = document.getElementById("btnClaimQuests");
     if (btnClaim) {
@@ -616,13 +624,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     q.claimed = true;
-    addRewards(35, 25);
+    addRewards(QUEST_XP, QUEST_CANDY);
     saveState();
     renderHUD();
     renderQuestsModal();
     updateQuestDot();
     AudioManager.playLevelUp();
-    showToast("🎉 Đã nhận thưởng ngày: +25 🍬 & +35 XP!");
+    showToast(`🎉 Đã nhận thưởng ngày: +${QUEST_CANDY} 🍬 & +${QUEST_XP} XP!`);
   }
 
   // Render Food Tray with Daily Free Meals & Candy Sink
@@ -1344,10 +1352,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Per-game payout limits (see handleArcadeGameOver). HUD mirrors the cap so players are not promised more than they get.
-  const ARCADE_MAX_CANDY = 4;
+  const ARCADE_MAX_CANDY = 6;
   const ARCADE_MIN_SCORE_FOR_REWARD = 10;
   // Candy from mini-games per local day (saved in dailyInteractions, so reloading can't reset it). XP keeps flowing.
-  const ARCADE_DAILY_CANDY = 45;
+  const ARCADE_DAILY_CANDY = 80;
+  // First rewarded run (score ≥ ARCADE_MIN_SCORE_FOR_REWARD) of each game each day pays this on top, outside the daily cap:
+  // up to 6 × 3 = 18 a day, and it nudges the player to try different games.
+  const ARCADE_FIRST_RUN_BONUS = 3;
+
+  function firstRunsToday() {
+    const di = state.dailyInteractions;
+    if (!Array.isArray(di.arcadeFirstRuns)) di.arcadeFirstRuns = [];
+    return di.arcadeFirstRuns;
+  }
 
   function arcadeCandyLeft() {
     syncDailyReset();
@@ -1359,6 +1376,19 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("arcadeCandyLeft").textContent = left > 0
       ? `🍬 Kẹo từ game hôm nay: còn ${left}/${ARCADE_DAILY_CANDY}`
       : `🍬 Hôm nay đã nhận đủ ${ARCADE_DAILY_CANDY} kẹo từ game, vẫn chơi được để lấy thân mật & kỷ lục nha`;
+    const done = firstRunsToday();
+    document.querySelectorAll(".arcade-card").forEach((card) => {
+      let tag = card.querySelector(".arcade-bonus-tag");
+      if (!tag) {
+        tag = document.createElement("span");
+        tag.className = "arcade-bonus-tag";
+        const info = card.querySelector(".arcade-info");
+        if (info) info.appendChild(tag);
+      }
+      const open = !done.includes(card.dataset.game);
+      tag.textContent = open ? `🌟 +${ARCADE_FIRST_RUN_BONUS} 🍬 cho ván đầu hôm nay` : "";
+      tag.classList.toggle("hidden", !open);
+    });
   }
 
   function handleArcadeHud({ score, candies, lives, livesText }) {
@@ -1377,7 +1407,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (isNewBest) state[meta.bestKey] = score;
     document.getElementById("mgBest").textContent = state[meta.bestKey];
 
-    // Candies capped 0-4 per run (+1 bonus if new best), XP 2-5; ARCADE_DAILY_CANDY caps the day.
+    // Candies capped 0-ARCADE_MAX_CANDY per run (+1 bonus if new best), XP 2-5; ARCADE_DAILY_CANDY caps the day.
+    // The first rewarded run of each game today adds ARCADE_FIRST_RUN_BONUS outside that cap.
     // Runs below ARCADE_MIN_SCORE_FOR_REWARD pay nothing, so dying instantly cannot be farmed for XP.
     const rewarded = score >= ARCADE_MIN_SCORE_FOR_REWARD;
     let finalCandies = rewarded ? Math.max(0, Math.min(ARCADE_MAX_CANDY, candies || 0)) : 0;
@@ -1385,8 +1416,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const earnedCandies = finalCandies;
     finalCandies = Math.min(finalCandies, arcadeCandyLeft());
     state.dailyInteractions.arcadeCandy = (state.dailyInteractions.arcadeCandy || 0) + finalCandies;
+    const firstRuns = firstRunsToday();
+    const firstBonus = rewarded && !firstRuns.includes(gameKey) ? ARCADE_FIRST_RUN_BONUS : 0;
+    if (firstBonus) firstRuns.push(gameKey);
     const xpEarned = rewarded ? Math.max(2, Math.min(5, Math.floor(score / 35))) : 0;
-    addRewards(xpEarned, finalCandies);
+    addRewards(xpEarned, finalCandies + firstBonus);
 
     if (score >= 50 && state.dailyQuests && !state.dailyQuests.gameDone) {
       state.dailyQuests.gameDone = true;
@@ -1410,7 +1444,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     resultBox.innerHTML = `
       Điểm số: <strong>${score}</strong> ${isNewBest ? "🏆 (Kỷ lục mới!)" : ""}<br />
-      Thu hoạch: <strong>+${finalCandies} 🍬</strong> và <strong>+${xpEarned} thân mật</strong>!
+      Thu hoạch: <strong>+${finalCandies + firstBonus} 🍬</strong> và <strong>+${xpEarned} thân mật</strong>!
+      ${firstBonus ? `<br /><small>🌟 Lần đầu chơi trò này hôm nay: đã gồm +${firstBonus} 🍬 thưởng</small>` : ""}
       ${earnedCandies > finalCandies ? `<br /><small>Hôm nay kẹo từ game đã đủ ${ARCADE_DAILY_CANDY} 🍬, mai chơi tiếp nha!</small>` : ""}
     `;
     resultBox.classList.remove("hidden");

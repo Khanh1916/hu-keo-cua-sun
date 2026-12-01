@@ -196,7 +196,7 @@ window.BanhMiGame = (() => {
         points += 5;
         candies += 1;
       }
-      if (served % 5 === 0) {
+      if (served % 4 === 0) {
         candies += 1;
         say(`🎉 Đã bán ${served} món! +1 🍬`, "#E46B94");
         AudioManager.playPowerup();

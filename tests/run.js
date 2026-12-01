@@ -384,28 +384,53 @@ check("economy: decor affordable in ~2–3 months, mini-game candy capped per da
   const el = () => ({ textContent: "", innerHTML: "", classList: { add() {}, remove() {} } });
   const els = {};
   const doc = { getElementById: (id) => (els[id] = els[id] || el()) };
-  const st = { bestScore: 999, dailyInteractions: { arcadeCandy: 0 }, dailyQuests: { gameDone: true } };
+  const st = { bestScore: 999, bestFlappy: 999, dailyInteractions: { arcadeCandy: 0, arcadeFirstRuns: [] }, dailyQuests: { gameDone: true } };
   let paid = 0;
   let run;
   try {
     run = new Function("document", "state", "addRewards",
-      `const ARCADE_META = { catch: { bestKey: "bestScore" } };
+      `const ARCADE_META = { catch: { bestKey: "bestScore" }, flappy: { bestKey: "bestFlappy" } };
 ${(app.match(/const ARCADE_MAX_CANDY = \d+;/) || [""])[0]} const ARCADE_MIN_SCORE_FOR_REWARD = 10;
 ${(app.match(/const ARCADE_DAILY_CANDY = \d+;/) || [""])[0]}
+${(app.match(/const ARCADE_FIRST_RUN_BONUS = \d+;/) || [""])[0]}
 function syncDailyReset() {} function saveState() {} function updateQuestDot() {}
+${extractFunction(app, "firstRunsToday")}
 ${extractFunction(app, "arcadeCandyLeft")}
 ${(() => { const m = "function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason })"; return app.slice(app.indexOf(m), balancedRange(app, m).end); })()}
 return handleArcadeGameOver;`)(doc, st, (xp, c) => { paid += c; });
   } catch (e) {
     return [...out, `cannot load handleArcadeGameOver/arcadeCandyLeft (${e.message})`];
   }
-  const cap = Number((app.match(/const ARCADE_DAILY_CANDY = (\d+);/) || [])[1]);
-  if (!(cap >= 20 && cap <= 60)) out.push(`ARCADE_DAILY_CANDY = ${cap}, keep it 20–60 (decor pacing)`);
-  for (let i = 0; i < 40; i++) run("catch", { score: 100, candies: 9 });
-  if (paid !== cap) out.push(`40 big runs paid ${paid}, want the daily cap of ${cap}`);
+  const num = (name) => Number((app.match(new RegExp(`const ${name} = (\\d+);`)) || [])[1]);
+  const cap = num("ARCADE_DAILY_CANDY");
+  const perRun = num("ARCADE_MAX_CANDY");
+  const bonus = num("ARCADE_FIRST_RUN_BONUS");
+  const quest = num("QUEST_CANDY");
+  if (!(cap >= 40 && cap <= 100)) out.push(`ARCADE_DAILY_CANDY = ${cap}, keep it 40–100 (decor pacing)`);
+  if (!(perRun >= 3 && perRun <= 8)) out.push(`ARCADE_MAX_CANDY = ${perRun}, keep it 3–8`);
+  if (!(bonus >= 1 && bonus <= 5)) out.push(`ARCADE_FIRST_RUN_BONUS = ${bonus}, keep it 1–5`);
+  if (!(quest >= 15 && quest <= 50)) out.push(`QUEST_CANDY = ${quest}, keep it 15–50`);
+  // A tiny first run pays nothing and does not use up the first-run bonus
+  run("catch", { score: 5, candies: 9 });
+  if (paid !== 0) out.push(`a run under 10 points paid ${paid}`);
+  // One run: per-run cap + first-run bonus; then 40 more runs stop at the daily cap; the bonus is not paid twice
+  run("catch", { score: 100, candies: 99 });
+  if (paid !== perRun + bonus) out.push(`first big run paid ${paid}, want ${perRun} + ${bonus} first-run bonus`);
+  for (let i = 0; i < 40; i++) run("catch", { score: 100, candies: 99 });
+  if (paid !== cap + bonus) out.push(`41 big runs of one game paid ${paid}, want the daily cap ${cap} + one bonus ${bonus}`);
   if (st.dailyInteractions.arcadeCandy !== cap) out.push(`dailyInteractions.arcadeCandy = ${st.dailyInteractions.arcadeCandy}, want ${cap}`);
   if (!/cap|đủ/.test(els.mgResultBox.innerHTML)) out.push("the result screen doesn't say the daily game candy is used up");
-  if (!/arcadeCandy: 0/.test(app.slice(app.indexOf("dailyInteractions: {"), app.indexOf("dailyStudy: {")))) out.push("arcadeCandy missing from DEFAULT_STATE.dailyInteractions (daily reset)");
+  // Another game's first run still pays its bonus even after the cap (separate door, max 6 × bonus a day)
+  run("flappy", { score: 100, candies: 99 });
+  if (paid !== cap + 2 * bonus) out.push(`a second game's first run after the cap paid ${paid - cap - bonus}, want ${bonus}`);
+  if (!/Lần đầu/.test(els.mgResultBox.innerHTML)) out.push("the result screen doesn't mention the first-run bonus");
+  const di = app.slice(app.indexOf("dailyInteractions: {"), app.indexOf("dailyStudy: {"));
+  if (!/arcadeCandy: 0/.test(di)) out.push("arcadeCandy missing from DEFAULT_STATE.dailyInteractions (daily reset)");
+  if (!/arcadeFirstRuns: \[\]/.test(di)) out.push("arcadeFirstRuns missing from DEFAULT_STATE.dailyInteractions");
+  if (!/state\.dailyInteractions = \{ \.\.\.freshDefaults\(\)\.dailyInteractions/.test(extractFunction(app, "syncDailyReset")))
+    out.push("syncDailyReset must deep-copy dailyInteractions (it holds an array; a shallow copy shares it between days)");
+  if (!/addRewards\(QUEST_XP, QUEST_CANDY\)/.test(app) || !/quest-reward-val[\s\S]{0,120}QUEST_CANDY/.test(app))
+    out.push("daily quests must pay and show QUEST_CANDY (the panel once said +15 while paying +25)");
   return out;
 })());
 check("study candy: one STUDY_CANDY table per module, used by every reward and its text", ["js/chinese.js", "js/english.js"].flatMap((f) => {
