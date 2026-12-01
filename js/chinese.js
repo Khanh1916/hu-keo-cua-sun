@@ -541,6 +541,366 @@ window.ChineseApp = (() => {
         example: "我们以后养一只猫和一只狗吧。",
         examplePinyin: "Wǒmen yǐhòu yǎng yī zhī māo hé yī zhī gǒu ba.",
         exampleMeaning: "Sau này mình nuôi một con mèo và một con chó nhé."
+      },
+      {
+        hanzi: "爸爸",
+        pinyin: "bàba",
+        type: "Danh từ",
+        meaning: "Bố, ba",
+        example: "我爸爸很喜欢你。",
+        examplePinyin: "Wǒ bàba hěn xǐhuan nǐ.",
+        exampleMeaning: "Bố anh rất quý em."
+      },
+      {
+        hanzi: "妈妈",
+        pinyin: "māma",
+        type: "Danh từ",
+        meaning: "Mẹ",
+        example: "我妈妈让你周末来家里吃饭。",
+        examplePinyin: "Wǒ māma ràng nǐ zhōumò lái jiā lǐ chīfàn.",
+        exampleMeaning: "Mẹ anh bảo cuối tuần em đến nhà ăn cơm."
+      },
+      {
+        hanzi: "杯子",
+        pinyin: "bēizi",
+        type: "Danh từ",
+        meaning: "Cái cốc, cái ly",
+        example: "这个杯子是你送我的。",
+        examplePinyin: "Zhège bēizi shì nǐ sòng wǒ de.",
+        exampleMeaning: "Cái cốc này là em tặng anh."
+      },
+      {
+        hanzi: "出租车",
+        pinyin: "chūzūchē",
+        type: "Danh từ",
+        meaning: "Xe taxi",
+        example: "太晚了，坐出租车回家吧。",
+        examplePinyin: "Tài wǎn le, zuò chūzūchē huí jiā ba.",
+        exampleMeaning: "Muộn quá rồi, đi taxi về nhà nhé."
+      },
+      {
+        hanzi: "东西",
+        pinyin: "dōngxi",
+        type: "Danh từ",
+        meaning: "Đồ vật, đồ đạc",
+        example: "你想买什么东西？",
+        examplePinyin: "Nǐ xiǎng mǎi shénme dōngxi?",
+        exampleMeaning: "Em muốn mua đồ gì?"
+      },
+      {
+        hanzi: "读",
+        pinyin: "dú",
+        type: "Động từ",
+        meaning: "Đọc",
+        example: "我每天晚上读你写的信。",
+        examplePinyin: "Wǒ měitiān wǎnshang dú nǐ xiě de xìn.",
+        exampleMeaning: "Tối nào anh cũng đọc thư em viết."
+      },
+      {
+        hanzi: "多少",
+        pinyin: "duōshao",
+        type: "Đại từ",
+        meaning: "Bao nhiêu",
+        example: "这件衣服多少钱？",
+        examplePinyin: "Zhè jiàn yīfu duōshao qián?",
+        exampleMeaning: "Chiếc áo này bao nhiêu tiền?"
+      },
+      {
+        hanzi: "饭店",
+        pinyin: "fàndiàn",
+        type: "Danh từ",
+        meaning: "Nhà hàng, khách sạn",
+        example: "今天晚上我们去饭店吃饭吧。",
+        examplePinyin: "Jīntiān wǎnshang wǒmen qù fàndiàn chīfàn ba.",
+        exampleMeaning: "Tối nay mình đi nhà hàng ăn nhé."
+      },
+      {
+        hanzi: "分钟",
+        pinyin: "fēnzhōng",
+        type: "Danh từ",
+        meaning: "Phút",
+        example: "再等我十分钟，我马上到。",
+        examplePinyin: "Zài děng wǒ shí fēnzhōng, wǒ mǎshàng dào.",
+        exampleMeaning: "Đợi anh thêm mười phút nữa, anh tới ngay."
+      },
+      {
+        hanzi: "后面",
+        pinyin: "hòumiàn",
+        type: "Danh từ",
+        meaning: "Phía sau",
+        example: "你回头看看，我就在你后面。",
+        examplePinyin: "Nǐ huítóu kànkan, wǒ jiù zài nǐ hòumiàn.",
+        exampleMeaning: "Em quay lại nhìn xem, anh ở ngay sau em."
+      },
+      {
+        hanzi: "会",
+        pinyin: "huì",
+        type: "Động từ năng nguyện",
+        meaning: "Biết (làm gì); sẽ",
+        example: "我会做饭，以后天天做给你吃。",
+        examplePinyin: "Wǒ huì zuòfàn, yǐhòu tiāntiān zuò gěi nǐ chī.",
+        exampleMeaning: "Anh biết nấu ăn, sau này ngày nào cũng nấu cho em."
+      },
+      {
+        hanzi: "叫",
+        pinyin: "jiào",
+        type: "Động từ",
+        meaning: "Gọi; tên là",
+        example: "我喜欢听你叫我的名字。",
+        examplePinyin: "Wǒ xǐhuan tīng nǐ jiào wǒ de míngzi.",
+        exampleMeaning: "Anh thích nghe em gọi tên anh."
+      },
+      {
+        hanzi: "开",
+        pinyin: "kāi",
+        type: "Động từ",
+        meaning: "Mở; lái (xe)",
+        example: "下雨了，我开车去接你。",
+        examplePinyin: "Xià yǔ le, wǒ kāichē qù jiē nǐ.",
+        exampleMeaning: "Mưa rồi, anh lái xe đi đón em."
+      },
+      {
+        hanzi: "看见",
+        pinyin: "kànjiàn",
+        type: "Động từ",
+        meaning: "Nhìn thấy",
+        example: "我一看见你就笑了。",
+        examplePinyin: "Wǒ yī kànjiàn nǐ jiù xiào le.",
+        exampleMeaning: "Vừa nhìn thấy em là anh cười."
+      },
+      {
+        hanzi: "老师",
+        pinyin: "lǎoshī",
+        type: "Danh từ",
+        meaning: "Thầy cô giáo",
+        example: "你是我最好的中文老师。",
+        examplePinyin: "Nǐ shì wǒ zuì hǎo de Zhōngwén lǎoshī.",
+        exampleMeaning: "Em là cô giáo tiếng Trung tuyệt nhất của anh."
+      },
+      {
+        hanzi: "能",
+        pinyin: "néng",
+        type: "Động từ năng nguyện",
+        meaning: "Có thể (đủ khả năng)",
+        example: "我明天能去看你。",
+        examplePinyin: "Wǒ míngtiān néng qù kàn nǐ.",
+        exampleMeaning: "Ngày mai anh có thể đến thăm em."
+      },
+      {
+        hanzi: "前面",
+        pinyin: "qiánmiàn",
+        type: "Danh từ",
+        meaning: "Phía trước",
+        example: "前面有一家很好吃的面馆。",
+        examplePinyin: "Qiánmiàn yǒu yī jiā hěn hǎochī de miànguǎn.",
+        exampleMeaning: "Phía trước có một quán mì rất ngon."
+      },
+      {
+        hanzi: "请",
+        pinyin: "qǐng",
+        type: "Động từ",
+        meaning: "Mời; xin vui lòng",
+        example: "今天我请你喝咖啡。",
+        examplePinyin: "Jīntiān wǒ qǐng nǐ hē kāfēi.",
+        exampleMeaning: "Hôm nay anh mời em uống cà phê."
+      },
+      {
+        hanzi: "商店",
+        pinyin: "shāngdiàn",
+        type: "Danh từ",
+        meaning: "Cửa hàng",
+        example: "这家商店的蛋糕特别甜。",
+        examplePinyin: "Zhè jiā shāngdiàn de dàngāo tèbié tián.",
+        exampleMeaning: "Bánh ngọt của cửa hàng này đặc biệt ngọt."
+      },
+      {
+        hanzi: "下午",
+        pinyin: "xiàwǔ",
+        type: "Danh từ",
+        meaning: "Buổi chiều",
+        example: "星期天下午我们去公园走走吧。",
+        examplePinyin: "Xīngqītiān xiàwǔ wǒmen qù gōngyuán zǒuzou ba.",
+        exampleMeaning: "Chiều Chủ nhật mình đi công viên dạo nhé."
+      },
+      {
+        hanzi: "书",
+        pinyin: "shū",
+        type: "Danh từ",
+        meaning: "Sách",
+        example: "这本书我看完了，借给你看。",
+        examplePinyin: "Zhè běn shū wǒ kàn wán le, jiè gěi nǐ kàn.",
+        exampleMeaning: "Cuốn sách này anh đọc xong rồi, cho em mượn đọc."
+      },
+      {
+        hanzi: "水果",
+        pinyin: "shuǐguǒ",
+        type: "Danh từ",
+        meaning: "Trái cây, hoa quả",
+        example: "多吃水果，对身体好。",
+        examplePinyin: "Duō chī shuǐguǒ, duì shēntǐ hǎo.",
+        exampleMeaning: "Ăn nhiều hoa quả tốt cho sức khỏe."
+      },
+      {
+        hanzi: "说话",
+        pinyin: "shuōhuà",
+        type: "Động từ",
+        meaning: "Nói chuyện",
+        example: "我最喜欢跟你说话。",
+        examplePinyin: "Wǒ zuì xǐhuan gēn nǐ shuōhuà.",
+        exampleMeaning: "Anh thích nhất là nói chuyện với em."
+      },
+      {
+        hanzi: "岁",
+        pinyin: "suì",
+        type: "Lượng từ",
+        meaning: "Tuổi",
+        example: "等你八十岁，我还是这么爱你。",
+        examplePinyin: "Děng nǐ bāshí suì, wǒ háishi zhème ài nǐ.",
+        exampleMeaning: "Đến khi em tám mươi tuổi, anh vẫn yêu em như thế."
+      },
+      {
+        hanzi: "同学",
+        pinyin: "tóngxué",
+        type: "Danh từ",
+        meaning: "Bạn học",
+        example: "你的同学都说我们很般配。",
+        examplePinyin: "Nǐ de tóngxué dōu shuō wǒmen hěn bānpèi.",
+        exampleMeaning: "Bạn học của em đều nói mình rất xứng đôi."
+      },
+      {
+        hanzi: "星期",
+        pinyin: "xīngqī",
+        type: "Danh từ",
+        meaning: "Tuần; thứ (trong tuần)",
+        example: "下个星期我去海防找你。",
+        examplePinyin: "Xià ge xīngqī wǒ qù Hǎifáng zhǎo nǐ.",
+        exampleMeaning: "Tuần sau anh xuống Hải Phòng tìm em."
+      },
+      {
+        hanzi: "学生",
+        pinyin: "xuésheng",
+        type: "Danh từ",
+        meaning: "Học sinh, sinh viên",
+        example: "你是我最认真的学生。",
+        examplePinyin: "Nǐ shì wǒ zuì rènzhēn de xuésheng.",
+        exampleMeaning: "Em là học trò chăm chỉ nhất của anh."
+      },
+      {
+        hanzi: "医院",
+        pinyin: "yīyuàn",
+        type: "Danh từ",
+        meaning: "Bệnh viện",
+        example: "你不舒服的话，我陪你去医院。",
+        examplePinyin: "Nǐ bù shūfu dehuà, wǒ péi nǐ qù yīyuàn.",
+        exampleMeaning: "Nếu em không khỏe, anh đưa em đi bệnh viện."
+      },
+      {
+        hanzi: "椅子",
+        pinyin: "yǐzi",
+        type: "Danh từ",
+        meaning: "Cái ghế",
+        example: "你坐这把椅子，我站着就行。",
+        examplePinyin: "Nǐ zuò zhè bǎ yǐzi, wǒ zhànzhe jiù xíng.",
+        exampleMeaning: "Em ngồi ghế này đi, anh đứng là được."
+      },
+      {
+        hanzi: "桌子",
+        pinyin: "zhuōzi",
+        type: "Danh từ",
+        meaning: "Cái bàn",
+        example: "桌子上有我给你买的早饭。",
+        examplePinyin: "Zhuōzi shang yǒu wǒ gěi nǐ mǎi de zǎofàn.",
+        exampleMeaning: "Trên bàn có bữa sáng anh mua cho em."
+      },
+      {
+        hanzi: "怎么样",
+        pinyin: "zěnmeyàng",
+        type: "Đại từ",
+        meaning: "Thế nào, ra sao",
+        example: "今天工作怎么样？累不累？",
+        examplePinyin: "Jīntiān gōngzuò zěnmeyàng? Lèi bù lèi?",
+        exampleMeaning: "Hôm nay công việc thế nào? Có mệt không?"
+      },
+      {
+        hanzi: "中国",
+        pinyin: "Zhōngguó",
+        type: "Danh từ",
+        meaning: "Trung Quốc",
+        example: "以后我们一起去中国旅游吧。",
+        examplePinyin: "Yǐhòu wǒmen yīqǐ qù Zhōngguó lǚyóu ba.",
+        exampleMeaning: "Sau này mình cùng đi du lịch Trung Quốc nhé."
+      },
+      {
+        hanzi: "字",
+        pinyin: "zì",
+        type: "Danh từ",
+        meaning: "Chữ",
+        example: "你写的字真好看。",
+        examplePinyin: "Nǐ xiě de zì zhēn hǎokàn.",
+        exampleMeaning: "Chữ em viết đẹp thật."
+      },
+      {
+        hanzi: "做",
+        pinyin: "zuò",
+        type: "Động từ",
+        meaning: "Làm",
+        example: "你想吃什么，我给你做。",
+        examplePinyin: "Nǐ xiǎng chī shénme, wǒ gěi nǐ zuò.",
+        exampleMeaning: "Em muốn ăn gì, anh làm cho em."
+      },
+      {
+        hanzi: "女儿",
+        pinyin: "nǚ'ér",
+        type: "Danh từ",
+        meaning: "Con gái",
+        example: "以后我们的女儿一定像你一样可爱。",
+        examplePinyin: "Yǐhòu wǒmen de nǚ'ér yīdìng xiàng nǐ yīyàng kě'ài.",
+        exampleMeaning: "Sau này con gái mình chắc chắn đáng yêu giống em."
+      },
+      {
+        hanzi: "年",
+        pinyin: "nián",
+        type: "Danh từ",
+        meaning: "Năm",
+        example: "认识你的这一年，我每天都很开心。",
+        examplePinyin: "Rènshi nǐ de zhè yī nián, wǒ měitiān dōu hěn kāixīn.",
+        exampleMeaning: "Một năm quen em, ngày nào anh cũng vui."
+      },
+      {
+        hanzi: "大",
+        pinyin: "dà",
+        type: "Tính từ",
+        meaning: "To, lớn",
+        example: "外面风很大，多穿点衣服。",
+        examplePinyin: "Wàimiàn fēng hěn dà, duō chuān diǎn yīfu.",
+        exampleMeaning: "Ngoài trời gió to lắm, mặc thêm áo vào."
+      },
+      {
+        hanzi: "小",
+        pinyin: "xiǎo",
+        type: "Tính từ",
+        meaning: "Nhỏ, bé",
+        example: "你的手好小，我想一直牵着。",
+        examplePinyin: "Nǐ de shǒu hǎo xiǎo, wǒ xiǎng yīzhí qiānzhe.",
+        exampleMeaning: "Tay em nhỏ quá, anh muốn nắm mãi."
+      },
+      {
+        hanzi: "多",
+        pinyin: "duō",
+        type: "Tính từ",
+        meaning: "Nhiều",
+        example: "天冷了，要多喝热水。",
+        examplePinyin: "Tiān lěng le, yào duō hē rè shuǐ.",
+        exampleMeaning: "Trời lạnh rồi, phải uống nhiều nước ấm."
+      },
+      {
+        hanzi: "太",
+        pinyin: "tài",
+        type: "Phó từ",
+        meaning: "Quá, lắm",
+        example: "你今天太漂亮了！",
+        examplePinyin: "Nǐ jīntiān tài piàoliang le!",
+        exampleMeaning: "Hôm nay em đẹp quá!"
       }
     ],
 
@@ -1086,6 +1446,366 @@ window.ChineseApp = (() => {
         example: "我非常想你。",
         examplePinyin: "Wǒ fēicháng xiǎng nǐ.",
         exampleMeaning: "Anh nhớ em vô cùng."
+      },
+      {
+        hanzi: "白",
+        pinyin: "bái",
+        type: "Tính từ",
+        meaning: "Trắng",
+        example: "你穿白裙子真好看。",
+        examplePinyin: "Nǐ chuān bái qúnzi zhēn hǎokàn.",
+        exampleMeaning: "Em mặc váy trắng đẹp thật."
+      },
+      {
+        hanzi: "比",
+        pinyin: "bǐ",
+        type: "Giới từ",
+        meaning: "So với, hơn",
+        example: "我比昨天更爱你。",
+        examplePinyin: "Wǒ bǐ zuótiān gèng ài nǐ.",
+        exampleMeaning: "Anh yêu em hơn hôm qua."
+      },
+      {
+        hanzi: "别",
+        pinyin: "bié",
+        type: "Phó từ",
+        meaning: "Đừng",
+        example: "别担心，有我在。",
+        examplePinyin: "Bié dānxīn, yǒu wǒ zài.",
+        exampleMeaning: "Đừng lo, có anh đây."
+      },
+      {
+        hanzi: "长",
+        pinyin: "cháng",
+        type: "Tính từ",
+        meaning: "Dài",
+        example: "你的头发又长了。",
+        examplePinyin: "Nǐ de tóufa yòu cháng le.",
+        exampleMeaning: "Tóc em lại dài ra rồi."
+      },
+      {
+        hanzi: "出",
+        pinyin: "chū",
+        type: "Động từ",
+        meaning: "Ra, đi ra",
+        example: "出门记得带伞。",
+        examplePinyin: "Chūmén jìde dài sǎn.",
+        exampleMeaning: "Ra ngoài nhớ mang ô."
+      },
+      {
+        hanzi: "次",
+        pinyin: "cì",
+        type: "Lượng từ",
+        meaning: "Lần",
+        example: "这是我第一次给你做饭。",
+        examplePinyin: "Zhè shì wǒ dìyī cì gěi nǐ zuòfàn.",
+        exampleMeaning: "Đây là lần đầu anh nấu cơm cho em."
+      },
+      {
+        hanzi: "从",
+        pinyin: "cóng",
+        type: "Giới từ",
+        meaning: "Từ (nơi chốn, thời điểm)",
+        example: "从河内到海防只要两个小时。",
+        examplePinyin: "Cóng Hénèi dào Hǎifáng zhǐyào liǎng ge xiǎoshí.",
+        exampleMeaning: "Từ Hà Nội đến Hải Phòng chỉ mất hai tiếng."
+      },
+      {
+        hanzi: "错",
+        pinyin: "cuò",
+        type: "Tính từ",
+        meaning: "Sai, nhầm",
+        example: "对不起，是我错了。",
+        examplePinyin: "Duìbuqǐ, shì wǒ cuò le.",
+        exampleMeaning: "Xin lỗi, là anh sai rồi."
+      },
+      {
+        hanzi: "大家",
+        pinyin: "dàjiā",
+        type: "Đại từ",
+        meaning: "Mọi người",
+        example: "大家都说你很可爱。",
+        examplePinyin: "Dàjiā dōu shuō nǐ hěn kě'ài.",
+        exampleMeaning: "Mọi người đều nói em rất đáng yêu."
+      },
+      {
+        hanzi: "到",
+        pinyin: "dào",
+        type: "Động từ",
+        meaning: "Đến, tới",
+        example: "到家了给我发个消息。",
+        examplePinyin: "Dào jiā le gěi wǒ fā ge xiāoxi.",
+        exampleMeaning: "Về đến nhà thì nhắn cho anh nhé."
+      },
+      {
+        hanzi: "弟弟",
+        pinyin: "dìdi",
+        type: "Danh từ",
+        meaning: "Em trai",
+        example: "你弟弟今天考试怎么样？",
+        examplePinyin: "Nǐ dìdi jīntiān kǎoshì zěnmeyàng?",
+        exampleMeaning: "Em trai em hôm nay thi thế nào?"
+      },
+      {
+        hanzi: "第一",
+        pinyin: "dìyī",
+        type: "Số từ",
+        meaning: "Thứ nhất, số một",
+        example: "你是我心里的第一名。",
+        examplePinyin: "Nǐ shì wǒ xīn lǐ de dìyī míng.",
+        exampleMeaning: "Em là số một trong lòng anh."
+      },
+      {
+        hanzi: "服务员",
+        pinyin: "fúwùyuán",
+        type: "Danh từ",
+        meaning: "Nhân viên phục vụ",
+        example: "服务员，请给我们两杯奶茶。",
+        examplePinyin: "Fúwùyuán, qǐng gěi wǒmen liǎng bēi nǎichá.",
+        exampleMeaning: "Bạn phục vụ ơi, cho chúng tôi hai cốc trà sữa."
+      },
+      {
+        hanzi: "高",
+        pinyin: "gāo",
+        type: "Tính từ",
+        meaning: "Cao",
+        example: "你穿高跟鞋就比我高了。",
+        examplePinyin: "Nǐ chuān gāogēnxié jiù bǐ wǒ gāo le.",
+        exampleMeaning: "Em đi giày cao gót là cao hơn anh rồi."
+      },
+      {
+        hanzi: "哥哥",
+        pinyin: "gēge",
+        type: "Danh từ",
+        meaning: "Anh trai",
+        example: "你哥哥对你真好。",
+        examplePinyin: "Nǐ gēge duì nǐ zhēn hǎo.",
+        exampleMeaning: "Anh trai em thương em thật."
+      },
+      {
+        hanzi: "给",
+        pinyin: "gěi",
+        type: "Động từ",
+        meaning: "Cho, đưa cho",
+        example: "这是我给你买的礼物。",
+        examplePinyin: "Zhè shì wǒ gěi nǐ mǎi de lǐwù.",
+        exampleMeaning: "Đây là quà anh mua cho em."
+      },
+      {
+        hanzi: "公司",
+        pinyin: "gōngsī",
+        type: "Danh từ",
+        meaning: "Công ty",
+        example: "你们公司今天加班吗？",
+        examplePinyin: "Nǐmen gōngsī jīntiān jiābān ma?",
+        exampleMeaning: "Công ty em hôm nay có tăng ca không?"
+      },
+      {
+        hanzi: "孩子",
+        pinyin: "háizi",
+        type: "Danh từ",
+        meaning: "Đứa trẻ, con",
+        example: "你笑起来像个孩子。",
+        examplePinyin: "Nǐ xiào qǐlai xiàng ge háizi.",
+        exampleMeaning: "Em cười lên trông như đứa trẻ."
+      },
+      {
+        hanzi: "好吃",
+        pinyin: "hǎochī",
+        type: "Tính từ",
+        meaning: "Ngon",
+        example: "你做的菜太好吃了！",
+        examplePinyin: "Nǐ zuò de cài tài hǎochī le!",
+        exampleMeaning: "Món em nấu ngon quá!"
+      },
+      {
+        hanzi: "回答",
+        pinyin: "huídá",
+        type: "Động từ",
+        meaning: "Trả lời",
+        example: "你还没回答我的问题呢。",
+        examplePinyin: "Nǐ hái méi huídá wǒ de wèntí ne.",
+        exampleMeaning: "Em vẫn chưa trả lời câu hỏi của anh mà."
+      },
+      {
+        hanzi: "鸡蛋",
+        pinyin: "jīdàn",
+        type: "Danh từ",
+        meaning: "Trứng gà",
+        example: "早上吃个鸡蛋再去上班。",
+        examplePinyin: "Zǎoshang chī ge jīdàn zài qù shàngbān.",
+        exampleMeaning: "Buổi sáng ăn quả trứng rồi hãy đi làm."
+      },
+      {
+        hanzi: "姐姐",
+        pinyin: "jiějie",
+        type: "Danh từ",
+        meaning: "Chị gái",
+        example: "你姐姐说你小时候很爱哭。",
+        examplePinyin: "Nǐ jiějie shuō nǐ xiǎoshíhou hěn ài kū.",
+        exampleMeaning: "Chị em kể hồi nhỏ em rất hay khóc."
+      },
+      {
+        hanzi: "近",
+        pinyin: "jìn",
+        type: "Tính từ",
+        meaning: "Gần",
+        example: "虽然我们不在一个城市，但是心很近。",
+        examplePinyin: "Suīrán wǒmen bù zài yī ge chéngshì, dànshì xīn hěn jìn.",
+        exampleMeaning: "Tuy mình không ở cùng thành phố, nhưng lòng rất gần."
+      },
+      {
+        hanzi: "可以",
+        pinyin: "kěyǐ",
+        type: "Động từ năng nguyện",
+        meaning: "Được, được phép",
+        example: "我可以牵你的手吗？",
+        examplePinyin: "Wǒ kěyǐ qiān nǐ de shǒu ma?",
+        exampleMeaning: "Anh nắm tay em được không?"
+      },
+      {
+        hanzi: "快",
+        pinyin: "kuài",
+        type: "Tính từ",
+        meaning: "Nhanh",
+        example: "和你在一起，时间过得真快。",
+        examplePinyin: "Hé nǐ zài yīqǐ, shíjiān guò de zhēn kuài.",
+        exampleMeaning: "Ở bên em, thời gian trôi nhanh thật."
+      },
+      {
+        hanzi: "路",
+        pinyin: "lù",
+        type: "Danh từ",
+        meaning: "Đường",
+        example: "路上小心，慢慢走。",
+        examplePinyin: "Lùshang xiǎoxīn, mànman zǒu.",
+        exampleMeaning: "Đi đường cẩn thận, đi chậm thôi."
+      },
+      {
+        hanzi: "每",
+        pinyin: "měi",
+        type: "Đại từ",
+        meaning: "Mỗi",
+        example: "我每天都想你。",
+        examplePinyin: "Wǒ měitiān dōu xiǎng nǐ.",
+        exampleMeaning: "Ngày nào anh cũng nhớ em."
+      },
+      {
+        hanzi: "妹妹",
+        pinyin: "mèimei",
+        type: "Danh từ",
+        meaning: "Em gái",
+        example: "你妹妹想跟我们一起去看电影。",
+        examplePinyin: "Nǐ mèimei xiǎng gēn wǒmen yīqǐ qù kàn diànyǐng.",
+        exampleMeaning: "Em gái em muốn đi xem phim cùng mình."
+      },
+      {
+        hanzi: "面条",
+        pinyin: "miàntiáo",
+        type: "Danh từ",
+        meaning: "Mì sợi",
+        example: "生日那天我给你煮一碗面条。",
+        examplePinyin: "Shēngrì nà tiān wǒ gěi nǐ zhǔ yī wǎn miàntiáo.",
+        exampleMeaning: "Hôm sinh nhật anh nấu cho em một bát mì."
+      },
+      {
+        hanzi: "票",
+        pinyin: "piào",
+        type: "Danh từ",
+        meaning: "Vé",
+        example: "电影票我已经买好了。",
+        examplePinyin: "Diànyǐng piào wǒ yǐjīng mǎi hǎo le.",
+        exampleMeaning: "Vé xem phim anh mua rồi."
+      },
+      {
+        hanzi: "妻子",
+        pinyin: "qīzi",
+        type: "Danh từ",
+        meaning: "Vợ",
+        example: "我希望你以后做我的妻子。",
+        examplePinyin: "Wǒ xīwàng nǐ yǐhòu zuò wǒ de qīzi.",
+        exampleMeaning: "Anh mong sau này em làm vợ anh."
+      },
+      {
+        hanzi: "丈夫",
+        pinyin: "zhàngfu",
+        type: "Danh từ",
+        meaning: "Chồng",
+        example: "我会做一个好丈夫。",
+        examplePinyin: "Wǒ huì zuò yī ge hǎo zhàngfu.",
+        exampleMeaning: "Anh sẽ làm một người chồng tốt."
+      },
+      {
+        hanzi: "让",
+        pinyin: "ràng",
+        type: "Động từ",
+        meaning: "Để, khiến, bảo",
+        example: "你总是让我很开心。",
+        examplePinyin: "Nǐ zǒngshì ràng wǒ hěn kāixīn.",
+        exampleMeaning: "Em luôn khiến anh rất vui."
+      },
+      {
+        hanzi: "手表",
+        pinyin: "shǒubiǎo",
+        type: "Danh từ",
+        meaning: "Đồng hồ đeo tay",
+        example: "这块手表是你送我的生日礼物。",
+        examplePinyin: "Zhè kuài shǒubiǎo shì nǐ sòng wǒ de shēngrì lǐwù.",
+        exampleMeaning: "Chiếc đồng hồ này là quà sinh nhật em tặng anh."
+      },
+      {
+        hanzi: "为什么",
+        pinyin: "wèishénme",
+        type: "Đại từ",
+        meaning: "Tại sao",
+        example: "你为什么不高兴？跟我说说。",
+        examplePinyin: "Nǐ wèishénme bù gāoxìng? Gēn wǒ shuōshuo.",
+        exampleMeaning: "Sao em không vui? Kể anh nghe."
+      },
+      {
+        hanzi: "新",
+        pinyin: "xīn",
+        type: "Tính từ",
+        meaning: "Mới",
+        example: "新的一年，我们也要好好的。",
+        examplePinyin: "Xīn de yī nián, wǒmen yě yào hǎohāo de.",
+        exampleMeaning: "Năm mới, mình cũng phải thật tốt nhé."
+      },
+      {
+        hanzi: "意思",
+        pinyin: "yìsi",
+        type: "Danh từ",
+        meaning: "Ý nghĩa, ý",
+        example: "你这句话是什么意思？",
+        examplePinyin: "Nǐ zhè jù huà shì shénme yìsi?",
+        exampleMeaning: "Câu này của em là ý gì?"
+      },
+      {
+        hanzi: "鱼",
+        pinyin: "yú",
+        type: "Danh từ",
+        meaning: "Cá",
+        example: "海防的鱼又新鲜又好吃。",
+        examplePinyin: "Hǎifáng de yú yòu xīnxiān yòu hǎochī.",
+        exampleMeaning: "Cá Hải Phòng vừa tươi vừa ngon."
+      },
+      {
+        hanzi: "走",
+        pinyin: "zǒu",
+        type: "Động từ",
+        meaning: "Đi, đi bộ",
+        example: "吃完饭我们出去走走吧。",
+        examplePinyin: "Chī wán fàn wǒmen chūqù zǒuzou ba.",
+        exampleMeaning: "Ăn xong mình ra ngoài đi dạo nhé."
+      },
+      {
+        hanzi: "小时",
+        pinyin: "xiǎoshí",
+        type: "Danh từ",
+        meaning: "Giờ, tiếng đồng hồ",
+        example: "我们打了三个小时的电话。",
+        examplePinyin: "Wǒmen dǎ le sān ge xiǎoshí de diànhuà.",
+        exampleMeaning: "Mình gọi điện ba tiếng đồng hồ."
       }
     ],
 
@@ -1631,6 +2351,366 @@ window.ChineseApp = (() => {
         example: "这个周末我去海防找你。",
         examplePinyin: "Zhège zhōumò wǒ qù Hǎifáng zhǎo nǐ.",
         exampleMeaning: "Cuối tuần này anh xuống Hải Phòng tìm em."
+      },
+      {
+        hanzi: "办法",
+        pinyin: "bànfǎ",
+        type: "Danh từ",
+        meaning: "Cách, biện pháp",
+        example: "别着急，我们一起想办法。",
+        examplePinyin: "Bié zháojí, wǒmen yīqǐ xiǎng bànfǎ.",
+        exampleMeaning: "Đừng sốt ruột, mình cùng nghĩ cách."
+      },
+      {
+        hanzi: "帮忙",
+        pinyin: "bāngmáng",
+        type: "Động từ",
+        meaning: "Giúp một tay",
+        example: "搬家那天我去帮忙。",
+        examplePinyin: "Bānjiā nà tiān wǒ qù bāngmáng.",
+        exampleMeaning: "Hôm chuyển nhà anh sẽ qua giúp một tay."
+      },
+      {
+        hanzi: "饱",
+        pinyin: "bǎo",
+        type: "Tính từ",
+        meaning: "No (bụng)",
+        example: "吃饱了吗？别饿着自己。",
+        examplePinyin: "Chī bǎo le ma? Bié èzhe zìjǐ.",
+        exampleMeaning: "Ăn no chưa? Đừng để mình bị đói."
+      },
+      {
+        hanzi: "必须",
+        pinyin: "bìxū",
+        type: "Phó từ",
+        meaning: "Nhất định phải, bắt buộc",
+        example: "你必须按时吃饭。",
+        examplePinyin: "Nǐ bìxū ànshí chīfàn.",
+        exampleMeaning: "Em nhất định phải ăn uống đúng giờ."
+      },
+      {
+        hanzi: "变化",
+        pinyin: "biànhuà",
+        type: "Động từ/Danh từ",
+        meaning: "Sự thay đổi, biến đổi",
+        example: "认识你以后，我的生活有了很大的变化。",
+        examplePinyin: "Rènshi nǐ yǐhòu, wǒ de shēnghuó yǒu le hěn dà de biànhuà.",
+        exampleMeaning: "Từ khi quen em, cuộc sống anh thay đổi rất nhiều."
+      },
+      {
+        hanzi: "参加",
+        pinyin: "cānjiā",
+        type: "Động từ",
+        meaning: "Tham gia",
+        example: "周末我想带你参加朋友的婚礼。",
+        examplePinyin: "Zhōumò wǒ xiǎng dài nǐ cānjiā péngyou de hūnlǐ.",
+        exampleMeaning: "Cuối tuần anh muốn đưa em đi dự đám cưới bạn."
+      },
+      {
+        hanzi: "超市",
+        pinyin: "chāoshì",
+        type: "Danh từ",
+        meaning: "Siêu thị",
+        example: "我们一起去超市买菜吧。",
+        examplePinyin: "Wǒmen yīqǐ qù chāoshì mǎi cài ba.",
+        exampleMeaning: "Mình cùng đi siêu thị mua đồ ăn nhé."
+      },
+      {
+        hanzi: "迟到",
+        pinyin: "chídào",
+        type: "Động từ",
+        meaning: "Đến muộn",
+        example: "对不起，我迟到了，让你久等了。",
+        examplePinyin: "Duìbuqǐ, wǒ chídào le, ràng nǐ jiǔ děng le.",
+        exampleMeaning: "Xin lỗi, anh đến muộn, để em đợi lâu rồi."
+      },
+      {
+        hanzi: "城市",
+        pinyin: "chéngshì",
+        type: "Danh từ",
+        meaning: "Thành phố",
+        example: "海防是我最喜欢的城市，因为有你。",
+        examplePinyin: "Hǎifáng shì wǒ zuì xǐhuan de chéngshì, yīnwèi yǒu nǐ.",
+        exampleMeaning: "Hải Phòng là thành phố anh thích nhất, vì có em."
+      },
+      {
+        hanzi: "厨房",
+        pinyin: "chúfáng",
+        type: "Danh từ",
+        meaning: "Nhà bếp",
+        example: "你休息吧，厨房交给我。",
+        examplePinyin: "Nǐ xiūxi ba, chúfáng jiāo gěi wǒ.",
+        exampleMeaning: "Em nghỉ đi, bếp cứ để anh."
+      },
+      {
+        hanzi: "打扫",
+        pinyin: "dǎsǎo",
+        type: "Động từ",
+        meaning: "Quét dọn, dọn dẹp",
+        example: "我们一起打扫房间吧。",
+        examplePinyin: "Wǒmen yīqǐ dǎsǎo fángjiān ba.",
+        exampleMeaning: "Mình cùng dọn phòng nhé."
+      },
+      {
+        hanzi: "当然",
+        pinyin: "dāngrán",
+        type: "Phó từ",
+        meaning: "Đương nhiên",
+        example: "我当然记得我们第一次见面的日子。",
+        examplePinyin: "Wǒ dāngrán jìde wǒmen dìyī cì jiànmiàn de rìzi.",
+        exampleMeaning: "Đương nhiên anh nhớ ngày mình gặp nhau lần đầu."
+      },
+      {
+        hanzi: "地方",
+        pinyin: "dìfang",
+        type: "Danh từ",
+        meaning: "Nơi, chỗ",
+        example: "有你的地方就是家。",
+        examplePinyin: "Yǒu nǐ de dìfang jiù shì jiā.",
+        exampleMeaning: "Nơi nào có em là nhà."
+      },
+      {
+        hanzi: "地铁",
+        pinyin: "dìtiě",
+        type: "Danh từ",
+        meaning: "Tàu điện ngầm",
+        example: "河内的地铁又快又干净。",
+        examplePinyin: "Hénèi de dìtiě yòu kuài yòu gānjìng.",
+        exampleMeaning: "Tàu điện ở Hà Nội vừa nhanh vừa sạch."
+      },
+      {
+        hanzi: "饿",
+        pinyin: "è",
+        type: "Tính từ",
+        meaning: "Đói",
+        example: "你饿不饿？我给你煮面。",
+        examplePinyin: "Nǐ è bù è? Wǒ gěi nǐ zhǔ miàn.",
+        exampleMeaning: "Em có đói không? Anh nấu mì cho em."
+      },
+      {
+        hanzi: "发烧",
+        pinyin: "fāshāo",
+        type: "Động từ",
+        meaning: "Sốt",
+        example: "你发烧了，今天好好在家休息。",
+        examplePinyin: "Nǐ fāshāo le, jīntiān hǎohāo zài jiā xiūxi.",
+        exampleMeaning: "Em bị sốt rồi, hôm nay ở nhà nghỉ ngơi cho tốt."
+      },
+      {
+        hanzi: "发现",
+        pinyin: "fāxiàn",
+        type: "Động từ",
+        meaning: "Phát hiện, nhận ra",
+        example: "我发现我越来越离不开你了。",
+        examplePinyin: "Wǒ fāxiàn wǒ yuèláiyuè lí bù kāi nǐ le.",
+        exampleMeaning: "Anh nhận ra anh ngày càng không thể rời xa em."
+      },
+      {
+        hanzi: "方便",
+        pinyin: "fāngbiàn",
+        type: "Tính từ",
+        meaning: "Tiện lợi, thuận tiện",
+        example: "你什么时候方便，我给你打电话。",
+        examplePinyin: "Nǐ shénme shíhou fāngbiàn, wǒ gěi nǐ dǎ diànhuà.",
+        exampleMeaning: "Lúc nào em tiện thì anh gọi cho em."
+      },
+      {
+        hanzi: "附近",
+        pinyin: "fùjìn",
+        type: "Danh từ",
+        meaning: "Gần đây, lân cận",
+        example: "你家附近有一家很好的咖啡店。",
+        examplePinyin: "Nǐ jiā fùjìn yǒu yī jiā hěn hǎo de kāfēi diàn.",
+        exampleMeaning: "Gần nhà em có một quán cà phê rất xinh."
+      },
+      {
+        hanzi: "干净",
+        pinyin: "gānjìng",
+        type: "Tính từ",
+        meaning: "Sạch sẽ",
+        example: "你的房间总是这么干净。",
+        examplePinyin: "Nǐ de fángjiān zǒngshì zhème gānjìng.",
+        exampleMeaning: "Phòng em lúc nào cũng sạch sẽ thế."
+      },
+      {
+        hanzi: "关系",
+        pinyin: "guānxi",
+        type: "Danh từ",
+        meaning: "Mối quan hệ",
+        example: "我们的关系越来越好了。",
+        examplePinyin: "Wǒmen de guānxi yuèláiyuè hǎo le.",
+        exampleMeaning: "Quan hệ của mình ngày càng tốt đẹp."
+      },
+      {
+        hanzi: "过去",
+        pinyin: "guòqù",
+        type: "Danh từ",
+        meaning: "Quá khứ, trước đây",
+        example: "过去的事情就让它过去吧。",
+        examplePinyin: "Guòqù de shìqing jiù ràng tā guòqù ba.",
+        exampleMeaning: "Chuyện đã qua thì hãy để nó qua đi."
+      },
+      {
+        hanzi: "环境",
+        pinyin: "huánjìng",
+        type: "Danh từ",
+        meaning: "Môi trường, không gian",
+        example: "这家餐厅环境很安静，适合约会。",
+        examplePinyin: "Zhè jiā cāntīng huánjìng hěn ānjìng, shìhé yuēhuì.",
+        exampleMeaning: "Nhà hàng này không gian yên tĩnh, hợp để hẹn hò."
+      },
+      {
+        hanzi: "花园",
+        pinyin: "huāyuán",
+        type: "Danh từ",
+        meaning: "Vườn hoa",
+        example: "以后我们的家要有一个小花园。",
+        examplePinyin: "Yǐhòu wǒmen de jiā yào yǒu yī ge xiǎo huāyuán.",
+        exampleMeaning: "Sau này nhà mình phải có một khu vườn nhỏ."
+      },
+      {
+        hanzi: "季节",
+        pinyin: "jìjié",
+        type: "Danh từ",
+        meaning: "Mùa",
+        example: "秋天是我最喜欢的季节。",
+        examplePinyin: "Qiūtiān shì wǒ zuì xǐhuan de jìjié.",
+        exampleMeaning: "Mùa thu là mùa anh thích nhất."
+      },
+      {
+        hanzi: "检查",
+        pinyin: "jiǎnchá",
+        type: "Động từ",
+        meaning: "Kiểm tra",
+        example: "出门前检查一下钥匙和手机。",
+        examplePinyin: "Chūmén qián jiǎnchá yīxià yàoshi hé shǒujī.",
+        exampleMeaning: "Trước khi ra ngoài kiểm tra chìa khóa và điện thoại nhé."
+      },
+      {
+        hanzi: "结束",
+        pinyin: "jiéshù",
+        type: "Động từ",
+        meaning: "Kết thúc",
+        example: "工作结束了就早点回家。",
+        examplePinyin: "Gōngzuò jiéshù le jiù zǎo diǎn huí jiā.",
+        exampleMeaning: "Xong việc rồi thì về nhà sớm nhé."
+      },
+      {
+        hanzi: "解决",
+        pinyin: "jiějué",
+        type: "Động từ",
+        meaning: "Giải quyết",
+        example: "有什么问题，我们一起解决。",
+        examplePinyin: "Yǒu shénme wèntí, wǒmen yīqǐ jiějué.",
+        exampleMeaning: "Có vấn đề gì, mình cùng giải quyết."
+      },
+      {
+        hanzi: "离开",
+        pinyin: "líkāi",
+        type: "Động từ",
+        meaning: "Rời đi, rời xa",
+        example: "每次离开你，我都舍不得。",
+        examplePinyin: "Měi cì líkāi nǐ, wǒ dōu shěbude.",
+        exampleMeaning: "Mỗi lần rời xa em, anh đều không nỡ."
+      },
+      {
+        hanzi: "邻居",
+        pinyin: "línjū",
+        type: "Danh từ",
+        meaning: "Hàng xóm",
+        example: "你的邻居都知道我是你男朋友了。",
+        examplePinyin: "Nǐ de línjū dōu zhīdào wǒ shì nǐ nán péngyou le.",
+        exampleMeaning: "Hàng xóm em đều biết anh là bạn trai em rồi."
+      },
+      {
+        hanzi: "年轻",
+        pinyin: "niánqīng",
+        type: "Tính từ",
+        meaning: "Trẻ, trẻ trung",
+        example: "你看起来比照片上还年轻。",
+        examplePinyin: "Nǐ kàn qǐlai bǐ zhàopiàn shang hái niánqīng.",
+        exampleMeaning: "Em trông còn trẻ hơn trong ảnh."
+      },
+      {
+        hanzi: "奇怪",
+        pinyin: "qíguài",
+        type: "Tính từ",
+        meaning: "Kỳ lạ, lạ",
+        example: "奇怪，你一不在，我就觉得房间很空。",
+        examplePinyin: "Qíguài, nǐ yī bù zài, wǒ jiù juéde fángjiān hěn kōng.",
+        exampleMeaning: "Lạ thật, em vừa vắng là anh thấy căn phòng trống trải."
+      },
+      {
+        hanzi: "如果",
+        pinyin: "rúguǒ",
+        type: "Liên từ",
+        meaning: "Nếu",
+        example: "如果你累了，就靠在我身上。",
+        examplePinyin: "Rúguǒ nǐ lèi le, jiù kào zài wǒ shēnshang.",
+        exampleMeaning: "Nếu em mệt, hãy tựa vào anh."
+      },
+      {
+        hanzi: "伞",
+        pinyin: "sǎn",
+        type: "Danh từ",
+        meaning: "Cái ô, cái dù",
+        example: "外面下雨了，我给你送伞。",
+        examplePinyin: "Wàimiàn xià yǔ le, wǒ gěi nǐ sòng sǎn.",
+        exampleMeaning: "Ngoài trời mưa rồi, anh mang ô cho em."
+      },
+      {
+        hanzi: "声音",
+        pinyin: "shēngyīn",
+        type: "Danh từ",
+        meaning: "Âm thanh, giọng nói",
+        example: "听到你的声音，我就不累了。",
+        examplePinyin: "Tīngdào nǐ de shēngyīn, wǒ jiù bù lèi le.",
+        exampleMeaning: "Nghe giọng em là anh hết mệt."
+      },
+      {
+        hanzi: "疼",
+        pinyin: "téng",
+        type: "Tính từ",
+        meaning: "Đau",
+        example: "你的头还疼吗？",
+        examplePinyin: "Nǐ de tóu hái téng ma?",
+        exampleMeaning: "Đầu em còn đau không?"
+      },
+      {
+        hanzi: "头发",
+        pinyin: "tóufa",
+        type: "Danh từ",
+        meaning: "Tóc",
+        example: "你的头发真香。",
+        examplePinyin: "Nǐ de tóufa zhēn xiāng.",
+        exampleMeaning: "Tóc em thơm thật."
+      },
+      {
+        hanzi: "同意",
+        pinyin: "tóngyì",
+        type: "Động từ",
+        meaning: "Đồng ý",
+        example: "你同意的话，我们下个月去旅行。",
+        examplePinyin: "Nǐ tóngyì dehuà, wǒmen xià ge yuè qù lǚxíng.",
+        exampleMeaning: "Nếu em đồng ý, tháng sau mình đi du lịch."
+      },
+      {
+        hanzi: "完成",
+        pinyin: "wánchéng",
+        type: "Động từ",
+        meaning: "Hoàn thành",
+        example: "你终于完成了这个大项目，真棒！",
+        examplePinyin: "Nǐ zhōngyú wánchéng le zhège dà xiàngmù, zhēn bàng!",
+        exampleMeaning: "Cuối cùng em đã hoàn thành dự án lớn này, giỏi quá!"
+      },
+      {
+        hanzi: "小心",
+        pinyin: "xiǎoxīn",
+        type: "Động từ/Tính từ",
+        meaning: "Cẩn thận",
+        example: "地上滑，小心点儿。",
+        examplePinyin: "Dìshang huá, xiǎoxīn diǎnr.",
+        exampleMeaning: "Sàn trơn đấy, cẩn thận nhé."
       }
     ],
 
@@ -2177,6 +3257,366 @@ window.ChineseApp = (() => {
         example: "不管你做什么决定，我都支持你。",
         examplePinyin: "Bùguǎn nǐ zuò shénme juédìng, wǒ dōu zhīchí nǐ.",
         exampleMeaning: "Dù em quyết định thế nào, anh cũng ủng hộ em."
+      },
+      {
+        hanzi: "毕业",
+        pinyin: "bìyè",
+        type: "Động từ",
+        meaning: "Tốt nghiệp",
+        example: "你毕业那天，我一定给你送花。",
+        examplePinyin: "Nǐ bìyè nà tiān, wǒ yīdìng gěi nǐ sòng huā.",
+        exampleMeaning: "Hôm em tốt nghiệp, anh nhất định tặng hoa em."
+      },
+      {
+        hanzi: "猜",
+        pinyin: "cāi",
+        type: "Động từ",
+        meaning: "Đoán",
+        example: "你猜我给你买了什么？",
+        examplePinyin: "Nǐ cāi wǒ gěi nǐ mǎi le shénme?",
+        exampleMeaning: "Em đoán xem anh mua gì cho em?"
+      },
+      {
+        hanzi: "打扮",
+        pinyin: "dǎban",
+        type: "Động từ",
+        meaning: "Trang điểm, ăn diện",
+        example: "你不用打扮，素颜也很好看。",
+        examplePinyin: "Nǐ bùyòng dǎban, sùyán yě hěn hǎokàn.",
+        exampleMeaning: "Em không cần trang điểm, mặt mộc cũng rất xinh."
+      },
+      {
+        hanzi: "道歉",
+        pinyin: "dàoqiàn",
+        type: "Động từ",
+        meaning: "Xin lỗi, nhận lỗi",
+        example: "昨天是我不对，我向你道歉。",
+        examplePinyin: "Zuótiān shì wǒ bù duì, wǒ xiàng nǐ dàoqiàn.",
+        exampleMeaning: "Hôm qua là anh sai, anh xin lỗi em."
+      },
+      {
+        hanzi: "烦恼",
+        pinyin: "fánnǎo",
+        type: "Danh từ/Tính từ",
+        meaning: "Phiền muộn, buồn phiền",
+        example: "有什么烦恼都可以告诉我。",
+        examplePinyin: "Yǒu shénme fánnǎo dōu kěyǐ gàosu wǒ.",
+        exampleMeaning: "Có phiền muộn gì cũng có thể kể với anh."
+      },
+      {
+        hanzi: "放弃",
+        pinyin: "fàngqì",
+        type: "Động từ",
+        meaning: "Từ bỏ",
+        example: "不管多难，我都不会放弃你。",
+        examplePinyin: "Bùguǎn duō nán, wǒ dōu bù huì fàngqì nǐ.",
+        exampleMeaning: "Dù khó đến đâu, anh cũng không từ bỏ em."
+      },
+      {
+        hanzi: "放松",
+        pinyin: "fàngsōng",
+        type: "Động từ",
+        meaning: "Thả lỏng, thư giãn",
+        example: "周末好好放松一下吧。",
+        examplePinyin: "Zhōumò hǎohāo fàngsōng yīxià ba.",
+        exampleMeaning: "Cuối tuần thư giãn cho thật thoải mái nhé."
+      },
+      {
+        hanzi: "改变",
+        pinyin: "gǎibiàn",
+        type: "Động từ",
+        meaning: "Thay đổi",
+        example: "你改变了我对爱情的看法。",
+        examplePinyin: "Nǐ gǎibiàn le wǒ duì àiqíng de kànfǎ.",
+        exampleMeaning: "Em đã thay đổi cách anh nhìn về tình yêu."
+      },
+      {
+        hanzi: "感觉",
+        pinyin: "gǎnjué",
+        type: "Động từ/Danh từ",
+        meaning: "Cảm giác, cảm thấy",
+        example: "和你在一起的感觉真好。",
+        examplePinyin: "Hé nǐ zài yīqǐ de gǎnjué zhēn hǎo.",
+        exampleMeaning: "Cảm giác ở bên em thật tuyệt."
+      },
+      {
+        hanzi: "感谢",
+        pinyin: "gǎnxiè",
+        type: "Động từ",
+        meaning: "Cảm ơn, biết ơn",
+        example: "感谢你一直陪在我身边。",
+        examplePinyin: "Gǎnxiè nǐ yīzhí péi zài wǒ shēnbiān.",
+        exampleMeaning: "Cảm ơn em luôn ở bên anh."
+      },
+      {
+        hanzi: "后悔",
+        pinyin: "hòuhuǐ",
+        type: "Động từ",
+        meaning: "Hối hận",
+        example: "认识你，我从来没有后悔过。",
+        examplePinyin: "Rènshi nǐ, wǒ cónglái méiyǒu hòuhuǐ guo.",
+        exampleMeaning: "Quen em, anh chưa bao giờ hối hận."
+      },
+      {
+        hanzi: "活泼",
+        pinyin: "huópō",
+        type: "Tính từ",
+        meaning: "Hoạt bát, lanh lợi",
+        example: "你性格活泼，大家都喜欢你。",
+        examplePinyin: "Nǐ xìnggé huópō, dàjiā dōu xǐhuan nǐ.",
+        exampleMeaning: "Em tính tình hoạt bát, ai cũng quý em."
+      },
+      {
+        hanzi: "计划",
+        pinyin: "jìhuà",
+        type: "Động từ/Danh từ",
+        meaning: "Kế hoạch, lên kế hoạch",
+        example: "我们一起计划明年的旅行吧。",
+        examplePinyin: "Wǒmen yīqǐ jìhuà míngnián de lǚxíng ba.",
+        exampleMeaning: "Mình cùng lên kế hoạch chuyến đi năm sau nhé."
+      },
+      {
+        hanzi: "继续",
+        pinyin: "jìxù",
+        type: "Động từ",
+        meaning: "Tiếp tục",
+        example: "你说吧，我继续听。",
+        examplePinyin: "Nǐ shuō ba, wǒ jìxù tīng.",
+        exampleMeaning: "Em cứ nói đi, anh nghe tiếp."
+      },
+      {
+        hanzi: "减肥",
+        pinyin: "jiǎnféi",
+        type: "Động từ",
+        meaning: "Giảm cân",
+        example: "你不用减肥，现在就很好。",
+        examplePinyin: "Nǐ bùyòng jiǎnféi, xiànzài jiù hěn hǎo.",
+        exampleMeaning: "Em không cần giảm cân, bây giờ là đẹp rồi."
+      },
+      {
+        hanzi: "将来",
+        pinyin: "jiānglái",
+        type: "Danh từ",
+        meaning: "Tương lai, sau này",
+        example: "将来我们要住在海边。",
+        examplePinyin: "Jiānglái wǒmen yào zhù zài hǎibiān.",
+        exampleMeaning: "Sau này mình sẽ sống bên biển."
+      },
+      {
+        hanzi: "紧张",
+        pinyin: "jǐnzhāng",
+        type: "Tính từ",
+        meaning: "Căng thẳng, hồi hộp",
+        example: "第一次见你父母，我有点紧张。",
+        examplePinyin: "Dìyī cì jiàn nǐ fùmǔ, wǒ yǒudiǎn jǐnzhāng.",
+        exampleMeaning: "Lần đầu gặp bố mẹ em, anh hơi hồi hộp."
+      },
+      {
+        hanzi: "经历",
+        pinyin: "jīnglì",
+        type: "Động từ/Danh từ",
+        meaning: "Trải qua, trải nghiệm",
+        example: "我们一起经历了很多事情。",
+        examplePinyin: "Wǒmen yīqǐ jīnglì le hěn duō shìqing.",
+        exampleMeaning: "Mình đã cùng trải qua rất nhiều chuyện."
+      },
+      {
+        hanzi: "景色",
+        pinyin: "jǐngsè",
+        type: "Danh từ",
+        meaning: "Cảnh sắc, phong cảnh",
+        example: "下龙湾的景色美得像一幅画。",
+        examplePinyin: "Xiàlóng Wān de jǐngsè měi de xiàng yī fú huà.",
+        exampleMeaning: "Cảnh vịnh Hạ Long đẹp như một bức tranh."
+      },
+      {
+        hanzi: "距离",
+        pinyin: "jùlí",
+        type: "Danh từ",
+        meaning: "Khoảng cách",
+        example: "距离不能分开相爱的人。",
+        examplePinyin: "Jùlí bù néng fēnkāi xiāng'ài de rén.",
+        exampleMeaning: "Khoảng cách không thể chia cắt những người yêu nhau."
+      },
+      {
+        hanzi: "开玩笑",
+        pinyin: "kāi wánxiào",
+        type: "Động từ",
+        meaning: "Nói đùa",
+        example: "别生气，我是跟你开玩笑的。",
+        examplePinyin: "Bié shēngqì, wǒ shì gēn nǐ kāi wánxiào de.",
+        exampleMeaning: "Đừng giận, anh đùa em thôi."
+      },
+      {
+        hanzi: "可惜",
+        pinyin: "kěxī",
+        type: "Tính từ",
+        meaning: "Đáng tiếc, tiếc thật",
+        example: "可惜今天不能见到你。",
+        examplePinyin: "Kěxī jīntiān bù néng jiàndào nǐ.",
+        exampleMeaning: "Tiếc là hôm nay không gặp được em."
+      },
+      {
+        hanzi: "困",
+        pinyin: "kùn",
+        type: "Tính từ",
+        meaning: "Buồn ngủ",
+        example: "你困了就先睡吧，晚安。",
+        examplePinyin: "Nǐ kùn le jiù xiān shuì ba, wǎn'ān.",
+        exampleMeaning: "Em buồn ngủ thì ngủ trước đi, chúc ngủ ngon."
+      },
+      {
+        hanzi: "冷静",
+        pinyin: "lěngjìng",
+        type: "Tính từ",
+        meaning: "Bình tĩnh",
+        example: "吵架的时候，我们都先冷静一下。",
+        examplePinyin: "Chǎojià de shíhou, wǒmen dōu xiān lěngjìng yīxià.",
+        exampleMeaning: "Lúc cãi nhau, mình đều bình tĩnh lại trước đã."
+      },
+      {
+        hanzi: "理想",
+        pinyin: "lǐxiǎng",
+        type: "Danh từ",
+        meaning: "Lý tưởng, ước mơ",
+        example: "我支持你去实现你的理想。",
+        examplePinyin: "Wǒ zhīchí nǐ qù shíxiàn nǐ de lǐxiǎng.",
+        exampleMeaning: "Anh ủng hộ em thực hiện ước mơ của mình."
+      },
+      {
+        hanzi: "联系",
+        pinyin: "liánxì",
+        type: "Động từ",
+        meaning: "Liên lạc",
+        example: "不管多忙，我们每天都要联系。",
+        examplePinyin: "Bùguǎn duō máng, wǒmen měitiān dōu yào liánxì.",
+        exampleMeaning: "Dù bận đến đâu, ngày nào mình cũng phải liên lạc."
+      },
+      {
+        hanzi: "流泪",
+        pinyin: "liúlèi",
+        type: "Động từ",
+        meaning: "Rơi nước mắt",
+        example: "看到你流泪，我的心很疼。",
+        examplePinyin: "Kàndào nǐ liúlèi, wǒ de xīn hěn téng.",
+        exampleMeaning: "Thấy em rơi nước mắt, lòng anh đau lắm."
+      },
+      {
+        hanzi: "美丽",
+        pinyin: "měilì",
+        type: "Tính từ",
+        meaning: "Xinh đẹp, mỹ lệ",
+        example: "你是我见过最美丽的女孩。",
+        examplePinyin: "Nǐ shì wǒ jiànguo zuì měilì de nǚhái.",
+        exampleMeaning: "Em là cô gái xinh đẹp nhất anh từng gặp."
+      },
+      {
+        hanzi: "梦",
+        pinyin: "mèng",
+        type: "Danh từ",
+        meaning: "Giấc mơ",
+        example: "昨天晚上我又梦到你了，那个梦很甜。",
+        examplePinyin: "Zuótiān wǎnshang wǒ yòu mèngdào nǐ le, nàge mèng hěn tián.",
+        exampleMeaning: "Đêm qua anh lại mơ thấy em, giấc mơ ấy ngọt ngào lắm."
+      },
+      {
+        hanzi: "迷路",
+        pinyin: "mílù",
+        type: "Động từ",
+        meaning: "Lạc đường",
+        example: "别怕迷路，我来接你。",
+        examplePinyin: "Bié pà mílù, wǒ lái jiē nǐ.",
+        exampleMeaning: "Đừng sợ lạc đường, anh đến đón em."
+      },
+      {
+        hanzi: "陪",
+        pinyin: "péi",
+        type: "Động từ",
+        meaning: "Ở bên, đi cùng",
+        example: "周末我陪你去看电影。",
+        examplePinyin: "Zhōumò wǒ péi nǐ qù kàn diànyǐng.",
+        exampleMeaning: "Cuối tuần anh đi xem phim cùng em."
+      },
+      {
+        hanzi: "巧克力",
+        pinyin: "qiǎokèlì",
+        type: "Danh từ",
+        meaning: "Sô-cô-la",
+        example: "情人节我给你买了一盒巧克力。",
+        examplePinyin: "Qíngrénjié wǒ gěi nǐ mǎi le yī hé qiǎokèlì.",
+        exampleMeaning: "Lễ tình nhân anh mua cho em một hộp sô-cô-la."
+      },
+      {
+        hanzi: "散步",
+        pinyin: "sànbù",
+        type: "Động từ",
+        meaning: "Đi dạo",
+        example: "晚饭后我们去湖边散步吧。",
+        examplePinyin: "Wǎnfàn hòu wǒmen qù húbiān sànbù ba.",
+        exampleMeaning: "Ăn tối xong mình ra hồ đi dạo nhé."
+      },
+      {
+        hanzi: "伤心",
+        pinyin: "shāngxīn",
+        type: "Tính từ",
+        meaning: "Đau lòng, buồn",
+        example: "别伤心了，我一直在你身边。",
+        examplePinyin: "Bié shāngxīn le, wǒ yīzhí zài nǐ shēnbiān.",
+        exampleMeaning: "Đừng buồn nữa, anh luôn ở bên em."
+      },
+      {
+        hanzi: "误会",
+        pinyin: "wùhuì",
+        type: "Động từ/Danh từ",
+        meaning: "Hiểu lầm",
+        example: "这只是一个误会，听我解释。",
+        examplePinyin: "Zhè zhǐ shì yī ge wùhuì, tīng wǒ jiěshì.",
+        exampleMeaning: "Đây chỉ là hiểu lầm thôi, nghe anh giải thích."
+      },
+      {
+        hanzi: "心情",
+        pinyin: "xīnqíng",
+        type: "Danh từ",
+        meaning: "Tâm trạng",
+        example: "今天心情怎么样？",
+        examplePinyin: "Jīntiān xīnqíng zěnmeyàng?",
+        exampleMeaning: "Hôm nay tâm trạng em thế nào?"
+      },
+      {
+        hanzi: "辛苦",
+        pinyin: "xīnkǔ",
+        type: "Tính từ",
+        meaning: "Vất vả",
+        example: "今天辛苦了，早点休息。",
+        examplePinyin: "Jīntiān xīnkǔ le, zǎo diǎn xiūxi.",
+        exampleMeaning: "Hôm nay vất vả rồi, nghỉ sớm nhé."
+      },
+      {
+        hanzi: "永远",
+        pinyin: "yǒngyuǎn",
+        type: "Phó từ",
+        meaning: "Mãi mãi",
+        example: "我会永远爱你。",
+        examplePinyin: "Wǒ huì yǒngyuǎn ài nǐ.",
+        exampleMeaning: "Anh sẽ yêu em mãi mãi."
+      },
+      {
+        hanzi: "勇敢",
+        pinyin: "yǒnggǎn",
+        type: "Tính từ",
+        meaning: "Dũng cảm",
+        example: "你比你想象的更勇敢。",
+        examplePinyin: "Nǐ bǐ nǐ xiǎngxiàng de gèng yǒnggǎn.",
+        exampleMeaning: "Em dũng cảm hơn em tưởng."
+      },
+      {
+        hanzi: "尊重",
+        pinyin: "zūnzhòng",
+        type: "Động từ",
+        meaning: "Tôn trọng",
+        example: "我尊重你的每一个决定。",
+        examplePinyin: "Wǒ zūnzhòng nǐ de měi yī ge juédìng.",
+        exampleMeaning: "Anh tôn trọng mọi quyết định của em."
       }
     ],
 
@@ -2722,6 +4162,366 @@ window.ChineseApp = (() => {
         example: "第一次见你，就觉得很亲切。",
         examplePinyin: "Dì yī cì jiàn nǐ, jiù juéde hěn qīnqiè.",
         exampleMeaning: "Lần đầu gặp em, anh đã thấy thân thương lạ."
+      },
+      {
+        hanzi: "傍晚",
+        pinyin: "bàngwǎn",
+        type: "Danh từ",
+        meaning: "Chập tối, lúc chiều tà",
+        example: "傍晚的海边特别浪漫。",
+        examplePinyin: "Bàngwǎn de hǎibiān tèbié làngmàn.",
+        exampleMeaning: "Bờ biển lúc chiều tà đặc biệt lãng mạn."
+      },
+      {
+        hanzi: "抱怨",
+        pinyin: "bàoyuàn",
+        type: "Động từ",
+        meaning: "Phàn nàn, than phiền",
+        example: "你从来不抱怨，真让我心疼。",
+        examplePinyin: "Nǐ cónglái bù bàoyuàn, zhēn ràng wǒ xīnténg.",
+        exampleMeaning: "Em chẳng bao giờ than phiền, thật khiến anh xót."
+      },
+      {
+        hanzi: "彩虹",
+        pinyin: "cǎihóng",
+        type: "Danh từ",
+        meaning: "Cầu vồng",
+        example: "雨停了，天上出现了彩虹。",
+        examplePinyin: "Yǔ tíng le, tiānshàng chūxiàn le cǎihóng.",
+        exampleMeaning: "Mưa tạnh rồi, trên trời xuất hiện cầu vồng."
+      },
+      {
+        hanzi: "曾经",
+        pinyin: "céngjīng",
+        type: "Phó từ",
+        meaning: "Đã từng",
+        example: "我曾经以为自己不会再爱了，直到遇见你。",
+        examplePinyin: "Wǒ céngjīng yǐwéi zìjǐ bù huì zài ài le, zhídào yùjiàn nǐ.",
+        exampleMeaning: "Anh từng nghĩ mình sẽ không yêu nữa, cho đến khi gặp em."
+      },
+      {
+        hanzi: "沉默",
+        pinyin: "chénmò",
+        type: "Động từ/Tính từ",
+        meaning: "Im lặng, trầm lặng",
+        example: "你别沉默，有什么话就说出来。",
+        examplePinyin: "Nǐ bié chénmò, yǒu shénme huà jiù shuō chūlai.",
+        exampleMeaning: "Em đừng im lặng, có gì thì nói ra."
+      },
+      {
+        hanzi: "称赞",
+        pinyin: "chēngzàn",
+        type: "Động từ",
+        meaning: "Khen ngợi",
+        example: "我妈妈一直称赞你很懂事。",
+        examplePinyin: "Wǒ māma yīzhí chēngzàn nǐ hěn dǒngshì.",
+        exampleMeaning: "Mẹ anh luôn khen em rất hiểu chuyện."
+      },
+      {
+        hanzi: "成长",
+        pinyin: "chéngzhǎng",
+        type: "Động từ",
+        meaning: "Trưởng thành, lớn lên",
+        example: "我们在爱情里一起成长。",
+        examplePinyin: "Wǒmen zài àiqíng lǐ yīqǐ chéngzhǎng.",
+        exampleMeaning: "Mình cùng nhau trưởng thành trong tình yêu."
+      },
+      {
+        hanzi: "宠物",
+        pinyin: "chǒngwù",
+        type: "Danh từ",
+        meaning: "Thú cưng",
+        example: "我们家的宠物猫最喜欢你。",
+        examplePinyin: "Wǒmen jiā de chǒngwù māo zuì xǐhuan nǐ.",
+        exampleMeaning: "Con mèo cưng nhà mình thích em nhất."
+      },
+      {
+        hanzi: "除夕",
+        pinyin: "chúxī",
+        type: "Danh từ",
+        meaning: "Đêm giao thừa",
+        example: "除夕夜我想和你一起看烟花。",
+        examplePinyin: "Chúxī yè wǒ xiǎng hé nǐ yīqǐ kàn yānhuā.",
+        exampleMeaning: "Đêm giao thừa anh muốn cùng em ngắm pháo hoa."
+      },
+      {
+        hanzi: "匆忙",
+        pinyin: "cōngmáng",
+        type: "Tính từ",
+        meaning: "Vội vàng",
+        example: "早上别太匆忙，吃了早饭再走。",
+        examplePinyin: "Zǎoshang bié tài cōngmáng, chī le zǎofàn zài zǒu.",
+        exampleMeaning: "Sáng đừng vội quá, ăn sáng rồi hẵng đi."
+      },
+      {
+        hanzi: "答应",
+        pinyin: "dāying",
+        type: "Động từ",
+        meaning: "Đồng ý, nhận lời",
+        example: "你答应过我，要好好照顾自己。",
+        examplePinyin: "Nǐ dāying guo wǒ, yào hǎohāo zhàogù zìjǐ.",
+        exampleMeaning: "Em đã nhận lời với anh là phải chăm sóc bản thân thật tốt."
+      },
+      {
+        hanzi: "单纯",
+        pinyin: "dānchún",
+        type: "Tính từ",
+        meaning: "Đơn thuần, trong sáng",
+        example: "我喜欢你单纯的笑容。",
+        examplePinyin: "Wǒ xǐhuan nǐ dānchún de xiàoróng.",
+        exampleMeaning: "Anh thích nụ cười trong sáng của em."
+      },
+      {
+        hanzi: "逗",
+        pinyin: "dòu",
+        type: "Động từ",
+        meaning: "Chọc cười, trêu đùa",
+        example: "你总是能把我逗笑。",
+        examplePinyin: "Nǐ zǒngshì néng bǎ wǒ dòu xiào.",
+        exampleMeaning: "Em lúc nào cũng chọc được anh cười."
+      },
+      {
+        hanzi: "度过",
+        pinyin: "dùguò",
+        type: "Động từ",
+        meaning: "Trải qua, cùng qua (thời gian)",
+        example: "谢谢你陪我度过这么多难忘的日子。",
+        examplePinyin: "Xièxie nǐ péi wǒ dùguò zhème duō nánwàng de rìzi.",
+        exampleMeaning: "Cảm ơn em đã cùng anh trải qua bao nhiêu ngày khó quên."
+      },
+      {
+        hanzi: "告别",
+        pinyin: "gàobié",
+        type: "Động từ",
+        meaning: "Tạm biệt, từ biệt",
+        example: "每次在车站告别，我都想多抱你一会儿。",
+        examplePinyin: "Měi cì zài chēzhàn gàobié, wǒ dōu xiǎng duō bào nǐ yīhuìr.",
+        exampleMeaning: "Mỗi lần tạm biệt ở bến xe, anh đều muốn ôm em thêm chút nữa."
+      },
+      {
+        hanzi: "乖",
+        pinyin: "guāi",
+        type: "Tính từ",
+        meaning: "Ngoan",
+        example: "乖，早点睡，明天还要上班。",
+        examplePinyin: "Guāi, zǎo diǎn shuì, míngtiān hái yào shàngbān.",
+        exampleMeaning: "Ngoan nào, ngủ sớm đi, mai còn đi làm."
+      },
+      {
+        hanzi: "怀念",
+        pinyin: "huáiniàn",
+        type: "Động từ",
+        meaning: "Hoài niệm, nhớ về",
+        example: "我很怀念我们第一次约会的那天。",
+        examplePinyin: "Wǒ hěn huáiniàn wǒmen dìyī cì yuēhuì de nà tiān.",
+        exampleMeaning: "Anh rất nhớ ngày hẹn hò đầu tiên của mình."
+      },
+      {
+        hanzi: "寂寞",
+        pinyin: "jìmò",
+        type: "Tính từ",
+        meaning: "Cô quạnh, lẻ loi",
+        example: "有我在，你不会寂寞。",
+        examplePinyin: "Yǒu wǒ zài, nǐ bù huì jìmò.",
+        exampleMeaning: "Có anh đây, em sẽ không lẻ loi."
+      },
+      {
+        hanzi: "家务",
+        pinyin: "jiāwù",
+        type: "Danh từ",
+        meaning: "Việc nhà",
+        example: "以后家务我们一起做。",
+        examplePinyin: "Yǐhòu jiāwù wǒmen yīqǐ zuò.",
+        exampleMeaning: "Sau này việc nhà mình cùng làm."
+      },
+      {
+        hanzi: "嫁",
+        pinyin: "jià",
+        type: "Động từ",
+        meaning: "Lấy chồng, gả",
+        example: "你愿意嫁给我吗？",
+        examplePinyin: "Nǐ yuànyì jià gěi wǒ ma?",
+        exampleMeaning: "Em có đồng ý lấy anh không?"
+      },
+      {
+        hanzi: "肩膀",
+        pinyin: "jiānbǎng",
+        type: "Danh từ",
+        meaning: "Bờ vai",
+        example: "累了就靠在我的肩膀上。",
+        examplePinyin: "Lèi le jiù kào zài wǒ de jiānbǎng shang.",
+        exampleMeaning: "Mệt thì tựa vào vai anh."
+      },
+      {
+        hanzi: "蜡烛",
+        pinyin: "làzhú",
+        type: "Danh từ",
+        meaning: "Nến",
+        example: "吹蜡烛之前，先许个愿吧。",
+        examplePinyin: "Chuī làzhú zhīqián, xiān xǔ ge yuàn ba.",
+        exampleMeaning: "Trước khi thổi nến, ước một điều đi em."
+      },
+      {
+        hanzi: "魅力",
+        pinyin: "mèilì",
+        type: "Danh từ",
+        meaning: "Sức hút, sức quyến rũ",
+        example: "你笑的时候最有魅力。",
+        examplePinyin: "Nǐ xiào de shíhou zuì yǒu mèilì.",
+        exampleMeaning: "Lúc em cười là cuốn hút nhất."
+      },
+      {
+        hanzi: "盼望",
+        pinyin: "pànwàng",
+        type: "Động từ",
+        meaning: "Ngóng trông",
+        example: "我天天盼望着周末和你见面。",
+        examplePinyin: "Wǒ tiāntiān pànwàngzhe zhōumò hé nǐ jiànmiàn.",
+        exampleMeaning: "Ngày nào anh cũng ngóng đến cuối tuần để gặp em."
+      },
+      {
+        hanzi: "悄悄",
+        pinyin: "qiāoqiāo",
+        type: "Phó từ",
+        meaning: "Lặng lẽ, khẽ khàng",
+        example: "我悄悄在你的包里放了一封信。",
+        examplePinyin: "Wǒ qiāoqiāo zài nǐ de bāo lǐ fàng le yī fēng xìn.",
+        exampleMeaning: "Anh lặng lẽ để một lá thư vào túi em."
+      },
+      {
+        hanzi: "亲爱",
+        pinyin: "qīn'ài",
+        type: "Tính từ",
+        meaning: "Thân yêu",
+        example: "亲爱的，生日快乐！",
+        examplePinyin: "Qīn'ài de, shēngrì kuàilè!",
+        exampleMeaning: "Em yêu, chúc mừng sinh nhật!"
+      },
+      {
+        hanzi: "青春",
+        pinyin: "qīngchūn",
+        type: "Danh từ",
+        meaning: "Tuổi thanh xuân",
+        example: "谢谢你把最美的青春给了我。",
+        examplePinyin: "Xièxie nǐ bǎ zuì měi de qīngchūn gěi le wǒ.",
+        exampleMeaning: "Cảm ơn em đã dành thanh xuân đẹp nhất cho anh."
+      },
+      {
+        hanzi: "善良",
+        pinyin: "shànliáng",
+        type: "Tính từ",
+        meaning: "Lương thiện, tốt bụng",
+        example: "你的善良让我更爱你。",
+        examplePinyin: "Nǐ de shànliáng ràng wǒ gèng ài nǐ.",
+        exampleMeaning: "Sự lương thiện của em khiến anh càng yêu em hơn."
+      },
+      {
+        hanzi: "时刻",
+        pinyin: "shíkè",
+        type: "Danh từ",
+        meaning: "Khoảnh khắc, thời khắc",
+        example: "我会记住这个幸福的时刻。",
+        examplePinyin: "Wǒ huì jìzhù zhège xìngfú de shíkè.",
+        exampleMeaning: "Anh sẽ ghi nhớ khoảnh khắc hạnh phúc này."
+      },
+      {
+        hanzi: "疼爱",
+        pinyin: "téng'ài",
+        type: "Động từ",
+        meaning: "Thương yêu, cưng chiều",
+        example: "我会一直疼爱你。",
+        examplePinyin: "Wǒ huì yīzhí téng'ài nǐ.",
+        exampleMeaning: "Anh sẽ luôn thương yêu, cưng chiều em."
+      },
+      {
+        hanzi: "体贴",
+        pinyin: "tǐtiē",
+        type: "Tính từ",
+        meaning: "Chu đáo, biết quan tâm",
+        example: "你总是这么体贴，知道我冷了就给我拿外套。",
+        examplePinyin: "Nǐ zǒngshì zhème tǐtiē, zhīdào wǒ lěng le jiù gěi wǒ ná wàitào.",
+        exampleMeaning: "Em lúc nào cũng chu đáo, biết anh lạnh là lấy áo khoác cho anh."
+      },
+      {
+        hanzi: "调皮",
+        pinyin: "tiáopí",
+        type: "Tính từ",
+        meaning: "Nghịch ngợm",
+        example: "你调皮的样子真可爱。",
+        examplePinyin: "Nǐ tiáopí de yàngzi zhēn kě'ài.",
+        exampleMeaning: "Dáng vẻ nghịch ngợm của em đáng yêu thật."
+      },
+      {
+        hanzi: "完美",
+        pinyin: "wánměi",
+        type: "Tính từ",
+        meaning: "Hoàn hảo",
+        example: "有你的生活就是完美的生活。",
+        examplePinyin: "Yǒu nǐ de shēnghuó jiù shì wánměi de shēnghuó.",
+        exampleMeaning: "Cuộc sống có em là cuộc sống hoàn hảo."
+      },
+      {
+        hanzi: "唯一",
+        pinyin: "wéiyī",
+        type: "Tính từ",
+        meaning: "Duy nhất",
+        example: "你是我唯一想娶的人。",
+        examplePinyin: "Nǐ shì wǒ wéiyī xiǎng qǔ de rén.",
+        exampleMeaning: "Em là người duy nhất anh muốn cưới."
+      },
+      {
+        hanzi: "围巾",
+        pinyin: "wéijīn",
+        type: "Danh từ",
+        meaning: "Khăn quàng cổ",
+        example: "天冷了，记得戴上我送你的围巾。",
+        examplePinyin: "Tiān lěng le, jìde dàishang wǒ sòng nǐ de wéijīn.",
+        exampleMeaning: "Trời lạnh rồi, nhớ quàng chiếc khăn anh tặng nhé."
+      },
+      {
+        hanzi: "吻",
+        pinyin: "wěn",
+        type: "Động từ/Danh từ",
+        meaning: "Hôn, nụ hôn",
+        example: "晚安，给你一个吻。",
+        examplePinyin: "Wǎn'ān, gěi nǐ yī ge wěn.",
+        exampleMeaning: "Chúc ngủ ngon, gửi em một nụ hôn."
+      },
+      {
+        hanzi: "想念",
+        pinyin: "xiǎngniàn",
+        type: "Động từ",
+        meaning: "Nhớ nhung",
+        example: "离开你的每一天，我都在想念你。",
+        examplePinyin: "Líkāi nǐ de měi yī tiān, wǒ dōu zài xiǎngniàn nǐ.",
+        exampleMeaning: "Mỗi ngày xa em, anh đều nhớ nhung em."
+      },
+      {
+        hanzi: "享受",
+        pinyin: "xiǎngshòu",
+        type: "Động từ",
+        meaning: "Tận hưởng",
+        example: "我很享受和你一起做饭的时光。",
+        examplePinyin: "Wǒ hěn xiǎngshòu hé nǐ yīqǐ zuòfàn de shíguāng.",
+        exampleMeaning: "Anh rất tận hưởng những lúc cùng em nấu ăn."
+      },
+      {
+        hanzi: "一辈子",
+        pinyin: "yībèizi",
+        type: "Danh từ",
+        meaning: "Cả đời",
+        example: "我想和你在一起一辈子。",
+        examplePinyin: "Wǒ xiǎng hé nǐ zài yīqǐ yībèizi.",
+        exampleMeaning: "Anh muốn ở bên em cả đời."
+      },
+      {
+        hanzi: "愿望",
+        pinyin: "yuànwàng",
+        type: "Danh từ",
+        meaning: "Điều ước, nguyện vọng",
+        example: "我的新年愿望就是你每天都开心。",
+        examplePinyin: "Wǒ de xīnnián yuànwàng jiù shì nǐ měitiān dōu kāixīn.",
+        exampleMeaning: "Điều ước năm mới của anh là ngày nào em cũng vui."
       }
     ],
 
@@ -3267,6 +5067,366 @@ window.ChineseApp = (() => {
         example: "看到我突然出现，你喜出望外。",
         examplePinyin: "Kàndào wǒ tūrán chūxiàn, nǐ xǐ chū wàng wài.",
         exampleMeaning: "Thấy anh bất ngờ xuất hiện, em mừng rỡ khôn xiết."
+      },
+      {
+        hanzi: "称心如意",
+        pinyin: "chèn xīn rú yì",
+        type: "Thành ngữ",
+        meaning: "Vừa lòng đẹp ý",
+        example: "祝你新的一年称心如意。",
+        examplePinyin: "Zhù nǐ xīn de yī nián chèn xīn rú yì.",
+        exampleMeaning: "Chúc em năm mới vừa lòng đẹp ý."
+      },
+      {
+        hanzi: "依依不舍",
+        pinyin: "yī yī bù shě",
+        type: "Thành ngữ",
+        meaning: "Lưu luyến không rời",
+        example: "每次分别，我们都依依不舍。",
+        examplePinyin: "Měi cì fēnbié, wǒmen dōu yī yī bù shě.",
+        exampleMeaning: "Mỗi lần chia tay, hai đứa đều lưu luyến không rời."
+      },
+      {
+        hanzi: "与日俱增",
+        pinyin: "yǔ rì jù zēng",
+        type: "Thành ngữ",
+        meaning: "Ngày một tăng thêm",
+        example: "我对你的爱与日俱增。",
+        examplePinyin: "Wǒ duì nǐ de ài yǔ rì jù zēng.",
+        exampleMeaning: "Tình yêu anh dành cho em ngày một lớn thêm."
+      },
+      {
+        hanzi: "一帆风顺",
+        pinyin: "yī fān fēng shùn",
+        type: "Thành ngữ",
+        meaning: "Thuận buồm xuôi gió",
+        example: "祝你新工作一帆风顺。",
+        examplePinyin: "Zhù nǐ xīn gōngzuò yī fān fēng shùn.",
+        exampleMeaning: "Chúc công việc mới của em thuận buồm xuôi gió."
+      },
+      {
+        hanzi: "苦尽甘来",
+        pinyin: "kǔ jìn gān lái",
+        type: "Thành ngữ",
+        meaning: "Hết khổ đến sướng",
+        example: "坚持下去，总会苦尽甘来。",
+        examplePinyin: "Jiānchí xiàqù, zǒng huì kǔ jìn gān lái.",
+        exampleMeaning: "Cứ kiên trì, rồi sẽ hết khổ đến sướng."
+      },
+      {
+        hanzi: "知足常乐",
+        pinyin: "zhī zú cháng lè",
+        type: "Thành ngữ",
+        meaning: "Biết đủ thì luôn vui",
+        example: "有你在身边，我就知足常乐了。",
+        examplePinyin: "Yǒu nǐ zài shēnbiān, wǒ jiù zhī zú cháng lè le.",
+        exampleMeaning: "Có em bên cạnh, anh biết đủ và luôn vui."
+      },
+      {
+        hanzi: "天伦之乐",
+        pinyin: "tiān lún zhī lè",
+        type: "Thành ngữ",
+        meaning: "Niềm vui sum vầy gia đình",
+        example: "将来我们带着孩子回家，享受天伦之乐。",
+        examplePinyin: "Jiānglái wǒmen dàizhe háizi huí jiā, xiǎngshòu tiān lún zhī lè.",
+        exampleMeaning: "Sau này mình đưa con về nhà, tận hưởng niềm vui sum vầy."
+      },
+      {
+        hanzi: "锦上添花",
+        pinyin: "jǐn shàng tiān huā",
+        type: "Thành ngữ",
+        meaning: "Gấm thêm hoa, đã tốt lại càng tốt",
+        example: "你的笑容让这个美好的日子锦上添花。",
+        examplePinyin: "Nǐ de xiàoróng ràng zhège měihǎo de rìzi jǐn shàng tiān huā.",
+        exampleMeaning: "Nụ cười của em khiến ngày đẹp này càng thêm trọn vẹn."
+      },
+      {
+        hanzi: "恰到好处",
+        pinyin: "qià dào hǎo chù",
+        type: "Thành ngữ",
+        meaning: "Vừa vặn, đúng mức hoàn hảo",
+        example: "你做的汤咸淡恰到好处。",
+        examplePinyin: "Nǐ zuò de tāng xián dàn qià dào hǎo chù.",
+        exampleMeaning: "Canh em nấu mặn nhạt vừa vặn."
+      },
+      {
+        hanzi: "废寝忘食",
+        pinyin: "fèi qǐn wàng shí",
+        type: "Thành ngữ",
+        meaning: "Quên ăn quên ngủ",
+        example: "工作再忙也不要废寝忘食。",
+        examplePinyin: "Gōngzuò zài máng yě bù yào fèi qǐn wàng shí.",
+        exampleMeaning: "Công việc bận mấy cũng đừng quên ăn quên ngủ."
+      },
+      {
+        hanzi: "滔滔不绝",
+        pinyin: "tāo tāo bù jué",
+        type: "Thành ngữ",
+        meaning: "Nói thao thao bất tuyệt",
+        example: "一说起猫，你就滔滔不绝。",
+        examplePinyin: "Yī shuōqǐ māo, nǐ jiù tāo tāo bù jué.",
+        exampleMeaning: "Cứ nhắc đến mèo là em nói thao thao bất tuyệt."
+      },
+      {
+        hanzi: "莫名其妙",
+        pinyin: "mò míng qí miào",
+        type: "Thành ngữ",
+        meaning: "Khó hiểu, chẳng hiểu vì sao",
+        example: "想到你，我就莫名其妙地笑了。",
+        examplePinyin: "Xiǎngdào nǐ, wǒ jiù mò míng qí miào de xiào le.",
+        exampleMeaning: "Nghĩ đến em, anh tự dưng bật cười chẳng hiểu vì sao."
+      },
+      {
+        hanzi: "无精打采",
+        pinyin: "wú jīng dǎ cǎi",
+        type: "Thành ngữ",
+        meaning: "Uể oải, ủ rũ",
+        example: "你今天怎么无精打采的？昨晚没睡好吗？",
+        examplePinyin: "Nǐ jīntiān zěnme wú jīng dǎ cǎi de? Zuówǎn méi shuì hǎo ma?",
+        exampleMeaning: "Sao hôm nay em uể oải thế? Tối qua ngủ không ngon à?"
+      },
+      {
+        hanzi: "若无其事",
+        pinyin: "ruò wú qí shì",
+        type: "Thành ngữ",
+        meaning: "Như không có chuyện gì",
+        example: "你别装作若无其事，我知道你不开心。",
+        examplePinyin: "Nǐ bié zhuāngzuò ruò wú qí shì, wǒ zhīdào nǐ bù kāixīn.",
+        exampleMeaning: "Em đừng giả vờ như không có chuyện gì, anh biết em không vui."
+      },
+      {
+        hanzi: "东张西望",
+        pinyin: "dōng zhāng xī wàng",
+        type: "Thành ngữ",
+        meaning: "Nhìn ngang nhìn dọc",
+        example: "你在车站东张西望，是在找我吗？",
+        examplePinyin: "Nǐ zài chēzhàn dōng zhāng xī wàng, shì zài zhǎo wǒ ma?",
+        exampleMeaning: "Em nhìn ngang nhìn dọc ở bến xe, là đang tìm anh à?"
+      },
+      {
+        hanzi: "丢三落四",
+        pinyin: "diū sān là sì",
+        type: "Thành ngữ",
+        meaning: "Hay quên trước quên sau",
+        example: "你总是丢三落四，以后我帮你记着。",
+        examplePinyin: "Nǐ zǒngshì diū sān là sì, yǐhòu wǒ bāng nǐ jìzhe.",
+        exampleMeaning: "Em hay quên trước quên sau, sau này anh nhớ giúp em."
+      },
+      {
+        hanzi: "精打细算",
+        pinyin: "jīng dǎ xì suàn",
+        type: "Thành ngữ",
+        meaning: "Tính toán chi li",
+        example: "你过日子精打细算，我很佩服。",
+        examplePinyin: "Nǐ guò rìzi jīng dǎ xì suàn, wǒ hěn pèifú.",
+        exampleMeaning: "Em sống tính toán chi li, anh rất phục."
+      },
+      {
+        hanzi: "美中不足",
+        pinyin: "měi zhōng bù zú",
+        type: "Thành ngữ",
+        meaning: "Đẹp mà còn chút thiếu sót",
+        example: "旅行很开心，美中不足的是天天下雨。",
+        examplePinyin: "Lǚxíng hěn kāixīn, měi zhōng bù zú de shì tiāntiān xià yǔ.",
+        exampleMeaning: "Chuyến đi rất vui, chỉ tiếc là ngày nào cũng mưa."
+      },
+      {
+        hanzi: "雪上加霜",
+        pinyin: "xuě shàng jiā shuāng",
+        type: "Thành ngữ",
+        meaning: "Họa vô đơn chí, đã khổ lại thêm khổ",
+        example: "感冒又加班，真是雪上加霜。",
+        examplePinyin: "Gǎnmào yòu jiābān, zhēn shì xuě shàng jiā shuāng.",
+        exampleMeaning: "Vừa cảm lại phải tăng ca, đúng là họa vô đơn chí."
+      },
+      {
+        hanzi: "轻而易举",
+        pinyin: "qīng ér yì jǔ",
+        type: "Thành ngữ",
+        meaning: "Dễ như trở bàn tay",
+        example: "你轻而易举就让我笑了。",
+        examplePinyin: "Nǐ qīng ér yì jǔ jiù ràng wǒ xiào le.",
+        exampleMeaning: "Em làm anh cười dễ như trở bàn tay."
+      },
+      {
+        hanzi: "微不足道",
+        pinyin: "wēi bù zú dào",
+        type: "Thành ngữ",
+        meaning: "Nhỏ nhặt không đáng kể",
+        example: "为你做的这些都微不足道。",
+        examplePinyin: "Wèi nǐ zuò de zhèxiē dōu wēi bù zú dào.",
+        exampleMeaning: "Những điều anh làm cho em đều nhỏ nhặt không đáng kể."
+      },
+      {
+        hanzi: "无可奈何",
+        pinyin: "wú kě nài hé",
+        type: "Thành ngữ",
+        meaning: "Đành chịu, không biết làm sao",
+        example: "看你撒娇，我只能无可奈何地笑。",
+        examplePinyin: "Kàn nǐ sājiāo, wǒ zhǐ néng wú kě nài hé de xiào.",
+        exampleMeaning: "Thấy em làm nũng, anh chỉ biết cười chịu thua."
+      },
+      {
+        hanzi: "无理取闹",
+        pinyin: "wú lǐ qǔ nào",
+        type: "Thành ngữ",
+        meaning: "Vô cớ làm ầm, gây sự vô lý",
+        example: "就算你无理取闹，我也觉得可爱。",
+        examplePinyin: "Jiùsuàn nǐ wú lǐ qǔ nào, wǒ yě juéde kě'ài.",
+        exampleMeaning: "Dù em có vô cớ làm ầm, anh vẫn thấy đáng yêu."
+      },
+      {
+        hanzi: "深情厚谊",
+        pinyin: "shēn qíng hòu yì",
+        type: "Thành ngữ",
+        meaning: "Tình sâu nghĩa nặng",
+        example: "你家人的深情厚谊，我会一直记在心里。",
+        examplePinyin: "Nǐ jiārén de shēn qíng hòu yì, wǒ huì yīzhí jì zài xīn lǐ.",
+        exampleMeaning: "Tình sâu nghĩa nặng của gia đình em, anh sẽ luôn ghi nhớ."
+      },
+      {
+        hanzi: "朝气蓬勃",
+        pinyin: "zhāo qì péng bó",
+        type: "Thành ngữ",
+        meaning: "Tràn đầy sức sống",
+        example: "你每天都朝气蓬勃，感染了我。",
+        examplePinyin: "Nǐ měitiān dōu zhāo qì péng bó, gǎnrǎn le wǒ.",
+        exampleMeaning: "Ngày nào em cũng tràn đầy sức sống, lan sang cả anh."
+      },
+      {
+        hanzi: "一丝不苟",
+        pinyin: "yī sī bù gǒu",
+        type: "Thành ngữ",
+        meaning: "Cẩn thận tỉ mỉ, không qua loa",
+        example: "你工作一丝不苟，难怪老板喜欢你。",
+        examplePinyin: "Nǐ gōngzuò yī sī bù gǒu, nánguài lǎobǎn xǐhuan nǐ.",
+        exampleMeaning: "Em làm việc tỉ mỉ, chẳng trách sếp quý em."
+      },
+      {
+        hanzi: "物美价廉",
+        pinyin: "wù měi jià lián",
+        type: "Thành ngữ",
+        meaning: "Hàng tốt giá rẻ",
+        example: "这家小店的衣服物美价廉，我们下次再来。",
+        examplePinyin: "Zhè jiā xiǎo diàn de yīfu wù měi jià lián, wǒmen xiàcì zài lái.",
+        exampleMeaning: "Quần áo cửa hàng này tốt mà rẻ, lần sau mình lại đến."
+      },
+      {
+        hanzi: "得不偿失",
+        pinyin: "dé bù cháng shī",
+        type: "Thành ngữ",
+        meaning: "Lợi bất cập hại",
+        example: "为了工作熬夜伤身体，得不偿失。",
+        examplePinyin: "Wèile gōngzuò áoyè shāng shēntǐ, dé bù cháng shī.",
+        exampleMeaning: "Thức khuya vì công việc mà hại sức khỏe là lợi bất cập hại."
+      },
+      {
+        hanzi: "画蛇添足",
+        pinyin: "huà shé tiān zú",
+        type: "Thành ngữ",
+        meaning: "Vẽ rắn thêm chân, làm thừa",
+        example: "你已经很美了，再化妆就是画蛇添足。",
+        examplePinyin: "Nǐ yǐjīng hěn měi le, zài huàzhuāng jiù shì huà shé tiān zú.",
+        exampleMeaning: "Em đã đẹp lắm rồi, trang điểm thêm là vẽ rắn thêm chân."
+      },
+      {
+        hanzi: "安居乐业",
+        pinyin: "ān jū lè yè",
+        type: "Thành ngữ",
+        meaning: "An cư lạc nghiệp",
+        example: "希望我们早日安居乐业。",
+        examplePinyin: "Xīwàng wǒmen zǎorì ān jū lè yè.",
+        exampleMeaning: "Mong mình sớm an cư lạc nghiệp."
+      },
+      {
+        hanzi: "自力更生",
+        pinyin: "zì lì gēng shēng",
+        type: "Thành ngữ",
+        meaning: "Tự lực cánh sinh",
+        example: "你一个人在外面自力更生，真了不起。",
+        examplePinyin: "Nǐ yī ge rén zài wàimiàn zì lì gēng shēng, zhēn liǎobuqǐ.",
+        exampleMeaning: "Em một mình tự lực cánh sinh bên ngoài, thật giỏi."
+      },
+      {
+        hanzi: "见多识广",
+        pinyin: "jiàn duō shí guǎng",
+        type: "Thành ngữ",
+        meaning: "Hiểu rộng biết nhiều",
+        example: "你爸爸见多识广，我很喜欢听他讲故事。",
+        examplePinyin: "Nǐ bàba jiàn duō shí guǎng, wǒ hěn xǐhuan tīng tā jiǎng gùshi.",
+        exampleMeaning: "Bố em hiểu rộng biết nhiều, anh rất thích nghe bác kể chuyện."
+      },
+      {
+        hanzi: "根深蒂固",
+        pinyin: "gēn shēn dì gù",
+        type: "Thành ngữ",
+        meaning: "Ăn sâu bén rễ",
+        example: "我对你的感情已经根深蒂固了。",
+        examplePinyin: "Wǒ duì nǐ de gǎnqíng yǐjīng gēn shēn dì gù le.",
+        exampleMeaning: "Tình cảm anh dành cho em đã ăn sâu bén rễ rồi."
+      },
+      {
+        hanzi: "不知不觉",
+        pinyin: "bù zhī bù jué",
+        type: "Thành ngữ",
+        meaning: "Lúc nào không hay, bất giác",
+        example: "不知不觉，我们已经在一起一年了。",
+        examplePinyin: "Bù zhī bù jué, wǒmen yǐjīng zài yīqǐ yī nián le.",
+        exampleMeaning: "Lúc nào không hay, mình đã bên nhau một năm rồi."
+      },
+      {
+        hanzi: "天长地久",
+        pinyin: "tiān cháng dì jiǔ",
+        type: "Thành ngữ",
+        meaning: "Bền lâu như trời đất",
+        example: "愿我们的爱天长地久。",
+        examplePinyin: "Yuàn wǒmen de ài tiān cháng dì jiǔ.",
+        exampleMeaning: "Mong tình yêu của mình bền lâu như trời đất."
+      },
+      {
+        hanzi: "海誓山盟",
+        pinyin: "hǎi shì shān méng",
+        type: "Thành ngữ",
+        meaning: "Thề non hẹn biển",
+        example: "我不说海誓山盟，只想每天陪着你。",
+        examplePinyin: "Wǒ bù shuō hǎi shì shān méng, zhǐ xiǎng měitiān péizhe nǐ.",
+        exampleMeaning: "Anh không nói lời thề non hẹn biển, chỉ muốn mỗi ngày ở bên em."
+      },
+      {
+        hanzi: "甜言蜜语",
+        pinyin: "tián yán mì yǔ",
+        type: "Thành ngữ",
+        meaning: "Lời ngon tiếng ngọt",
+        example: "你别光听我的甜言蜜语，要看我怎么做。",
+        examplePinyin: "Nǐ bié guāng tīng wǒ de tián yán mì yǔ, yào kàn wǒ zěnme zuò.",
+        exampleMeaning: "Em đừng chỉ nghe lời ngon tiếng ngọt của anh, hãy xem anh làm thế nào."
+      },
+      {
+        hanzi: "形影不离",
+        pinyin: "xíng yǐng bù lí",
+        type: "Thành ngữ",
+        meaning: "Như hình với bóng",
+        example: "放假的时候，我们俩形影不离。",
+        examplePinyin: "Fàngjià de shíhou, wǒmen liǎ xíng yǐng bù lí.",
+        exampleMeaning: "Những ngày nghỉ, hai đứa mình như hình với bóng."
+      },
+      {
+        hanzi: "百年好合",
+        pinyin: "bǎi nián hǎo hé",
+        type: "Thành ngữ",
+        meaning: "Trăm năm hạnh phúc",
+        example: "朋友们都祝我们百年好合。",
+        examplePinyin: "Péngyoumen dōu zhù wǒmen bǎi nián hǎo hé.",
+        exampleMeaning: "Bạn bè đều chúc mình trăm năm hạnh phúc."
+      },
+      {
+        hanzi: "一心一意",
+        pinyin: "yī xīn yī yì",
+        type: "Thành ngữ",
+        meaning: "Một lòng một dạ",
+        example: "我会一心一意对你好。",
+        examplePinyin: "Wǒ huì yī xīn yī yì duì nǐ hǎo.",
+        exampleMeaning: "Anh sẽ một lòng một dạ đối tốt với em."
       }
     ],
 

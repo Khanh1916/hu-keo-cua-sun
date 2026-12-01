@@ -641,6 +641,166 @@ window.EnglishApp = (() => {
             "meaning": "Lòng tốt, sự tử tế",
             "example": "Your kindness makes everyone around you smile.",
             "exampleMeaning": "Sự tử tế của em làm mọi người xung quanh đều mỉm cười."
+        },
+        {
+            "word": "devoted",
+            "ipa": "/dɪˈvoʊ.t̬ɪd/",
+            "type": "Tính từ",
+            "meaning": "Hết lòng, tận tụy",
+            "example": "He is devoted to Ngoc and calls her every night before she falls asleep.",
+            "exampleMeaning": "Anh hết lòng vì Ngọc và tối nào cũng gọi trước khi em ngủ."
+        },
+        {
+            "word": "cuddle",
+            "ipa": "/ˈkʌd.əl/",
+            "type": "Động từ",
+            "meaning": "Ôm ấp, âu yếm",
+            "example": "On rainy evenings, they love to cuddle under one blanket and watch a movie.",
+            "exampleMeaning": "Những tối mưa, hai đứa thích ôm nhau trong một chiếc chăn và xem phim."
+        },
+        {
+            "word": "thrilled",
+            "ipa": "/θrɪld/",
+            "type": "Tính từ",
+            "meaning": "Vui sướng, phấn khích",
+            "example": "She was thrilled when he showed up at her door without telling her first.",
+            "exampleMeaning": "Em vui sướng khi anh bất ngờ xuất hiện trước cửa mà không báo trước."
+        },
+        {
+            "word": "anniversary",
+            "ipa": "/ˌæn.əˈvɝː.sɚ.i/",
+            "type": "Danh từ",
+            "meaning": "Ngày kỷ niệm",
+            "example": "For our first anniversary, I want to take you back to the café where we met.",
+            "exampleMeaning": "Kỷ niệm một năm, anh muốn đưa em quay lại quán cà phê nơi mình gặp nhau."
+        },
+        {
+            "word": "delighted",
+            "ipa": "/dɪˈlaɪ.t̬ɪd/",
+            "type": "Tính từ",
+            "meaning": "Rất vui mừng, hân hoan",
+            "example": "I am delighted that you finally finished your big project at work.",
+            "exampleMeaning": "Anh rất vui vì cuối cùng em đã xong dự án lớn ở công ty."
+        },
+        {
+            "word": "precious",
+            "ipa": "/ˈpreʃ.əs/",
+            "type": "Tính từ",
+            "meaning": "Quý giá",
+            "example": "Every minute we spend together feels precious because we live in different cities.",
+            "exampleMeaning": "Mỗi phút ở bên nhau đều quý giá vì hai đứa sống ở hai thành phố khác nhau."
+        },
+        {
+            "word": "faithful",
+            "ipa": "/ˈfeɪθ.fəl/",
+            "type": "Tính từ",
+            "meaning": "Chung thủy, trung thành",
+            "example": "A faithful heart does not change, no matter how far apart we are.",
+            "exampleMeaning": "Một trái tim chung thủy không đổi thay, dù hai ta cách xa đến đâu."
+        },
+        {
+            "word": "blush",
+            "ipa": "/blʌʃ/",
+            "type": "Động từ",
+            "meaning": "Đỏ mặt (vì ngượng ngùng)",
+            "example": "You always blush when I tell you that you look beautiful today.",
+            "exampleMeaning": "Em lúc nào cũng đỏ mặt khi anh khen hôm nay em xinh."
+        },
+        {
+            "word": "distance",
+            "ipa": "/ˈdɪs.təns/",
+            "type": "Danh từ",
+            "meaning": "Khoảng cách",
+            "example": "The distance between Hanoi and Hai Phong feels short when I think of you.",
+            "exampleMeaning": "Khoảng cách Hà Nội – Hải Phòng thật ngắn mỗi khi anh nghĩ về em."
+        },
+        {
+            "word": "trust",
+            "ipa": "/trʌst/",
+            "type": "Danh từ",
+            "meaning": "Niềm tin, sự tin tưởng",
+            "example": "Our love stays strong because it is built on trust.",
+            "exampleMeaning": "Tình yêu của mình vững bền vì được xây trên niềm tin."
+        },
+        {
+            "word": "gentle",
+            "ipa": "/ˈdʒen.t̬əl/",
+            "type": "Tính từ",
+            "meaning": "Dịu dàng, nhẹ nhàng",
+            "example": "Your gentle voice is the first thing I want to hear every morning.",
+            "exampleMeaning": "Giọng nói dịu dàng của em là điều đầu tiên anh muốn nghe mỗi sáng."
+        },
+        {
+            "word": "charming",
+            "ipa": "/ˈtʃɑːr.mɪŋ/",
+            "type": "Tính từ",
+            "meaning": "Duyên dáng, có duyên",
+            "example": "Everyone at the party thought your little laugh was charming.",
+            "exampleMeaning": "Ai trong bữa tiệc cũng thấy tiếng cười khúc khích của em thật duyên."
+        },
+        {
+            "word": "longing",
+            "ipa": "/ˈlɑːŋ.ɪŋ/",
+            "type": "Danh từ",
+            "meaning": "Nỗi mong nhớ da diết",
+            "example": "I felt a deep longing to see you after a long week of work.",
+            "exampleMeaning": "Sau một tuần làm việc dài, anh mong nhớ được gặp em da diết."
+        },
+        {
+            "word": "sweetheart",
+            "ipa": "/ˈswiːt.hɑːrt/",
+            "type": "Danh từ",
+            "meaning": "Người thương, người yêu dấu",
+            "example": "Good night, sweetheart, sleep well and dream of me.",
+            "exampleMeaning": "Chúc ngủ ngon nhé người thương, ngủ thật ngon và mơ thấy anh nha."
+        },
+        {
+            "word": "romantic",
+            "ipa": "/roʊˈmæn.t̬ɪk/",
+            "type": "Tính từ",
+            "meaning": "Lãng mạn",
+            "example": "He planned a romantic dinner by the sea for her birthday.",
+            "exampleMeaning": "Anh lên kế hoạch một bữa tối lãng mạn bên biển cho sinh nhật em."
+        },
+        {
+            "word": "celebrate",
+            "ipa": "/ˈsel.ə.breɪt/",
+            "type": "Động từ",
+            "meaning": "Ăn mừng, chúc mừng",
+            "example": "Let's celebrate your new job with a big bowl of bánh đa cua.",
+            "exampleMeaning": "Mình ăn mừng công việc mới của em bằng một bát bánh đa cua thật to nhé."
+        },
+        {
+            "word": "protect",
+            "ipa": "/prəˈtekt/",
+            "type": "Động từ",
+            "meaning": "Bảo vệ, che chở",
+            "example": "I will always protect you, even when all I can do is listen.",
+            "exampleMeaning": "Anh sẽ luôn che chở em, kể cả khi anh chỉ có thể lắng nghe."
+        },
+        {
+            "word": "understanding",
+            "ipa": "/ˌʌn.dɚˈstæn.dɪŋ/",
+            "type": "Tính từ",
+            "meaning": "Thấu hiểu, biết thông cảm",
+            "example": "Thank you for being so understanding when I had to work late again.",
+            "exampleMeaning": "Cảm ơn em đã thật thấu hiểu khi anh lại phải làm muộn."
+        },
+        {
+            "word": "effort",
+            "ipa": "/ˈef.ɚt/",
+            "type": "Danh từ",
+            "meaning": "Sự nỗ lực, cố gắng",
+            "example": "Learning a new language takes effort, but you are doing so well.",
+            "exampleMeaning": "Học một ngôn ngữ mới cần nỗ lực, nhưng em đang làm rất tốt."
+        },
+        {
+            "word": "blessing",
+            "ipa": "/ˈbles.ɪŋ/",
+            "type": "Danh từ",
+            "meaning": "Phước lành, điều may mắn",
+            "example": "Having you in my life is the greatest blessing I could ask for.",
+            "exampleMeaning": "Có em trong đời là phước lành lớn nhất anh có thể mong."
         }
     ],
     "b2": [
@@ -1283,6 +1443,166 @@ window.EnglishApp = (() => {
             "meaning": "Bầu bĩnh, dễ thương như thiên thần nhỏ",
             "example": "Bông has a cherubic little face when she sleeps.",
             "exampleMeaning": "Lúc ngủ, Bông có gương mặt bầu bĩnh như thiên thần nhỏ."
+        },
+        {
+            "word": "effusive",
+            "ipa": "/ɪˈfjuː.sɪv/",
+            "type": "Tính từ",
+            "meaning": "Dạt dào, bày tỏ cảm xúc nồng nhiệt",
+            "example": "Her effusive thank-you message made him smile for the whole afternoon.",
+            "exampleMeaning": "Tin nhắn cảm ơn dạt dào của em làm anh mỉm cười suốt buổi chiều."
+        },
+        {
+            "word": "reciprocate",
+            "ipa": "/rɪˈsɪp.rə.keɪt/",
+            "type": "Động từ",
+            "meaning": "Đáp lại (tình cảm, hành động)",
+            "example": "He hoped she would reciprocate his feelings, and one day she finally did.",
+            "exampleMeaning": "Anh mong em đáp lại tình cảm của mình, và rồi một ngày em đã đáp lại."
+        },
+        {
+            "word": "infatuation",
+            "ipa": "/ɪnˌfætʃ.uˈeɪ.ʃən/",
+            "type": "Danh từ",
+            "meaning": "Sự say mê, cảm nắng mãnh liệt",
+            "example": "What began as a quiet infatuation slowly grew into a steady, mature love.",
+            "exampleMeaning": "Điều bắt đầu như một sự cảm nắng lặng lẽ dần lớn thành tình yêu vững vàng, chín chắn."
+        },
+        {
+            "word": "fidelity",
+            "ipa": "/fɪˈdel.ə.t̬i/",
+            "type": "Danh từ",
+            "meaning": "Lòng chung thủy",
+            "example": "Their fidelity to each other never wavered during the long months apart.",
+            "exampleMeaning": "Lòng chung thủy của hai người chưa từng lung lay suốt những tháng dài xa cách."
+        },
+        {
+            "word": "enamored",
+            "ipa": "/ɪˈnæm.ɚd/",
+            "type": "Tính từ",
+            "meaning": "Say đắm, phải lòng",
+            "example": "He has been enamored of her quiet strength since the day they met.",
+            "exampleMeaning": "Anh đã say đắm sự mạnh mẽ lặng thầm của em từ ngày đầu gặp gỡ."
+        },
+        {
+            "word": "radiant",
+            "ipa": "/ˈreɪ.di.ənt/",
+            "type": "Tính từ",
+            "meaning": "Rạng rỡ, tỏa sáng",
+            "example": "She looked radiant in her red áo dài on the first morning of Tết.",
+            "exampleMeaning": "Em trông thật rạng rỡ trong tà áo dài đỏ sáng mùng một Tết."
+        },
+        {
+            "word": "affable",
+            "ipa": "/ˈæf.ə.bəl/",
+            "type": "Tính từ",
+            "meaning": "Hòa nhã, dễ gần",
+            "example": "His affable manner made her parents feel at ease the first time they met him.",
+            "exampleMeaning": "Sự hòa nhã của anh khiến bố mẹ em thấy thoải mái ngay lần đầu gặp."
+        },
+        {
+            "word": "exquisite",
+            "ipa": "/ɪkˈskwɪz.ɪt/",
+            "type": "Tính từ",
+            "meaning": "Tinh xảo, tuyệt mỹ",
+            "example": "The handmade bracelet she gave him was small but exquisite.",
+            "exampleMeaning": "Chiếc vòng tay em tự làm tặng anh nhỏ thôi nhưng thật tinh xảo."
+        },
+        {
+            "word": "cordial",
+            "ipa": "/ˈkɔːr.dʒəl/",
+            "type": "Tính từ",
+            "meaning": "Niềm nở, thân tình",
+            "example": "Even after a long day, she always greets the neighbours in a cordial way.",
+            "exampleMeaning": "Dù mệt cả ngày, em vẫn luôn chào hàng xóm thật niềm nở."
+        },
+        {
+            "word": "intimacy",
+            "ipa": "/ˈɪn.t̬ə.mə.si/",
+            "type": "Danh từ",
+            "meaning": "Sự gần gũi, thân mật",
+            "example": "Sharing small worries every night brings a quiet intimacy to their relationship.",
+            "exampleMeaning": "Chia sẻ những lo lắng nhỏ mỗi tối mang đến sự gần gũi lặng thầm cho tình yêu của hai người."
+        },
+        {
+            "word": "elated",
+            "ipa": "/iˈleɪ.t̬ɪd/",
+            "type": "Tính từ",
+            "meaning": "Phấn chấn, vui sướng tột độ",
+            "example": "She was elated when her Chinese test came back with a perfect score.",
+            "exampleMeaning": "Em phấn chấn vô cùng khi bài kiểm tra tiếng Trung được điểm tuyệt đối."
+        },
+        {
+            "word": "solicitous",
+            "ipa": "/səˈlɪs.ə.t̬əs/",
+            "type": "Tính từ",
+            "meaning": "Ân cần, chu đáo lo lắng cho người khác",
+            "example": "He is always solicitous about her health whenever the weather turns cold.",
+            "exampleMeaning": "Anh luôn ân cần lo cho sức khỏe của em mỗi khi trời trở lạnh."
+        },
+        {
+            "word": "rhapsodize",
+            "ipa": "/ˈræp.sə.daɪz/",
+            "type": "Động từ",
+            "meaning": "Nói say sưa, ca ngợi đầy cảm hứng",
+            "example": "He could rhapsodize for hours about the way she laughs.",
+            "exampleMeaning": "Anh có thể say sưa kể hàng giờ về cách em cười."
+        },
+        {
+            "word": "sentimental",
+            "ipa": "/ˌsen.t̬əˈmen.t̬əl/",
+            "type": "Tính từ",
+            "meaning": "Đa cảm, giàu tình cảm hoài niệm",
+            "example": "She kept every movie ticket from their dates because she is so sentimental.",
+            "exampleMeaning": "Em giữ lại mọi tấm vé xem phim của các buổi hẹn vì em rất đa cảm."
+        },
+        {
+            "word": "impeccable",
+            "ipa": "/ɪmˈpek.ə.bəl/",
+            "type": "Tính từ",
+            "meaning": "Hoàn hảo, không chê vào đâu được",
+            "example": "Her taste in music is impeccable, so he always lets her choose the songs.",
+            "exampleMeaning": "Gu âm nhạc của em không chê vào đâu được, nên anh luôn để em chọn bài."
+        },
+        {
+            "word": "wholesome",
+            "ipa": "/ˈhoʊl.səm/",
+            "type": "Tính từ",
+            "meaning": "Lành mạnh, trong sáng",
+            "example": "Cooking dinner together is a simple, wholesome way to end the week.",
+            "exampleMeaning": "Cùng nấu bữa tối là một cách giản dị, lành mạnh để khép lại một tuần."
+        },
+        {
+            "word": "savor",
+            "ipa": "/ˈseɪ.vɚ/",
+            "type": "Động từ",
+            "meaning": "Tận hưởng, nhâm nhi từng chút",
+            "example": "Let's savor this sunset slowly before we have to say goodbye at the station.",
+            "exampleMeaning": "Mình hãy tận hưởng thật chậm hoàng hôn này trước khi phải chào nhau ở nhà ga."
+        },
+        {
+            "word": "bashful",
+            "ipa": "/ˈbæʃ.fəl/",
+            "type": "Tính từ",
+            "meaning": "Bẽn lẽn, e thẹn",
+            "example": "She gave him a bashful smile when he held her hand in front of her friends.",
+            "exampleMeaning": "Em mỉm cười bẽn lẽn khi anh nắm tay em trước mặt bạn bè."
+        },
+        {
+            "word": "endure",
+            "ipa": "/ɪnˈdʊr/",
+            "type": "Động từ",
+            "meaning": "Chịu đựng, bền bỉ vượt qua",
+            "example": "Love that can endure long distances can endure almost anything.",
+            "exampleMeaning": "Tình yêu chịu được khoảng cách xa thì gần như vượt qua được mọi điều."
+        },
+        {
+            "word": "companionship",
+            "ipa": "/kəmˈpæn.jən.ʃɪp/",
+            "type": "Danh từ",
+            "meaning": "Sự bầu bạn, đồng hành",
+            "example": "More than gifts, she values his quiet companionship on hard days.",
+            "exampleMeaning": "Hơn cả quà tặng, em trân trọng sự bầu bạn lặng lẽ của anh trong những ngày khó khăn."
         }
     ],
     "c1": [
@@ -1925,6 +2245,166 @@ window.EnglishApp = (() => {
             "meaning": "Sáng trong, ánh lên dịu nhẹ",
             "example": "Her eyes were lucent with happy tears.",
             "exampleMeaning": "Mắt em ánh lên những giọt nước mắt hạnh phúc."
+        },
+        {
+            "word": "amaranthine",
+            "ipa": "/ˌæm.əˈræn.θaɪn/",
+            "type": "Tính từ",
+            "meaning": "Bất diệt, không bao giờ phai tàn",
+            "example": "He wrote that his feelings for her were amaranthine, like flowers that never fade.",
+            "exampleMeaning": "Anh viết rằng tình cảm dành cho em là bất diệt, như những đóa hoa không bao giờ tàn."
+        },
+        {
+            "word": "lachrymose",
+            "ipa": "/ˈlæk.rə.moʊs/",
+            "type": "Tính từ",
+            "meaning": "Sướt mướt, dễ làm rơi nước mắt",
+            "example": "The film's lachrymose ending left both of them reaching for tissues.",
+            "exampleMeaning": "Cái kết sướt mướt của bộ phim khiến cả hai cùng với lấy khăn giấy."
+        },
+        {
+            "word": "apricity",
+            "ipa": "/əˈprɪs.ə.t̬i/",
+            "type": "Danh từ",
+            "meaning": "Hơi ấm của nắng mùa đông",
+            "example": "They sat on the balcony in the apricity of a December afternoon, sharing a pot of tea.",
+            "exampleMeaning": "Hai đứa ngồi ngoài ban công trong hơi ấm nắng chiều tháng Chạp, cùng nhâm nhi một ấm trà."
+        },
+        {
+            "word": "beatific",
+            "ipa": "/ˌbiː.əˈtɪf.ɪk/",
+            "type": "Tính từ",
+            "meaning": "An lành, rạng ngời hạnh phúc",
+            "example": "She wore a beatific smile as she fell asleep on his shoulder.",
+            "exampleMeaning": "Em nở nụ cười an lành khi thiếp đi trên vai anh."
+        },
+        {
+            "word": "crepuscular",
+            "ipa": "/krɪˈpʌs.kjə.lɚ/",
+            "type": "Tính từ",
+            "meaning": "Mờ ảo như lúc chạng vạng",
+            "example": "In the crepuscular light, the old streets of Hai Phong looked like a painting.",
+            "exampleMeaning": "Trong ánh sáng chạng vạng mờ ảo, những con phố cũ Hải Phòng đẹp như tranh."
+        },
+        {
+            "word": "perdurable",
+            "ipa": "/pɚˈdʊr.ə.bəl/",
+            "type": "Tính từ",
+            "meaning": "Trường tồn, lâu bền",
+            "example": "They hoped to build something perdurable, a love that would outlast every season.",
+            "exampleMeaning": "Hai người mong xây nên điều gì đó trường tồn, một tình yêu bền hơn mọi mùa."
+        },
+        {
+            "word": "fervid",
+            "ipa": "/ˈfɝː.vɪd/",
+            "type": "Tính từ",
+            "meaning": "Nồng nhiệt, cháy bỏng",
+            "example": "His fervid letters arrived every week during the year they lived apart.",
+            "exampleMeaning": "Những lá thư nồng nhiệt của anh đến đều đặn mỗi tuần trong năm hai người xa nhau."
+        },
+        {
+            "word": "ataraxia",
+            "ipa": "/ˌæt̬.əˈræk.si.ə/",
+            "type": "Danh từ",
+            "meaning": "Trạng thái tâm hồn thanh thản, không âu lo",
+            "example": "Listening to the rain with her hand in his, he felt a rare ataraxia.",
+            "exampleMeaning": "Nghe mưa rơi với tay em trong tay mình, anh cảm thấy một sự thanh thản hiếm có."
+        },
+        {
+            "word": "lucubration",
+            "ipa": "/ˌluː.kjəˈbreɪ.ʃən/",
+            "type": "Danh từ",
+            "meaning": "Sự miệt mài học hành, làm việc về khuya",
+            "example": "After weeks of lucubration, she finally passed her HSK exam.",
+            "exampleMeaning": "Sau nhiều tuần miệt mài học khuya, cuối cùng em đã đỗ kỳ thi HSK."
+        },
+        {
+            "word": "nonpareil",
+            "ipa": "/ˌnɑːn.pəˈrel/",
+            "type": "Tính từ",
+            "meaning": "Có một không hai, vô song",
+            "example": "To him, her bún cá is nonpareil, better than any restaurant in town.",
+            "exampleMeaning": "Với anh, bún cá em nấu là vô song, ngon hơn mọi quán trong phố."
+        },
+        {
+            "word": "elysian",
+            "ipa": "/iˈlɪʒ.ən/",
+            "type": "Tính từ",
+            "meaning": "Đẹp như chốn thiên đường, thần tiên",
+            "example": "The lotus pond at dawn looked almost elysian.",
+            "exampleMeaning": "Đầm sen lúc bình minh đẹp như cõi thần tiên."
+        },
+        {
+            "word": "argent",
+            "ipa": "/ˈɑːr.dʒənt/",
+            "type": "Tính từ",
+            "meaning": "Ánh bạc, sáng như bạc",
+            "example": "The argent moon hung low over the river as they walked home.",
+            "exampleMeaning": "Vầng trăng ánh bạc treo thấp trên sông khi hai đứa đi bộ về nhà."
+        },
+        {
+            "word": "rapturous",
+            "ipa": "/ˈræp.tʃɚ.əs/",
+            "type": "Tính từ",
+            "meaning": "Ngây ngất, sung sướng tột cùng",
+            "example": "She gave a rapturous cry when she opened his surprise gift.",
+            "exampleMeaning": "Em reo lên ngây ngất khi mở món quà bất ngờ của anh."
+        },
+        {
+            "word": "inviolable",
+            "ipa": "/ɪnˈvaɪ.ə.lə.bəl/",
+            "type": "Tính từ",
+            "meaning": "Bất khả xâm phạm, không thể phá vỡ",
+            "example": "Their Sunday video call is an inviolable ritual, no matter how busy they are.",
+            "exampleMeaning": "Cuộc gọi video Chủ nhật là nghi thức bất khả xâm phạm, dù bận đến đâu."
+        },
+        {
+            "word": "compunction",
+            "ipa": "/kəmˈpʌŋk.ʃən/",
+            "type": "Danh từ",
+            "meaning": "Sự áy náy, day dứt lương tâm",
+            "example": "He felt a pang of compunction for forgetting to call her back last night.",
+            "exampleMeaning": "Anh thấy áy náy day dứt vì tối qua quên gọi lại cho em."
+        },
+        {
+            "word": "frisson",
+            "ipa": "/friːˈsoʊn/",
+            "type": "Danh từ",
+            "meaning": "Cảm giác rùng mình xao xuyến",
+            "example": "A frisson ran through her when he whispered her name.",
+            "exampleMeaning": "Một cảm giác xao xuyến rùng mình chạy qua em khi anh thì thầm tên em."
+        },
+        {
+            "word": "ensorcell",
+            "ipa": "/ɪnˈsɔːr.səl/",
+            "type": "Động từ",
+            "meaning": "Mê hoặc, bỏ bùa",
+            "example": "Her singing seemed to ensorcell everyone in the small café.",
+            "exampleMeaning": "Giọng hát của em như mê hoặc mọi người trong quán cà phê nhỏ."
+        },
+        {
+            "word": "anodyne",
+            "ipa": "/ˈæn.ə.daɪn/",
+            "type": "Danh từ",
+            "meaning": "Liều thuốc xoa dịu nỗi đau",
+            "example": "His calm voice on the phone was an anodyne after her stressful day.",
+            "exampleMeaning": "Giọng nói bình thản của anh qua điện thoại là liều thuốc xoa dịu sau một ngày căng thẳng của em."
+        },
+        {
+            "word": "cynosure",
+            "ipa": "/ˈsaɪ.nə.ʃʊr/",
+            "type": "Danh từ",
+            "meaning": "Tâm điểm chú ý của mọi ánh nhìn",
+            "example": "In her white dress, she was the cynosure of the whole wedding.",
+            "exampleMeaning": "Trong chiếc váy trắng, em là tâm điểm của cả đám cưới."
+        },
+        {
+            "word": "inveterate",
+            "ipa": "/ɪnˈvet̬.ɚ.ət/",
+            "type": "Tính từ",
+            "meaning": "Cố hữu, thâm căn cố đế",
+            "example": "He is an inveterate romantic who still writes her letters by hand.",
+            "exampleMeaning": "Anh là kẻ lãng mạn cố hữu, vẫn viết thư tay cho em."
         }
     ],
     "love": [

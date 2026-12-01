@@ -168,6 +168,16 @@
       w.localStorage.setItem("hu_keo_study_lang", "en");
       click($("btnQuickStudy"));
       await sleep(300);
+      // The level is read from storage only at start-up, so pick B1 on the flashcard tab like a player would
+      // (otherwise the test depends on whichever level the tester last used).
+      w.EnglishApp.switchTab("flashcard");
+      await sleep(100);
+      const fcLevel = doc.querySelector("#selectEnglishFcLevel");
+      if (fcLevel) {
+        fcLevel.value = "b1";
+        fcLevel.dispatchEvent(new w.Event("change", { bubbles: true }));
+        await sleep(100);
+      }
       w.EnglishApp.switchTab("quiz");
       await sleep(150);
       let tags = 0;

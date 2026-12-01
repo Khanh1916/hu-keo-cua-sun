@@ -193,8 +193,8 @@ hskAll.filter((w) => w.lvl !== "love").forEach((w) => {
   hskMeanings[k] = (hskMeanings[k] || 0) + 1;
 });
 check("no two HSK words in a level share a meaning (quiz ambiguity)", Object.entries(hskMeanings).filter(([, n]) => n > 1).map(([k]) => k));
-check("each HSK level has at least 60 words (the 5-words-a-day rotation)",
-  Object.entries(hsk).filter(([lvl, list]) => lvl !== "love" && list.length < 60).map(([lvl, list]) => `${lvl}: ${list.length}`));
+check("each HSK level has at least 100 words (the 5-words-a-day rotation)",
+  Object.entries(hsk).filter(([lvl, list]) => lvl !== "love" && list.length < 100).map(([lvl, list]) => `${lvl}: ${list.length}`));
 // The name "Ngọc" may appear inside a Chinese sentence; any other Vietnamese text means a broken example.
 check("HSK examples are Chinese (no Vietnamese text besides the name Ngọc)",
   hskAll.filter((w) => w.example && /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(w.example.replace(/Ngọc/g, "")))
@@ -208,6 +208,8 @@ const enAll = Object.entries(english)
 check("English entries have word/ipa/type/meaning", enAll.filter((w) => !w.word || !w.ipa || !w.type || !w.meaning).map((w) => `${w.lvl}: ${w.word}`));
 const enWords = enAll.map((w) => w.word.toLowerCase());
 check("each English word appears once", enWords.filter((w, i) => enWords.indexOf(w) !== i));
+check("each English level has at least 100 words (the 5-words-a-day rotation)",
+  ["b1", "b2", "c1"].filter((lvl) => (english[lvl] || []).length < 100).map((lvl) => `${lvl}: ${(english[lvl] || []).length}`));
 // allow inflections: "cherish" matches "cherished", "ephemeral" matches "ephemerality"
 const stem = (w) => w.toLowerCase().replace(/(e|y|ies|es|s|ed|ing)$/, "").slice(0, Math.max(4, w.length - 3));
 check("English examples contain their word (or an inflection)",
