@@ -4006,9 +4006,19 @@ window.EnglishApp = (() => {
     updateReviewBadge();
   }
 
+  // The saved level is the source of truth: read it at start-up *and* every time the notebook opens (it used to be read
+  // only in init(), so a level saved after start-up — another tab, a test, a restored backup — was ignored until reload).
+  function loadSavedLevel() {
+    try {
+      const savedLevel = localStorage.getItem(STORAGE_KEYS.currentLevel);
+      if (savedLevel === "b1" || savedLevel === "b2" || savedLevel === "c1") currentLevel = savedLevel;
+    } catch {}
+  }
+
   function open() {
     const modal = document.getElementById("modalEnglish");
     if (modal) {
+      loadSavedLevel();
       modal.classList.remove("hidden");
       switchTab(currentTab);
     }
@@ -4023,11 +4033,8 @@ window.EnglishApp = (() => {
   }
 
   function init() {
+    loadSavedLevel();
     try {
-      const savedLevel = localStorage.getItem(STORAGE_KEYS.currentLevel);
-      if (savedLevel && (savedLevel === "b1" || savedLevel === "b2" || savedLevel === "c1")) {
-        currentLevel = savedLevel;
-      }
       const savedOffset = localStorage.getItem(STORAGE_KEYS.dailySetOffset);
       if (savedOffset) dailySetOffset = parseInt(savedOffset, 10) || 0;
     } catch {}

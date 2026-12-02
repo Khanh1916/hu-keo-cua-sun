@@ -641,6 +641,10 @@ check("study achievements: study days counted once a day (capped or not), feats 
   });
   return out;
 })());
+check("English notebook reads the saved level whenever it opens (not only at start-up)", (() => {
+  const en = read("js/english.js");
+  return /loadSavedLevel\(\)/.test(extractFunction(en, "open")) ? null : "EnglishApp.open() does not re-read the saved level";
+})());
 check("study modules never pay rewards directly",
   ["js/chinese.js", "js/english.js"].flatMap((f) => {
     const s = read(f);
