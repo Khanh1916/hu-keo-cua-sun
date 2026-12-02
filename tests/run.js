@@ -362,7 +362,15 @@ check("meeting countdown: day maths, wall calendar, no candy door", (() => {
 check("daily question + mood log: data, saved state, safe text, one reward a day", (() => {
   const out = [];
   const qs = data.dailyQuestions || [];
-  if (qs.length < 30) out.push(`only ${qs.length} daily questions`);
+  if (qs.length < 80) out.push(`only ${qs.length} daily questions (want ≥ 80: one a day, repeats after that many days)`);
+  Object.entries(data.moodJars || {}).forEach(([k, j]) => {
+    const notes = (j && j.notes) || [];
+    if (notes.length < 10) out.push(`mood jar ${k} has ${notes.length} notes, want ≥ 10`);
+    notes.filter((n, i) => notes.indexOf(n) !== i).forEach((n) => out.push(`duplicate note in ${k}: ${n}`));
+  });
+  // saved answers store the question index: only append to dailyQuestions, never reorder (old answers would show the wrong question)
+  if (qs[0] !== "Hôm nay điều gì làm em cười nhiều nhất?" || qs[39] !== "Hôm nay em cho ngày của mình mấy điểm trên 10?")
+    out.push("the first 40 daily questions moved; saved answers point at them by index, so only append new ones");
   qs.filter((q, i) => qs.indexOf(q) !== i).forEach((q) => out.push(`duplicate question: ${q}`));
   if (!(data.dailyQuestionReplies || []).length) out.push("dailyQuestionReplies empty");
   const nested = app.match(/const NESTED_KEYS = \[([^\]]*)\]/);

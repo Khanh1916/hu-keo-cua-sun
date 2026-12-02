@@ -314,7 +314,11 @@ window.GAME_DATA = {
         "Quen có em nhắn tin hỏi han mỗi ngày rồi, lúc bận không thấy tin nhắn là thấy thiếu thiếu.",
         "Biết tính em hay ngại rồi, nhớ anh thì cứ nói, anh nghe thấy vui mà.",
         "Ráng đợi mấy hôm nữa anh sắp xếp công việc rồi chạy xuống Hải Phòng gặp em nhé.",
-        "Khi nào rảnh cứ nhắn tin cho anh, bận mấy anh cũng tranh thủ trả lời em liền."
+        "Khi nào rảnh cứ nhắn tin cho anh, bận mấy anh cũng tranh thủ trả lời em liền.",
+        "Nhớ anh thì mở ảnh hai đứa ra xem, anh cũng hay làm vậy lúc nhớ em.",
+        "Hà Nội với Hải Phòng có hơn trăm cây số thôi, chạy một mạch là tới với em rồi.",
+        "Tối nay gọi video cho anh nha, anh muốn nhìn mặt em một chút.",
+        "Đếm ngày gặp nhau trên tờ lịch đi, mỗi ngày qua là gần anh thêm một chút đó."
       ]
     },
     tired: {
@@ -325,7 +329,11 @@ window.GAME_DATA = {
         "Em lúc nào cũng nhắc anh giữ sức khỏe, giờ em cũng phải tự chăm mình đàng hoàng đấy!",
         "Mệt thì cứ nhắn cho anh, đừng im im chịu một mình, có anh ngồi nghe em kể đây.",
         "Tưởng tượng bé Bông đang nằm lên đùi kêu rừ rừ cho em đỡ căng thẳng nhé.",
-        "Hôm nay em làm tốt lắm rồi, gác lại nghỉ ngơi chút đi em."
+        "Hôm nay em làm tốt lắm rồi, gác lại nghỉ ngơi chút đi em.",
+        "Tối nay đi ngủ sớm nhé, việc chưa xong để mai làm tiếp cũng được.",
+        "Ăn gì nóng nóng cho ấm bụng rồi nghỉ ngơi, có gì cần anh cứ nói.",
+        "Đắp chăn, bật bài nhạc nhẹ nhẹ rồi nhắm mắt nghỉ một lúc nha em.",
+        "Mệt quá thì cho phép mình lười một hôm, không ai trách em đâu."
       ]
     },
     sad: {
@@ -336,7 +344,11 @@ window.GAME_DATA = {
         "Anh ít khi nói mấy lời hoa mỹ, nhưng có sao nói vậy và lúc nào cũng đứng về phía em.",
         "Nếu chưa muốn kể ngay cũng không sao, lúc nào em thấy nhẹ nhõm hơn thì nói với anh cũng được.",
         "Em hiền lành tốt tính vậy rồi nên đừng tự làm mình buồn vì mấy chuyện không đáng nhé.",
-        "Thôi đừng buồn nữa, vào đây vuốt mèo Bông một tí cho khuây khỏa nha."
+        "Thôi đừng buồn nữa, vào đây vuốt mèo Bông một tí cho khuây khỏa nha.",
+        "Buồn thì khóc một chút cũng được, xong rồi nhắn anh, anh ở đây.",
+        "Chuyện gì rồi cũng qua, mình cùng nhau từ từ giải quyết nhé.",
+        "Em không cần lúc nào cũng mạnh mẽ đâu, có anh cho em dựa rồi.",
+        "Hít một hơi thật sâu, uống cốc nước ấm, rồi kể anh nghe từ đầu nha."
       ]
     },
     playful: {
@@ -347,7 +359,11 @@ window.GAME_DATA = {
         "Hôm nay có giận dỗi vu vơ gì nữa không đó? Yên tâm, anh chỉ có mỗi em thôi.",
         "Bé Bông vừa kiểm tra thấy hôm nay em chưa ăn kẹo. Mau nạp đường ngay!",
         "Thèm trà cúc, bánh mì cay hay ốc thì cứ ghi sổ ra, hôm nào gặp anh dắt đi ăn bù nha.",
-        "Đang cười tủm tỉm đọc mấy dòng này đúng không? Bắt quả tang nhé!"
+        "Đang cười tủm tỉm đọc mấy dòng này đúng không? Bắt quả tang nhé!",
+        "Báo cáo: hôm nay anh nhớ em 100 lần rồi, còn em nhớ anh mấy lần? 😏",
+        "Ai đó dạo này hay thức khuya xem phim đúng không? Bắt quả tang lần hai nha 😆",
+        "Bông nhờ anh nhắn: 'Sen ơi, pate của em đâu?' 🐱",
+        "Hôm nay mà chưa cười cái nào là bị phạt ôm anh 10 cái đó nha!"
       ]
     }
   },
@@ -575,12 +591,57 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
     "Câu nào anh từng nói mà em nhớ mãi?",
     "Nếu được gửi cho anh một món ăn Hải Phòng ngay bây giờ, em gửi món gì?",
     "Em muốn nhắn gì cho hai đứa của một năm sau?",
-    "Hôm nay em cho ngày của mình mấy điểm trên 10?"
+    "Hôm nay em cho ngày của mình mấy điểm trên 10?",
+    "Hôm nay em mặc gì? Tả cho anh nghe với.",
+    "Món nào em nấu ngon nhất? Hôm nào nấu cho anh ăn nhé.",
+    "Nếu được chọn một siêu năng lực, em chọn gì?",
+    "Lần đầu gặp anh, em nghĩ gì về anh?",
+    "Có bài hát nào làm em nhớ tới anh không?",
+    "Em thích nhận tin nhắn chúc ngủ ngon hay chào buổi sáng hơn?",
+    "Hôm nay có ai làm em khó chịu không? Kể anh nghe.",
+    "Nếu nhà mình nuôi thêm một bé thú cưng nữa, em muốn nuôi con gì?",
+    "Đồ uống em hay gọi nhất ở quán cà phê là gì?",
+    "Một điều em mới học được gần đây là gì?",
+    "Nếu được quay lại một ngày của hai đứa, em chọn ngày nào?",
+    "Em thích được tặng hoa gì nhất?",
+    "Cuối tuần lý tưởng của em trông như thế nào?",
+    "Có món ăn nào em không ăn được không? Để anh nhớ mà tránh.",
+    "Nếu viết thư cho anh lúc này, câu đầu tiên em viết là gì?",
+    "Em muốn hai đứa cùng thử món ăn lạ nào?",
+    "Điều gì ở anh làm em thấy yên tâm nhất?",
+    "Hôm nay em làm được việc gì mà em thấy vui?",
+    "Em thích ngắm bình minh hay hoàng hôn hơn?",
+    "Một tật nho nhỏ của em mà em muốn sửa là gì?",
+    "Nếu hai đứa cùng mở một quán nhỏ, em muốn mở quán gì?",
+    "Dạo này em đang đọc hay xem gì hay không? Giới thiệu anh với.",
+    "Em thích trời mưa hay trời nắng hơn, vì sao?",
+    "Một món đồ em dùng hằng ngày mà rất thích là gì?",
+    "Em muốn sinh nhật tới của mình được đón như thế nào?",
+    "Có điều gì em thấy anh nên chăm sóc bản thân hơn không?",
+    "Câu tiếng Trung hay tiếng Anh nào em mới học thấy hay?",
+    "Nếu chỉ được ăn một món suốt một tuần, em chọn món gì?",
+    "Hôm nay có khoảnh khắc nào em muốn chụp lại gửi anh không?",
+    "Em thích được ôm thật lâu hay được nắm tay đi dạo hơn?",
+    "Điều gì làm em bật cười mỗi khi nghĩ tới hai đứa?",
+    "Nếu được tặng anh một món quà bất ngờ, em sẽ tặng gì?",
+    "Em mong hai đứa cùng làm được gì trong năm tới?",
+    "Chỗ nào trong nhà em thích ngồi nhất?",
+    "Em hay làm gì khi không ngủ được?",
+    "Điều gì ở Hải Phòng làm em tự hào nhất?",
+    "Khi giận anh, em muốn anh làm gì để làm lành?",
+    "Nếu có một ngày không dùng điện thoại, em sẽ làm gì?",
+    "Tối nay em muốn anh kể cho em nghe chuyện gì?",
+    "Hôm nay em muốn nhận được lời động viên nào từ anh?"
   ],
   dailyQuestionReplies: [
     "Em viết xong rồi hả? Gửi anh đọc với, anh tò mò lắm đó 👀",
     "Câu trả lời này anh muốn đọc ghê, bấm gửi cho anh nha 💌",
-    "Cảm ơn em đã kể anh nghe nha, mai lại có câu hỏi mới đó ✨"
+    "Cảm ơn em đã kể anh nghe nha, mai lại có câu hỏi mới đó ✨",
+    "Đọc câu trả lời của em là anh thấy vui rồi, nhớ gửi anh nha 😊",
+    "Hay quá, câu này để dành gặp nhau anh hỏi thêm nhé 💕",
+    "Anh đợi đọc đó, mai mình trả lời tiếp câu mới nha em 🌙",
+    "Ghi lại thế này sau này đọc lại chắc vui lắm, cảm ơn em ✨",
+    "Câu trả lời đáng yêu ghê, gửi anh đọc ngay đi 🥰"
   ],
 
   // Khánh's lines for the wall calendar (tap it). {days} = days left. Agent-written copy: the owner should proofread it.
