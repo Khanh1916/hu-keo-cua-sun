@@ -18,7 +18,13 @@ window.PixelSprites = (() => {
     k_aodai: { top: "#2B6CB0", hi: "#FFD166", longSleeve: true, panel: true, pants: "#FFFDF7", pantsDk: "#E8E2D8" },
     b_bow: { accessory: "bow" },
     b_scarf: { accessory: "scarf" },
-    b_frog: { accessory: "frog" }
+    b_frog: { accessory: "frog" },
+    n_coat: { top: "#C9A37A", fold: "#B08A62", longSleeve: true, covered: true, pocket: true },
+    n_blue: { top: "#BFE3F2", fold: "#9FCDE3", covered: true, skirt: "#BFE3F2", skirtDk: "#9FCDE3" },
+    k_jacket: { top: "#6B4226", hi: "#8A5A3A", longSleeve: true },
+    k_polo_red: { top: "#8E2A35", hi: "#A8404B" },
+    b_bell: { accessory: "bell" },
+    b_crown: { accessory: "crown" }
   };
   const outfitStyle = (id) => OUTFITS[id] || {};
 
@@ -546,6 +552,18 @@ window.PixelSprites = (() => {
       px(ctx, x + 11, y - 1, 1, 1, "#2B1E1C");
       px(ctx, x + 2, y + 3, 1, 3, "#6CC070"); // ear flaps
       px(ctx, x + 13, y + 3, 1, 3, "#6CC070");
+    } else if (acc === "bell") {
+      px(ctx, x + 3, y + 8, 10, 1, "#D9264A"); // red collar
+      px(ctx, x + 7, y + 9, 2, 2, "#FFD166"); // golden bell
+      px(ctx, x + 7, y + 11, 2, 1, "#D4A017");
+      px(ctx, x + 7, y + 9, 1, 1, "#FFF3B8");
+    } else if (acc === "crown") {
+      px(ctx, x + 5, y - 1, 6, 2, "#FFD166");
+      px(ctx, x + 5, y - 3, 1, 2, "#FFD166");
+      px(ctx, x + 7, y - 4, 2, 3, "#FFD166");
+      px(ctx, x + 10, y - 3, 1, 2, "#FFD166");
+      px(ctx, x + 7, y - 1, 2, 1, "#E46B94"); // pink gem
+      px(ctx, x + 5, y, 6, 1, "#D4A017");
     }
   }
 
@@ -743,6 +761,73 @@ window.PixelSprites = (() => {
         px(ctx, mx + 5, my + 7, 3, 1, "rgba(255,255,255,0.7)");
         px(ctx, mx + 4, my + 8, 3, 1, "rgba(255,255,255,0.7)");
         px(ctx, mx + 6, my + 14, 2, 1, "rgba(255,255,255,0.5)");
+        break;
+      }
+      case "wall_clock": {
+        // Round wooden clock on the wall strip between the calendar and the window; shows the real time
+        const wx = 63, wy = 62;
+        px(ctx, wx + 5, wy - 3, 2, 3, "#8B5A42"); // hook
+        const wood = "#C9874F";
+        px(ctx, wx + 3, wy, 6, 1, wood);
+        px(ctx, wx + 1, wy + 1, 10, 2, wood);
+        px(ctx, wx, wy + 3, 12, 6, wood);
+        px(ctx, wx + 1, wy + 9, 10, 2, wood);
+        px(ctx, wx + 3, wy + 11, 6, 1, wood);
+        const face = "#FFFDF7";
+        px(ctx, wx + 3, wy + 2, 6, 1, face);
+        px(ctx, wx + 2, wy + 3, 8, 6, face);
+        px(ctx, wx + 3, wy + 9, 6, 1, face);
+        px(ctx, wx + 6, wy + 2, 1, 1, wood); // 12
+        px(ctx, wx + 9, wy + 6, 1, 1, wood); // 3
+        px(ctx, wx + 6, wy + 9, 1, 1, wood); // 6
+        px(ctx, wx + 2, wy + 6, 1, 1, wood); // 9
+        const now = new Date();
+        const hand = (turns, len, color) => {
+          const a = turns * Math.PI * 2 - Math.PI / 2;
+          for (let i = 1; i <= len; i++) px(ctx, wx + 6 + Math.round(Math.cos(a) * i), wy + 6 + Math.round(Math.sin(a) * i), 1, 1, color);
+        };
+        hand(now.getMinutes() / 60, 3, "#4A302C");
+        hand(((now.getHours() % 12) + now.getMinutes() / 60) / 12, 2, "#E46B94");
+        px(ctx, wx + 6, wy + 6, 1, 1, "#4A302C");
+        break;
+      }
+      case "fish_bowl": {
+        // Round goldfish bowl on the window sill, between the couple mugs' sill spot and the potted plant
+        const fx = 129, fy = 79;
+        px(ctx, fx + 2, fy, 8, 1, "#DDF2FA");
+        px(ctx, fx + 1, fy + 1, 10, 1, "#BFE6F5");
+        px(ctx, fx, fy + 2, 12, 7, "#BFE6F5");
+        px(ctx, fx + 1, fy + 9, 10, 1, "#BFE6F5");
+        px(ctx, fx + 3, fy + 10, 6, 1, "#9AD3EA");
+        px(ctx, fx + 1, fy + 3, 10, 6, "#8FD0F0"); // water
+        px(ctx, fx + 2, fy + 8, 8, 1, "#E9C46A"); // gravel
+        px(ctx, fx + 9, fy + 4, 1, 4, "#52B788"); // weed
+        px(ctx, fx + 8, fy + 5, 1, 2, "#40916C");
+        const swim = Math.sin(frame * 0.04);
+        const gx = fx + 4 + Math.round(swim * 2);
+        const facingRight = Math.cos(frame * 0.04) > 0;
+        px(ctx, gx, fy + 5, 3, 2, "#FF8C42");
+        px(ctx, facingRight ? gx - 1 : gx + 3, fy + 5, 1, 2, "#F76707"); // tail
+        px(ctx, facingRight ? gx + 2 : gx, fy + 5, 1, 1, "#2B1E1C"); // eye
+        const bub = Math.floor(frame / 30) % 3;
+        px(ctx, fx + 6, fy + 4 - bub, 1, 1, "#FFFFFF");
+        px(ctx, fx + 2, fy + 1, 2, 1, "rgba(255,255,255,0.8)"); // glass shine
+        break;
+      }
+      case "bean_bag": {
+        // Pink bean bag on the front-right floor, below the tea table
+        const bx = 158, by = 168;
+        px(ctx, bx + 1, by + 13, 22, 2, "rgba(74, 48, 44, 0.18)");
+        px(ctx, bx + 4, by, 14, 3, "#F7A8C4");
+        px(ctx, bx + 1, by + 3, 20, 8, "#F7A8C4");
+        px(ctx, bx, by + 6, 22, 6, "#F28DB2");
+        px(ctx, bx + 2, by + 12, 18, 2, "#E46B94");
+        px(ctx, bx + 5, by + 2, 6, 2, "#FFD1E1"); // highlight
+        px(ctx, bx + 13, by + 5, 5, 4, "#FFFDF7"); // little heart cushion
+        px(ctx, bx + 14, by + 6, 1, 1, "#E46B94");
+        px(ctx, bx + 16, by + 6, 1, 1, "#E46B94");
+        px(ctx, bx + 14, by + 7, 3, 1, "#E46B94");
+        px(ctx, bx + 15, by + 8, 1, 1, "#E46B94");
         break;
       }
       case "couple_mugs": {

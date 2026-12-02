@@ -1184,6 +1184,8 @@ window.RoomScene = (() => {
     if (placed.includes("bookshelf")) PixelSprites.drawDecor(ctx, "bookshelf", frame, placed);
     if (placed.includes("plant")) PixelSprites.drawDecor(ctx, "plant", frame, placed);
     if (placed.includes("succulent")) PixelSprites.drawDecor(ctx, "succulent", frame, placed);
+    if (placed.includes("fish_bowl")) PixelSprites.drawDecor(ctx, "fish_bowl", frame, placed);
+    if (placed.includes("wall_clock")) PixelSprites.drawDecor(ctx, "wall_clock", frame, placed);
     if (placed.includes("lamp")) PixelSprites.drawDecor(ctx, "lamp", frame, placed);
     if (placed.includes("mck_vinyl")) PixelSprites.drawDecor(ctx, "mck_vinyl", frame, placed);
     if (placed.includes("teddy")) PixelSprites.drawDecor(ctx, "teddy", frame, placed);
@@ -1192,6 +1194,7 @@ window.RoomScene = (() => {
     if (placed.includes("rug")) PixelSprites.drawDecor(ctx, "rug", frame, placed);
     if (placed.includes("bong_bed")) PixelSprites.drawDecor(ctx, "bong_bed", frame, placed);
     if (placed.includes("tea_table")) PixelSprites.drawDecor(ctx, "tea_table", frame, placed);
+    if (placed.includes("bean_bag")) PixelSprites.drawDecor(ctx, "bean_bag", frame, placed);
     if (placed.includes("couple_mugs")) PixelSprites.drawDecor(ctx, "couple_mugs", frame, placed);
 
     // Hidden Special Day Decorations (birthdays, 11/02, 14/02, 8/3, 20/10, Trung thu, Noel, Tết)

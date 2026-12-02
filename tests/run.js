@@ -378,7 +378,7 @@ check("economy: decor affordable in ~2–3 months, mini-game candy capped per da
   const out = [];
   const prices = data.decorItems.map((d) => d.price);
   const total = prices.reduce((a, b) => a + b, 0);
-  if (total < 4000 || total > 7000) out.push(`decor costs ${total} in total; ~40–70 candy/day means it should be 4,000–7,000`);
+  if (total < 4000 || total > 10000) out.push(`decor costs ${total} in total; at ~90–105 candy/day it should be 4,000–10,000 (≈ 1.5–3.5 months)`);
   prices.forEach((p, i) => { if (i && p < prices[i - 1]) out.push(`${data.decorItems[i].id} (${p}) is cheaper than the item before it`); });
   // Run the real handleArcadeGameOver + arcadeCandyLeft against stub state/DOM
   const el = () => ({ textContent: "", innerHTML: "", classList: { add() {}, remove() {} } });

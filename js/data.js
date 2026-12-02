@@ -173,7 +173,13 @@ window.GAME_DATA = {
     { id: "k_aodai", who: "khanh", name: "Áo dài xanh", emoji: "🎋", price: 800, desc: "Áo dài nam xanh viền vàng, đứng cạnh áo dài đỏ của em." },
     { id: "b_bow", who: "bong", name: "Nơ hồng cho Bông", emoji: "🎀", price: 200, desc: "Chiếc nơ hồng nhỏ cài bên tai Bông." },
     { id: "b_scarf", who: "bong", name: "Khăn len đỏ", emoji: "🧣", price: 250, desc: "Khăn len đỏ sọc trắng quàng cổ cho Bông đỡ lạnh." },
-    { id: "b_frog", who: "bong", name: "Mũ ếch xanh", emoji: "🐸", price: 500, desc: "Mũ ếch xanh có hai mắt lồi, Bông đội vào là thành ếch." }
+    { id: "b_frog", who: "bong", name: "Mũ ếch xanh", emoji: "🐸", price: 500, desc: "Mũ ếch xanh có hai mắt lồi, Bông đội vào là thành ếch." },
+    { id: "n_coat", who: "ngoc", name: "Áo măng tô be", emoji: "🧥", price: 500, desc: "Áo khoác măng tô màu be, mặc đi dạo phố mùa đông." },
+    { id: "n_blue", who: "ngoc", name: "Váy xanh baby", emoji: "👗", price: 450, desc: "Váy liền xanh nhạt, mặc đi cà phê cuối tuần cùng anh." },
+    { id: "k_jacket", who: "khanh", name: "Áo khoác da nâu", emoji: "🧥", price: 600, desc: "Áo khoác da nâu, chạy xe Hà Nội – Hải Phòng không sợ gió lạnh." },
+    { id: "k_polo_red", who: "khanh", name: "Áo polo đỏ đô", emoji: "👕", price: 300, desc: "Áo polo đỏ đô, mặc đi chúc Tết cho may mắn." },
+    { id: "b_bell", who: "bong", name: "Vòng cổ chuông", emoji: "🔔", price: 220, desc: "Vòng cổ đỏ có chuông vàng, Bông đi đâu cũng leng keng." },
+    { id: "b_crown", who: "bong", name: "Vương miện nhỏ", emoji: "👑", price: 400, desc: "Vương miện vàng tí hon, Bông thành công chúa của nhà." }
   ],
 
   decorItems: [
@@ -274,6 +280,27 @@ window.GAME_DATA = {
       emoji: "☕",
       price: 1000,
       desc: "Cặp cốc đôi in hình Tháp Rùa và Cầu Hoàng Văn Thụ gắn kết hai trái tim."
+    },
+    {
+      id: "wall_clock",
+      name: "Đồng hồ treo tường",
+      emoji: "🕰️",
+      price: 1100,
+      desc: "Đồng hồ gỗ tròn chạy đúng giờ thật, kim giờ màu hồng."
+    },
+    {
+      id: "fish_bowl",
+      name: "Bể cá vàng",
+      emoji: "🐠",
+      price: 1250,
+      desc: "Bể cá tròn trên bậu cửa sổ, chú cá vàng bơi qua bơi lại."
+    },
+    {
+      id: "bean_bag",
+      name: "Ghế lười hồng",
+      emoji: "🛋️",
+      price: 1400,
+      desc: "Ghế lười hồng êm ái ở góc phòng, ngồi cả buổi không muốn dậy."
     }
   ],
 
