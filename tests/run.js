@@ -38,7 +38,16 @@ function extractLiteral(src, marker) {
 // Source text of a whole function declaration, e.g. extractFunction(src, "pickQuizTargets").
 function extractFunction(src, name) {
   const marker = `function ${name}(`;
-  return src.slice(src.indexOf(marker), balancedRange(src, marker).end);
+  const at = src.indexOf(marker);
+  if (at < 0) throw new Error(`marker not found: ${marker}`);
+  // skip the parameter list first: destructured parameters ({ score, … }) contain braces of their own
+  let i = at + marker.length;
+  for (let depth = 1; depth > 0 && i < src.length; i++) {
+    if (src[i] === "(") depth++;
+    else if (src[i] === ")") depth--;
+  }
+  const rest = src.slice(at);
+  return rest.slice(0, balancedRange(rest, src.slice(at, i)).end);
 }
 
 // From `marker`, find the first { or [ and its matching close (string-aware). Returns { at, open, end }.
@@ -389,14 +398,14 @@ check("economy: decor affordable in ~2–3 months, mini-game candy capped per da
   let run;
   try {
     run = new Function("document", "state", "addRewards",
-      `const ARCADE_META = { catch: { bestKey: "bestScore" }, flappy: { bestKey: "bestFlappy" } };
+      `const ARCADE_META = { catch: { bestKey: "bestScore" }, flappy: { bestKey: "bestFlappy" }, banhmi: { bestKey: "bestBanhMi" } };
 ${(app.match(/const ARCADE_MAX_CANDY = \d+;/) || [""])[0]} const ARCADE_MIN_SCORE_FOR_REWARD = 10;
 ${(app.match(/const ARCADE_DAILY_CANDY = \d+;/) || [""])[0]}
 ${(app.match(/const ARCADE_FIRST_RUN_BONUS = \d+;/) || [""])[0]}
 function syncDailyReset() {} function saveState() {} function updateQuestDot() {}
 ${extractFunction(app, "firstRunsToday")}
 ${extractFunction(app, "arcadeCandyLeft")}
-${(() => { const m = "function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason })"; return app.slice(app.indexOf(m), balancedRange(app, m).end); })()}
+${extractFunction(app, "handleArcadeGameOver")}
 return handleArcadeGameOver;`)(doc, st, (xp, c) => { paid += c; });
   } catch (e) {
     return [...out, `cannot load handleArcadeGameOver/arcadeCandyLeft (${e.message})`];
@@ -424,6 +433,12 @@ return handleArcadeGameOver;`)(doc, st, (xp, c) => { paid += c; });
   run("flappy", { score: 100, candies: 99 });
   if (paid !== cap + 2 * bonus) out.push(`a second game's first run after the cap paid ${paid - cap - bonus}, want ${bonus}`);
   if (!/Lần đầu/.test(els.mgResultBox.innerHTML)) out.push("the result screen doesn't mention the first-run bonus");
+  // Quán Bánh Mì stats for its achievements: best orders in one run, Khánh orders summed over runs
+  st.bestBanhMi = 0;
+  run("banhmi", { score: 120, candies: 2, served: 12, khanhServed: 2 });
+  run("banhmi", { score: 40, candies: 1, served: 5, khanhServed: 1 });
+  if (st.bestBanhMiServed !== 12) out.push(`bestBanhMiServed = ${st.bestBanhMiServed} after runs of 12 and 5 orders, want 12`);
+  if (st.banhMiKhanhServed !== 3) out.push(`banhMiKhanhServed = ${st.banhMiKhanhServed} after 2 + 1 Khánh orders, want 3`);
   const di = app.slice(app.indexOf("dailyInteractions: {"), app.indexOf("dailyStudy: {"));
   if (!/arcadeCandy: 0/.test(di)) out.push("arcadeCandy missing from DEFAULT_STATE.dailyInteractions (daily reset)");
   if (!/arcadeFirstRuns: \[\]/.test(di)) out.push("arcadeFirstRuns missing from DEFAULT_STATE.dailyInteractions");
@@ -748,6 +763,12 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
   if (a.G.isRunning()) out.push(`still running after 2 idle minutes (lives ${s.lives})`);
   if (a.result.overs.length !== 1) out.push(`onGameOver called ${a.result.overs.length} times`);
   else if (typeof a.result.overs[0].score !== "number" || !a.result.overs[0].reason) out.push("game-over result lacks score/reason");
+  else if (typeof a.result.overs[0].served !== "number" || typeof a.result.overs[0].khanhServed !== "number")
+    out.push("game-over result lacks served/khanhServed (Quán Bánh Mì achievements)");
+  const over = extractFunction(app, "handleArcadeGameOver");
+  const statsAt = over.indexOf("state.bestBanhMiServed");
+  if (statsAt < 0 || !/state\.banhMiKhanhServed/.test(over)) out.push("handleArcadeGameOver does not save the Bánh Mì stats");
+  else if (statsAt > over.indexOf("addRewards(")) out.push("Bánh Mì stats are saved after addRewards, so the achievement check misses this run");
   if (s.lives !== 0) out.push(`lives ${s.lives} at the end, want 0`);
 
   // 4) keys are ignored while not running (rule 6)

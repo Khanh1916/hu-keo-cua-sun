@@ -59,6 +59,7 @@ window.BanhMiGame = (() => {
   let candies = 0;
   let lives = MAX_LIVES;
   let served = 0;
+  let khanhServed = 0;
   let combo = 0;
   let customers = [];
   let tray = null; // null | { kind: "banh" | "tra", fillings: [] }
@@ -195,6 +196,7 @@ window.BanhMiGame = (() => {
       if (c.kind === "khanh") {
         points += 5;
         candies += 1;
+        khanhServed++;
       }
       if (served % 4 === 0) {
         candies += 1;
@@ -257,7 +259,7 @@ window.BanhMiGame = (() => {
     const reason = served === 0
       ? "Chưa bán được chiếc nào mà khách đã bỏ về hết 😅 Thử lại nha!"
       : `Hôm nay quán bán được ${served} món, khách khen ngon lắm! 🥖`;
-    if (callbacks.onGameOver) callbacks.onGameOver({ score, candies, reason });
+    if (callbacks.onGameOver) callbacks.onGameOver({ score, candies, reason, served, khanhServed });
   }
 
   // ---------------------------------------------------------------- fixed-step update
@@ -671,6 +673,7 @@ window.BanhMiGame = (() => {
     candies = 0;
     lives = MAX_LIVES;
     served = 0;
+    khanhServed = 0;
     combo = 0;
     customers = [];
     tray = null;

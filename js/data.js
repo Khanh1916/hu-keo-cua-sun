@@ -509,6 +509,10 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       reward: 35,
       emoji: "👒"
     },
+    // Quán Bánh Mì Cay (added 2026-12-02, agent-written names: the owner should proofread)
+    { id: "banhmi_50", name: "Mở hàng đắt khách", desc: "Đạt từ 50 điểm trong Quán Bánh Mì Cay", reward: 35, emoji: "🥖" },
+    { id: "banhmi_10_orders", name: "Chủ quán chăm chỉ", desc: "Bán được 10 món trong một ván Quán Bánh Mì Cay", reward: 50, emoji: "🧑‍🍳" },
+    { id: "banhmi_khanh_5", name: "Khách quen của em", desc: "Làm bánh mì cho anh Khánh 5 lần ở Quán Bánh Mì Cay", reward: 40, emoji: "💕" },
     // Added 2026-11-24 for the newer features (agent-written names: the owner should proofread)
     { id: "meet_set", name: "Đếm từng ngày", desc: "Đặt ngày gặp nhau tiếp theo trên tờ lịch", reward: 15, emoji: "📅" },
     { id: "visit_7", name: "Ghé thăm đều đặn", desc: "Mở góc nhỏ trong 7 ngày khác nhau", reward: 25, emoji: "🌱" },

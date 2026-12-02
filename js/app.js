@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
     bestNonla: 0,
     bestMemory: 0,
     bestBanhMi: 0,
+    bestBanhMiServed: 0, // most orders served in one Quán Bánh Mì run
+    banhMiKhanhServed: 0, // orders served to Khánh in Quán Bánh Mì, all runs together
     ownedDecor: [],
     placedDecor: [],
     visitDays: 0, // different local days the app was opened (the shared plant grows with it)
@@ -303,6 +305,9 @@ document.addEventListener("DOMContentLoaded", () => {
       crossing_100: state.bestCrossing >= 100,
       flappy_50: state.bestFlappy >= 50,
       nonla_75: state.bestNonla >= 75,
+      banhmi_50: (state.bestBanhMi || 0) >= 50,
+      banhmi_10_orders: (state.bestBanhMiServed || 0) >= 10,
+      banhmi_khanh_5: (state.banhMiKhanhServed || 0) >= 5,
       meet_set: Boolean(state.nextMeetDate),
       visit_7: (state.visitDays || 0) >= 7,
       mood_7: Object.keys(state.moodLog || {}).length >= 7,
@@ -1401,8 +1406,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason }) {
+  function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason, served, khanhServed }) {
     const meta = ARCADE_META[gameKey];
+    if (gameKey === "banhmi") {
+      // Quán Bánh Mì achievements (banhmi_10_orders / banhmi_khanh_5); addRewards below re-checks achievements
+      state.bestBanhMiServed = Math.max(state.bestBanhMiServed || 0, served || 0);
+      state.banhMiKhanhServed = (state.banhMiKhanhServed || 0) + (khanhServed || 0);
+    }
     const isNewBest = score > state[meta.bestKey];
     if (isNewBest) state[meta.bestKey] = score;
     document.getElementById("mgBest").textContent = state[meta.bestKey];
