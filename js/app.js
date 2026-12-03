@@ -1470,8 +1470,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderArcadeCandyLeft() {
     const left = arcadeCandyLeft();
     document.getElementById("arcadeCandyLeft").textContent = left > 0
-      ? `🍬 Kẹo từ game hôm nay: còn ${left}/${ARCADE_DAILY_CANDY} (Quán Bánh Mì tính riêng)`
-      : `🍬 Hôm nay đã nhận đủ ${ARCADE_DAILY_CANDY} kẹo từ game, vẫn chơi được để lấy thân mật & kỷ lục nha (Quán Bánh Mì tính riêng)`;
+      ? `🍬 Kẹo từ game hôm nay: còn ${left}/${ARCADE_DAILY_CANDY}`
+      : `🍬 Hôm nay đã nhận đủ ${ARCADE_DAILY_CANDY} kẹo từ game, vẫn chơi được để lấy thân mật & kỷ lục nha`;
     const done = firstRunsToday();
     document.querySelectorAll(".arcade-card").forEach((card) => {
       let tag = card.querySelector(".arcade-bonus-tag");
@@ -1489,28 +1489,22 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBanhMiCardTags();
   }
 
+  // The Bánh Mì card shows only how much candy it can still pay today, in the same words as the line above the cards.
+  // (Today's special and the khách quen count used to sit here too; players didn't know what they meant.)
   function renderBanhMiCardTags() {
     const card = document.querySelector('.arcade-card[data-game="banhmi"]');
     const info = card && card.querySelector(".arcade-info");
-    if (!info || !window.BanhMiGame) return;
-    const tagFor = (cls) => {
-      let el = info.querySelector(`.${cls}`);
-      if (!el) {
-        el = document.createElement("span");
-        el.className = `arcade-banhmi-tag ${cls}`;
-        info.appendChild(el);
-      }
-      return el;
-    };
+    if (!info) return;
+    let el = info.querySelector(".banhmi-candy-tag");
+    if (!el) {
+      el = document.createElement("span");
+      el.className = "arcade-banhmi-tag banhmi-candy-tag";
+      info.appendChild(el);
+    }
     const left = banhMiCandyLeft();
-    tagFor("banhmi-candy-tag").textContent = left > 0
-      ? `🍬 Kẹo của quán (tính riêng): còn ${left}/${BANHMI_DAILY_CANDY} hôm nay`
-      : `🍬 Quán đã trả đủ ${BANHMI_DAILY_CANDY} kẹo hôm nay, mai bán tiếp nha`;
-    const regs = state.banhMiRegulars || {};
-    const people = BanhMiGame.getPeople();
-    const nReg = people.filter((p) => regs[p.id] && regs[p.id].regular).length;
-    tagFor("banhmi-special-tag").textContent =
-      `✨ Món đặc biệt hôm nay: ${BanhMiGame.getTodaySpecial().name} · ⭐ Khách quen ${nReg}/${people.length}`;
+    el.textContent = left > 0
+      ? `🍬 Kẹo hôm nay: còn ${left}/${BANHMI_DAILY_CANDY}`
+      : "🍬 Hôm nay đã nhận đủ kẹo, mai chơi tiếp nha";
   }
 
   function handleArcadeHud({ score, candies, lives, livesText }) {
