@@ -58,6 +58,34 @@ window.GAME_DATA = {
     "Ở Hải Phòng có một cô gái đeo kính, tóc dài, cười rất xinh… là em đó!",
     "Em là điều đáng yêu nhất căn phòng này, bé Bông cũng phải nhường 🐱💕"
   ],
+
+  // Bedtime in the room (22:00–06:00). Tapping a sleeper: [level 1 drowsy, level 2 grumpy, level 3 turns over] — taps less
+  // than 8 s apart go up a level. hug = "Ôm anh" while they are in bed; bong = stroking Bông while she sleeps. No candy.
+  // Agent-written copy (northern style): the owner should proofread it (section 18 of noi-dung-can-duyet.md).
+  sleepLines: {
+    ngoc: [
+      ["Ưm… để em ngủ thêm tí nữa…", "Ư… ai đấy… em buồn ngủ lắm…", "Hửm… em đang mơ đẹp mà… zzz"],
+      ["Khuya rồi mà… đừng trêu em nữa…", "Em dỗi đấy nhé… cho em ngủ đi mà 😤", "Ứ… chọc nữa là em cắn đấy… zzz"],
+      ["Hứ! Em quay đi ngủ đây, không chơi nữa 😤💤", "Thêm cái nữa là mai em dỗi cả ngày đấy… zzz", "Hừm… mai tính sổ sau nhé, giờ em ngủ đã 💤"]
+    ],
+    khanh: [
+      ["Ưm… anh ngủ rồi mà em…", "Hử… Ngọc đấy à… mai anh nói chuyện nhé… zzz", "Zzz… ừm… anh vẫn nghe đây… zzz"],
+      ["Khuya rồi mà em, ngủ đi không mai lại mệt đấy…", "Muộn thế này rồi mà em vẫn thức à? Đi ngủ đi nhé… 😤", "Em lại trêu anh đấy à… cho anh ngủ năm phút thôi mà…"],
+      ["Hừm… anh dỗi đấy… nhưng vẫn thương em, ngủ ngon nhé 😤💕", "Thôi anh quay đi ngủ đây, mai đền em sau nhé… zzz", "Chọc nữa là anh ôm chặt không cho dậy luôn đấy… zzz"]
+    ],
+    hug: [
+      "Ôm em ngủ ngon nhé, mơ thấy anh đấy 🤗💤",
+      "Ngủ ngon nhé em, anh ôm thế này cho ấm…",
+      "Suỵt… nhắm mắt vào, anh ôm em ngủ đây 💕",
+      "Khuya rồi, rúc vào đây anh ôm, mai dậy sớm nhé 🌙"
+    ],
+    bong: [
+      "Rừ rừ… (Bông cuộn tròn ngủ say, chỉ ve vẩy đuôi một cái)",
+      "Meo… (Bông hé một mắt nhìn em rồi lại ngủ tiếp 😴)",
+      "(Bông duỗi chân một cái rồi rúc đầu vào đuôi ngủ khò khò)",
+      "Ư… meo… (Bông kêu khe khẽ trong mơ, chắc đang mơ thấy cá 🐟)"
+    ]
+  },
   bongDialogues: [
     "Meooo~ (Bông chạy lại gần, cọ cọ đầu vào chân em 🐱)",
     "Rừ rừ... rừ rừ... (Bông nằm ngửa phơi bụng đòi gãi cằm)",

@@ -1100,6 +1100,319 @@ check("Quán Bánh Mì Cay: unlocks, combo ×, egg stove, ×2 fillings, two-item
   return out;
 })());
 
+// Room at bedtime: run the real room.js + sprites.js headless with a fake clock, a recording canvas and manual rAF.
+// Every fillRect is tagged with the sprite that drew it (decor id, "bed" for the sleepers, "bong" for curled-up Bông,
+// "stand:<who>" for the standing characters), so overlaps can be measured on the real render.
+const roomHarness = (() => {
+  const vm = require("vm");
+  const roomSrc = read("js/room.js");
+  const spritesSrc = read("js/sprites.js");
+  const RealDate = Date;
+  const make = (opts = {}) => {
+    let seed = opts.seed || 11;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const clock = { now: new RealDate(2026, 11, 3, ...(opts.at || [23, 30])).getTime() };
+    class FakeDate extends RealDate {
+      constructor(...a) { if (a.length) super(...a); else super(clock.now); }
+      static now() { return clock.now; }
+    }
+    let tag = null;
+    let recording = false;
+    const cells = new Map(); // tag → Set of y * 240 + x
+    const ctx = new Proxy({ fillStyle: "", globalAlpha: 1 }, {
+      get: (t, k) => {
+        if (k in t) return t[k];
+        if (k === "fillRect") return (x, y, w, h) => {
+          if (!recording || !tag) return;
+          if (!cells.has(tag)) cells.set(tag, new Set());
+          const set = cells.get(tag);
+          for (let yy = Math.max(0, y); yy < Math.min(200, y + h); yy++) for (let xx = Math.max(0, x); xx < Math.min(240, x + w); xx++) set.add(yy * 240 + xx);
+        };
+        if (typeof k === "string" && k.startsWith("create")) return () => ({ addColorStop() {} });
+        if (k === "measureText") return () => ({ width: 10 });
+        return () => {};
+      },
+      set: (t, k, v) => { t[k] = v; return true; }
+    });
+    const canvasListeners = {};
+    const docListeners = {};
+    let rafCb = null;
+    const canvas = {
+      width: 240,
+      height: 200,
+      getContext: () => ctx,
+      addEventListener: (type, fn) => { canvasListeners[type] = fn; },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 200 })
+    };
+    let t = 0;
+    const sb = {
+      Math: Object.assign(Object.create(Math), { random: rand }),
+      Date: FakeDate,
+      console,
+      performance: { now: () => t },
+      requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
+      cancelAnimationFrame: () => { rafCb = null; },
+      setTimeout: (fn) => { fn(); return 0; },
+      clearTimeout() {},
+      document: {
+        visibilityState: "visible",
+        addEventListener: (type, fn) => { docListeners[type] = fn; },
+        querySelector: () => null
+      },
+      GAME_DATA: data,
+      SpecialDays: { getActive: () => null, daysUntil: () => null, localDateKey: () => "2026-12-03" },
+      matchMedia: () => ({ matches: false, addEventListener() {} })
+    };
+    sb.window = sb;
+    vm.createContext(sb);
+    vm.runInContext(spritesSrc, sb);
+    // tag what each sprite function draws
+    const S = sb.PixelSprites;
+    const wrap = (name, tagOf) => {
+      const fn = S[name];
+      S[name] = function (...a) { const prev = tag; tag = tagOf(a); try { return fn.apply(this, a); } finally { tag = prev; } };
+    };
+    wrap("drawDecor", (a) => `decor:${a[1]}`);
+    ["drawBedSleeper", "drawBedHugArm", "drawFoldedGlasses"].forEach((n) => wrap(n, () => "bed"));
+    wrap("drawBongCurled", () => "bong");
+    wrap("drawNgoc", () => "stand:ngoc");
+    wrap("drawKhanh", () => "stand:khanh");
+    vm.runInContext(roomSrc, sb);
+    const R = sb.RoomScene;
+    const state = {
+      placedDecor: opts.placed || [],
+      ownedDecor: opts.placed || [],
+      wornOutfits: { ngoc: "", khanh: "", bong: "" },
+      candy: 0, level: 3, visitDays: 5, nextMeetDate: "", ownedOutfits: []
+    };
+    const taps = [];
+    R.init(canvas, () => state, (who, detail = {}) => taps.push({ who, ...detail }));
+    let stepHook = null;
+    const run = (ms, hz = 60) => {
+      const step = 1000 / hz;
+      for (let e = 0; e < ms; e += step) {
+        t += step;
+        clock.now += step;
+        const cb = rafCb;
+        rafCb = null;
+        if (cb) cb(t);
+        if (stepHook) stepHook(R.snapshot(), clock.now);
+      }
+    };
+    const tap = (p) => canvasListeners.click({ clientX: p.x, clientY: p.y });
+    const tapWho = (who) => tap(R.snapshot().tap[who]);
+    // record one rendered frame (the next rAF) into `cells`
+    const record = () => { recording = true; run(1000 / 60); recording = false; };
+    const setTime = (h, m, s = 0) => { clock.now = new RealDate(2026, 11, 3, h, m, s).getTime(); };
+    const comeBack = () => docListeners.visibilitychange && docListeners.visibilitychange();
+    return { R, run, tap, tapWho, taps, record, cells, setTime, comeBack, clock, set hook(fn) { stepHook = fn; } };
+  };
+  return { make };
+})();
+
+check("bedtime: asleep at night, sleepy pokes add up, cuddle in bed, morning stretch (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+
+  // Opened at 23:30: everyone is already in bed
+  let g = make({ at: [23, 30] });
+  g.run(200);
+  let s = snap(g);
+  if (!s.bedtime) out.push("23:30 is not bedtime");
+  if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep" || s.bong.mode !== "sleep") out.push(`at 23:30 modes are ${s.ngoc.mode}/${s.khanh.mode}/${s.bong.mode}, want all asleep`);
+  if (s.ngoc.face !== "sleep") out.push(`a sleeping Ngọc shows "${s.ngoc.face}"`);
+
+  // Taps less than 8 s apart: drowsy (1) → grumpy (2) → turns over (3), capped at 3; each reports asleep + level
+  const faces = [];
+  for (let i = 0; i < 4; i++) { g.tapWho("ngoc"); faces.push(snap(g).ngoc.face); g.run(1000); }
+  const levels = g.taps.filter((x) => x.who === "ngoc").map((x) => `${x.asleep ? "asleep" : "awake"}:${x.level}`);
+  if (levels.join() !== "asleep:1,asleep:2,asleep:3,asleep:3") out.push(`tap levels ${levels.join()} (want asleep:1,2,3,3)`);
+  if (faces.join() !== "drowsy,grumpy,away,away") out.push(`faces after taps ${faces.join()} (want drowsy,grumpy,away,away)`);
+  g.run(9000);
+  if (snap(g).ngoc.face !== "sleep" || snap(g).ngoc.mode !== "sleep") out.push(`9 s after the last tap Ngọc is ${snap(g).ngoc.mode}/${snap(g).ngoc.face}, want back asleep`);
+  g.tapWho("ngoc");
+  if (g.taps[g.taps.length - 1].level !== 1) out.push(`a tap 9 s later is level ${g.taps[g.taps.length - 1].level}, want 1 (calmed down)`);
+  g.run(10000);
+  g.tapWho("khanh");
+  const kt = g.taps[g.taps.length - 1];
+  if (kt.who !== "khanh" || !kt.asleep || kt.level !== 1) out.push(`tapping sleeping Khánh reported ${JSON.stringify(kt)}`);
+  if (snap(g).khanh.mode !== "sleep") out.push("a tap woke Khánh up (he should stay in bed)");
+  g.tapWho("bong");
+  const bt = g.taps[g.taps.length - 1];
+  if (bt.who !== "bong" || !bt.asleep) out.push(`tapping curled-up Bông reported ${JSON.stringify(bt)}`);
+
+  // The drowsy face lasts 2.5 s whatever the display rate
+  for (const hz of [60, 120]) {
+    const h = make({ at: [23, 30] });
+    h.run(200, hz);
+    h.tapWho("khanh");
+    h.run(2000, hz);
+    const at2 = snap(h).khanh.face;
+    h.run(1000, hz);
+    const at3 = snap(h).khanh.face;
+    if (at2 !== "drowsy" || at3 !== "sleep") out.push(`${hz} Hz: drowsy face at 2 s = ${at2}, at 3 s = ${at3} (want drowsy, then asleep)`);
+  }
+
+  // "Ôm anh" with both asleep: a cuddle in bed (nobody gets up), then they smile in their sleep
+  g = make({ at: [23, 30] });
+  g.run(200);
+  g.R.triggerHug();
+  g.run(1000);
+  s = snap(g);
+  if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") out.push(`night hug got them up: ${s.ngoc.mode}/${s.khanh.mode}`);
+  if (s.bedHug.t !== 1 || !(s.bedHug.timer > 0)) out.push(`night hug: t ${s.bedHug.t}, timer ${s.bedHug.timer} after 1 s (want t 1, running)`);
+  if (s.ngoc.face !== "smile" || s.khanh.face !== "smile") out.push(`night hug faces ${s.ngoc.face}/${s.khanh.face}, want smile`);
+  g.run(5000);
+  s = snap(g);
+  if (s.bedHug.t !== 0 || s.bedHug.timer !== 0) out.push(`cuddle still on after 6 s (t ${s.bedHug.t}, timer ${s.bedHug.timer})`);
+  if (s.ngoc.face !== "smile") out.push(`right after the cuddle Ngọc shows "${s.ngoc.face}", want a sleepy smile`);
+  g.run(3000);
+  if (snap(g).ngoc.face !== "sleep") out.push("the after-cuddle smile never ends");
+  // a tap ends a cuddle
+  g.R.triggerHug();
+  g.run(500);
+  g.tapWho("ngoc");
+  g.run(500);
+  if (snap(g).bedHug.timer !== 0) out.push("tapping Ngọc during a cuddle did not end it");
+
+  // 21:59:50 → at 22:00 she walks to bed and they all fall asleep; same timing at 60 and 120 Hz
+  const asleepAt = {};
+  for (const hz of [60, 120]) {
+    const h = make({ at: [21, 59, 50] });
+    h.run(500, hz);
+    if (snap(h).ngoc.mode === "sleep") out.push(`${hz} Hz: Ngọc asleep before 22:00`);
+    let first = null;
+    const seen = new Set();
+    h.hook = (sn, now) => { seen.add(sn.ngoc.mode); if (first === null && sn.ngoc.mode === "sleep" && sn.khanh.mode === "sleep" && sn.bong.mode === "sleep") first = now; };
+    h.run(40000, hz);
+    if (first === null) out.push(`${hz} Hz: not everyone was asleep 30 s after 22:00`);
+    else asleepAt[hz] = first;
+    if (!seen.has("toBed")) out.push(`${hz} Hz: Ngọc never walked to bed (went straight to sleep)`);
+  }
+  if (asleepAt[60] && asleepAt[120] && Math.abs(asleepAt[60] - asleepAt[120]) > 500) out.push(`falling asleep takes ${asleepAt[60]} vs ${asleepAt[120]} ms at 60 / 120 Hz`);
+
+  // A hug asked while she is still walking to bed waits and becomes the cuddle once both are in bed
+  g = make({ at: [21, 59, 58] });
+  for (let i = 0; i < 300 && !(snap(g).khanh.mode === "sleep" && snap(g).ngoc.mode === "toBed"); i++) g.run(100);
+  if (snap(g).khanh.mode !== "sleep" || snap(g).ngoc.mode !== "toBed") out.push(`never saw Khánh in bed while Ngọc walked there (${snap(g).ngoc.mode}/${snap(g).khanh.mode})`);
+  else {
+    g.R.triggerHug();
+    let cuddled = false;
+    g.hook = (sn) => { if (sn.bedHug.timer > 0 && sn.ngoc.mode === "sleep") cuddled = true; };
+    g.run(30000);
+    if (!cuddled) out.push("a hug asked while Ngọc walked to bed never became the cuddle");
+  }
+
+  // 06:00 they get up: stretch by the bed, then back to the day
+  g = make({ at: [5, 59, 55] });
+  g.run(200);
+  const modes = { ngoc: new Set(), khanh: new Set() };
+  g.hook = (sn) => { modes.ngoc.add(sn.ngoc.mode); modes.khanh.add(sn.khanh.mode); };
+  g.run(15000);
+  if (!modes.ngoc.has("stretch") || !modes.khanh.has("stretch")) out.push(`waking at 06:00 Ngọc/Khánh did ${[...modes.ngoc]}/${[...modes.khanh]}, want a stretch`);
+  s = snap(g);
+  if (s.ngoc.mode === "sleep" || s.khanh.mode !== "free" || s.bong.mode === "sleep") out.push(`at 06:00:15 modes are ${s.ngoc.mode}/${s.khanh.mode}/${s.bong.mode}`);
+
+  // Opened at 07:30: stretching by the bed; opened at 10:00 or 21:00: no stretch, not in bed
+  g = make({ at: [7, 30] });
+  g.run(100);
+  s = snap(g);
+  if (s.ngoc.mode !== "stretch" || s.khanh.mode !== "stretch") out.push(`opened at 07:30: ${s.ngoc.mode}/${s.khanh.mode}, want stretching`);
+  for (const at of [[10, 0], [21, 0]]) {
+    g = make({ at });
+    g.run(100);
+    s = snap(g);
+    if (s.ngoc.mode === "stretch" || s.ngoc.mode === "sleep" || s.khanh.mode !== "free") out.push(`opened at ${at.join(":")}: ${s.ngoc.mode}/${s.khanh.mode}`);
+  }
+
+  // Coming back to the app after 22:00 puts them straight into bed
+  g = make({ at: [20, 0] });
+  g.run(100);
+  g.setTime(23, 10);
+  g.comeBack();
+  g.run(100);
+  if (snap(g).ngoc.mode !== "sleep" || snap(g).khanh.mode !== "sleep") out.push("coming back to the app at 23:10 did not put them in bed");
+  return out;
+})());
+
+check("bedtime: sleepers, cuddle and curled-up Bông clear of all decor; bedside spots clear of the cat bed", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const allDecor = data.decorItems.map((d) => d.id);
+  const overlap = (cells, a, b) => {
+    const A = cells.get(a);
+    const B = cells.get(b);
+    if (!A || !B) return 0;
+    let n = 0;
+    A.forEach((c) => { if (B.has(c)) n++; });
+    return n;
+  };
+  for (const seed of [3, 4]) {
+    const g = make({ at: [23, 30], placed: allDecor, seed });
+    g.run(300);
+    g.record(); // asleep
+    g.tapWho("ngoc"); g.tapWho("ngoc"); g.tapWho("ngoc");
+    g.tapWho("khanh"); g.tapWho("khanh"); g.tapWho("khanh");
+    g.record(); // turned over
+    g.run(9000);
+    g.R.triggerHug();
+    g.run(1000);
+    g.record(); // cuddle
+    const spot = g.R.snapshot().bong.spot;
+    if (!g.cells.get("bed") || !g.cells.get("bong")) { out.push("the bed scene drew nothing"); continue; }
+    if (g.cells.has("decor:teddy")) out.push("the teddy is drawn on the shelf while Ngọc cuddles it in bed");
+    allDecor.filter((id) => id !== "teddy").forEach((id) => {
+      const n = overlap(g.cells, "bed", `decor:${id}`);
+      if (n) out.push(`sleepers / cuddle overlap ${id} on ${n} px`);
+      if (!(spot === "catBed" && id === "bong_bed")) {
+        const m = overlap(g.cells, "bong", `decor:${id}`);
+        if (m) out.push(`curled-up Bông (${spot}) overlaps ${id} on ${m} px`);
+      }
+    });
+  }
+  // Morning stretch with every decor placed: their feet must not stand on Bông's bed, the bean bag or the tea table
+  const g = make({ at: [7, 30], placed: allDecor });
+  g.run(100);
+  g.record();
+  const feet = (who) => {
+    const c = g.cells.get(`stand:${who}`);
+    if (!c) return new Set();
+    const maxY = Math.max(...[...c].map((i) => Math.floor(i / 240)));
+    return new Set([...c].filter((i) => Math.floor(i / 240) >= maxY - 2));
+  };
+  ["ngoc", "khanh"].forEach((who) => {
+    const f = feet(who);
+    if (!f.size) out.push(`${who} not drawn standing at 07:30`);
+    ["bong_bed", "bean_bag", "tea_table"].forEach((id) => {
+      const d = g.cells.get(`decor:${id}`);
+      const n = d ? [...f].filter((i) => d.has(i)).length : 0;
+      if (n) out.push(`${who}'s feet stand on ${id} (${n} px) while stretching by the bed`);
+    });
+  });
+  return out;
+})());
+
+check("bedtime: sleepy pokes, cuddles and Bông asleep pay nothing new; lines exist", (() => {
+  const out = [];
+  const sl = data.sleepLines || {};
+  ["ngoc", "khanh"].forEach((who) => {
+    const tiers = sl[who];
+    if (!Array.isArray(tiers) || tiers.length !== 3 || tiers.some((t) => !Array.isArray(t) || t.length < 2)) out.push(`sleepLines.${who} needs 3 tiers of ≥ 2 lines`);
+  });
+  ["hug", "bong"].forEach((k) => { if (!Array.isArray(sl[k]) || sl[k].length < 3) out.push(`sleepLines.${k} needs ≥ 3 lines`); });
+  const all = [].concat(...["ngoc", "khanh"].map((w) => [].concat(...(sl[w] || []))), sl.hug || [], sl.bong || []);
+  if (new Set(all).size !== all.length) out.push("sleepLines has a duplicate line");
+  const poke = extractFunction(app, "speakSleepyPoke");
+  if (/addRewards|state\.candy|state\.xp|grant/.test(poke)) out.push("speakSleepyPoke pays a reward");
+  const cb = app.slice(app.indexOf("RoomScene.init("), app.indexOf("RoomScene.init(") + 1500);
+  const asleepBranch = cb.slice(cb.indexOf("detail.asleep"), cb.indexOf("} else if", cb.indexOf("detail.asleep")));
+  if (!/speakSleepyPoke\(who, detail\.level\)/.test(asleepBranch)) out.push("tapping a sleeper does not go to speakSleepyPoke");
+  if (/addRewards|speakKhanh|chat/i.test(asleepBranch)) out.push("tapping a sleeper still reaches a paying path");
+  if (!/placed\.includes\("teddy"\) && ngoc\.mode !== "sleep"/.test(room)) out.push("room.js draws the shelf teddy while Ngọc has it in bed");
+  return out;
+})());
+
 // Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
 async function weatherCachingProblems() {
   const vm = require("vm");

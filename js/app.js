@@ -1163,12 +1163,15 @@ document.addEventListener("DOMContentLoaded", () => {
       // 0 XP / 0 Candy
     }
 
+    // At bedtime (22:00–06:00) the hug is a cuddle in bed: goodnight lines, same reward rules as above
+    if (RoomScene.isBedtime && RoomScene.isBedtime() && DATA.sleepLines) speech = pickRandom(DATA.sleepLines.hug).item;
     showSpeech("Anh Khánh", speech);
   }
 
   let lastPetTime = 0;
 
-  function handlePetBong() {
+  // asleep = Bông is curled up for the night: same reward rules, sleepy lines instead
+  function handlePetBong(asleep = false) {
     AudioManager.playMeow();
     RoomScene.triggerBongHappy();
     state.petCount++;
@@ -1221,15 +1224,27 @@ document.addEventListener("DOMContentLoaded", () => {
       // 0 XP / 0 Candy
     }
 
+    if (asleep && DATA.sleepLines) speech = pickRandom(DATA.sleepLines.bong).item;
     showSpeech("Bé Bông 🐱", speech);
+  }
+
+  // Someone asleep in bed (22:00–06:00) was tapped: a sleepy / grumpy line by level (1 drowsy, 2 grumpy, 3 turns over).
+  // Pays nothing, like the plant and Ngọc's compliments; Khánh's daily chat reward waits until he is awake.
+  function speakSleepyPoke(who, level) {
+    AudioManager.playClick();
+    const lines = (DATA.sleepLines && DATA.sleepLines[who]) || [];
+    const tier = lines[Math.max(0, Math.min(lines.length - 1, (level || 1) - 1))] || ["Ưm… zzz"];
+    showSpeech(who === "ngoc" ? "Ngọc 😴" : "Anh Khánh 😴", pickRandom(tier).item);
   }
 
   // Initialize Room Scene
   RoomScene.init(
     document.getElementById("roomCanvas"),
     () => state,
-    (who) => {
-      if (who === "khanh") {
+    (who, detail = {}) => {
+      if ((who === "khanh" || who === "ngoc") && detail.asleep) {
+        speakSleepyPoke(who, detail.level);
+      } else if (who === "khanh") {
         AudioManager.playClick();
         const specialDay = getActiveSpecialDay();
         const ev = specialDay && DATA.specialDays ? DATA.specialDays[specialDay] : null;
@@ -1250,7 +1265,7 @@ document.addEventListener("DOMContentLoaded", () => {
           addRewards(6, 2);
         }
       } else if (who === "bong") {
-        handlePetBong();
+        handlePetBong(detail.asleep);
       } else if (who === "ngoc") {
         // Just affection: no XP/candy (hug/pet already carry the daily rewards)
         AudioManager.playClick();

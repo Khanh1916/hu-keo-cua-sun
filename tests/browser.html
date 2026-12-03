@@ -393,6 +393,53 @@
       return problems;
     });
 
+    await test("bedtime: asleep at 23:30, sleepy pokes pay nothing, Ôm anh = cuddle in bed", async () => {
+      const problems = [];
+      const R = w.RoomScene;
+      const lines = w.GAME_DATA.sleepLines;
+      const RealDate = w.Date;
+      const base = new RealDate(2026, 11, 3, 23, 30).getTime();
+      const start = RealDate.now();
+      w.Date = class extends RealDate {
+        constructor(...a) { if (a.length) super(...a); else super(base + RealDate.now() - start); }
+        static now() { return base + RealDate.now() - start; }
+      };
+      // coming back to the app at night puts everyone in bed (the pane may report "hidden", so say "visible")
+      Object.defineProperty(doc, "visibilityState", { value: "visible", configurable: true });
+      doc.dispatchEvent(new w.Event("visibilitychange"));
+      delete doc.visibilityState;
+      try {
+        const asleep = () => { const s = R.snapshot(); return s.ngoc.mode === "sleep" && s.khanh.mode === "sleep" && s.bong.mode === "sleep"; };
+        if (!(await waitFor(asleep, 3000))) problems.push(`not asleep at 23:30: ${JSON.stringify(R.snapshot().ngoc.mode)}/${R.snapshot().khanh.mode}`);
+        const canvas = $("roomCanvas");
+        const tapRoom = (p) => {
+          const r = canvas.getBoundingClientRect();
+          canvas.dispatchEvent(new w.MouseEvent("click", { clientX: r.left + (p.x * r.width) / 240, clientY: r.top + (p.y * r.height) / 200, bubbles: true }));
+        };
+        const st = w.GameState.get();
+        const before = { candy: st.candy, xp: st.xp, chats: JSON.stringify(st.dailyInteractions) };
+        tapRoom(R.snapshot().tap.ngoc);
+        if (!lines.ngoc[0].includes($("speechText").textContent)) problems.push(`1st tap on Ngọc said "${$("speechText").textContent}"`);
+        if (R.snapshot().ngoc.face !== "drowsy") problems.push(`Ngọc's face after a tap: ${R.snapshot().ngoc.face}`);
+        tapRoom(R.snapshot().tap.ngoc);
+        if (!lines.ngoc[1].includes($("speechText").textContent)) problems.push(`2nd tap on Ngọc said "${$("speechText").textContent}"`);
+        tapRoom(R.snapshot().tap.khanh);
+        if (!lines.khanh[0].includes($("speechText").textContent)) problems.push(`tap on sleeping Khánh said "${$("speechText").textContent}"`);
+        const after = w.GameState.get();
+        if (after.candy !== before.candy || after.xp !== before.xp) problems.push(`sleepy taps paid: candy ${before.candy} → ${after.candy}, xp ${before.xp} → ${after.xp}`);
+        if (JSON.stringify(after.dailyInteractions) !== before.chats) problems.push("sleepy taps used up a daily interaction");
+        if (R.snapshot().ngoc.mode !== "sleep" || R.snapshot().khanh.mode !== "sleep") problems.push("a tap woke them up");
+        click($("btnHug")); // a cuddle calms them down (pokes reset)
+        await sleep(400);
+        const s = R.snapshot();
+        if (!(s.bedHug.timer > 0) || s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") problems.push(`Ôm anh at night: ${JSON.stringify(s.bedHug)}, ${s.ngoc.mode}/${s.khanh.mode}`);
+        if (!lines.hug.includes($("speechText").textContent)) problems.push(`night hug said "${$("speechText").textContent}"`);
+      } finally {
+        w.Date = RealDate;
+      }
+      return problems;
+    });
+
     await test("no uncaught errors in the app", () => errors.map((e) => e));
 
     // ---- finish: drop the app frame (it saves on pagehide), then put the real save back ----

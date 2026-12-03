@@ -29,13 +29,15 @@ window.PixelSprites = (() => {
   const outfitStyle = (id) => OUTFITS[id] || {};
 
   // Draw Khánh Mini (approx 22w x 32h logical pixels, anchor at bottom-center x, y). outfitId = worn wardrobe item or "".
+  // stretch = vươn vai after getting out of bed: both arms up in a V, eyes shut, a yawn.
   function drawKhanh(ctx, cx, by, state = "idle", frame = 0, outfitId = "") {
     const o = outfitStyle(outfitId);
     const TOP = o.top || "#242229";
     const TOP_HI = o.hi || "#3D3A45";
     const PANTS = o.pants || "#6D737E";
     const PANTS_DK = o.pantsDk || "#5E646F";
-    const bob = state === "happy" ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1);
+    const stretching = state === "stretch";
+    const bob = stretching ? -1 : (state === "happy" ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1));
     const x = Math.round(cx - 11);
     const y = Math.round(by - 32 + bob);
 
@@ -72,18 +74,30 @@ window.PixelSprites = (() => {
     // Arms (sleeves + skin forearms; long sleeves cover the forearm and the watch)
     const armRaise = state === "happy" ? -2 : 0;
     const sleeveLen = o.longSleeve ? 8 : 5;
-    // Viewer's LEFT = Khánh's RIGHT arm (wears silver metal watch!)
-    px(ctx, x + 1, y + 14 + armRaise, 3, sleeveLen, TOP);
-    px(ctx, x + 1, y + 14 + sleeveLen + armRaise, 3, 9 - sleeveLen, "#F5C6A5"); // forearm/hand
-    if (!o.longSleeve) {
-      // Silver metal watch on Khánh's RIGHT wrist (viewer's left)
-      px(ctx, x + 1, y + 20 + armRaise, 3, 2, "#DCE3EC");
-      px(ctx, x + 2, y + 20 + armRaise, 1, 1, "#FFFFFF"); // watch gleam
-    }
+    if (stretching) {
+      // Vươn vai: upper arm up from the shoulder, forearm leaning out, hands above the head (arm length stays ~10 px)
+      const FORE = o.longSleeve ? TOP : "#F5C6A5";
+      px(ctx, x + 1, y + 10, 3, 4, TOP);
+      px(ctx, x + 0, y + 6, 3, 4, FORE);
+      px(ctx, x - 1, y + 4, 3, 2, "#F5C6A5"); // hand
+      if (!o.longSleeve) px(ctx, x + 0, y + 6, 3, 1, "#DCE3EC"); // the watch on his right wrist
+      px(ctx, x + 18, y + 10, 3, 4, TOP);
+      px(ctx, x + 19, y + 6, 3, 4, FORE);
+      px(ctx, x + 20, y + 4, 3, 2, "#F5C6A5");
+    } else {
+      // Viewer's LEFT = Khánh's RIGHT arm (wears silver metal watch!)
+      px(ctx, x + 1, y + 14 + armRaise, 3, sleeveLen, TOP);
+      px(ctx, x + 1, y + 14 + sleeveLen + armRaise, 3, 9 - sleeveLen, "#F5C6A5"); // forearm/hand
+      if (!o.longSleeve) {
+        // Silver metal watch on Khánh's RIGHT wrist (viewer's left)
+        px(ctx, x + 1, y + 20 + armRaise, 3, 2, "#DCE3EC");
+        px(ctx, x + 2, y + 20 + armRaise, 1, 1, "#FFFFFF"); // watch gleam
+      }
 
-    // Viewer's RIGHT = Khánh's LEFT arm
-    px(ctx, x + 18, y + 14 + armRaise, 3, sleeveLen, TOP);
-    px(ctx, x + 18, y + 14 + sleeveLen + armRaise, 3, 9 - sleeveLen, "#F5C6A5");
+      // Viewer's RIGHT = Khánh's LEFT arm
+      px(ctx, x + 18, y + 14 + armRaise, 3, sleeveLen, TOP);
+      px(ctx, x + 18, y + 14 + sleeveLen + armRaise, 3, 9 - sleeveLen, "#F5C6A5");
+    }
 
     // Neck
     px(ctx, x + 9, y + 11, 4, 3, "#E7B491");
@@ -114,8 +128,8 @@ window.PixelSprites = (() => {
     px(ctx, x + 7, y + 1, 4, 1, "#3F3236");
 
     // Eyes & Black-rimmed Glasses (Kính gọng đen)
-    if (state === "happy") {
-      // Happy curved eyes behind glasses
+    if (state === "happy" || stretching) {
+      // Happy curved eyes behind glasses (eyes squeezed shut while stretching)
       px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 7, 3, 1, "#2B1E1C");
     } else if (frame % 110 > 105) {
@@ -142,8 +156,8 @@ window.PixelSprites = (() => {
     px(ctx, x + 16, y + 6, 1, 4, "#181518"); // right outer
 
     // Mouth
-    if (state === "eating" && frame % 12 < 6) {
-      px(ctx, x + 10, y + 10, 2, 2, "#C65D6B");
+    if (stretching || (state === "eating" && frame % 12 < 6)) {
+      px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // yawn / chewing
     } else if (state === "happy") {
       px(ctx, x + 9, y + 10, 4, 1, "#C65D6B");
       px(ctx, x + 10, y + 11, 2, 1, "#C65D6B");
@@ -156,12 +170,14 @@ window.PixelSprites = (() => {
   // quần đùi jean nhạt, dép lê hồng. States: idle | walk | happy | sleepy | dance | read ("hug" is drawn like "happy": the
   // room swaps both characters for drawHugCouple during a hug). dir = side she faces (-1 left, 1 right).
   // dance = sways and raises one arm, then the other (to the vinyl music); read = holds an open book, eyes down.
+  // stretch = vươn vai after getting out of bed: both arms up in a V, eyes shut, a yawn.
   function drawNgoc(ctx, cx, by, dir = 1, state = "idle", frame = 0, outfitId = "") {
     const o = outfitStyle(outfitId);
     const dancing = state === "dance";
     const reading = state === "read";
+    const stretching = state === "stretch";
     const lively = state === "happy" || state === "hug" || dancing;
-    const bob = lively ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1);
+    const bob = stretching ? -1 : (lively ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1));
     const x = Math.round(cx - 11 + ngocSway(state, frame));
     const y = Math.round(by - 30 + bob);
     const SKIN = "#F8D2B8";
@@ -234,7 +250,16 @@ window.PixelSprites = (() => {
     // Arms (dancing: one arm straight up, switching with the sway)
     const raise = lively && !dancing ? -2 : 0;
     const armUp = dancing ? (frame % 24 < 12 ? "left" : "right") : null;
-    if (armUp === "left") {
+    if (stretching) {
+      // Vươn vai: sleeve up from the shoulder, forearm leaning out, hands above the head
+      px(ctx, x + 2, y + 12, 2, 1, o.covered ? TEE : SKIN);
+      px(ctx, x + 1, y + 9, 3, 3, TEE);
+      px(ctx, x + 0, y + 5, 2, 4, FOREARM);
+      px(ctx, x - 1, y + 3, 2, 2, "#EDBB9C");
+      px(ctx, x + 18, y + 9, 3, 3, TEE);
+      px(ctx, x + 20, y + 5, 2, 4, FOREARM);
+      px(ctx, x + 21, y + 3, 2, 2, "#EDBB9C");
+    } else if (armUp === "left") {
       px(ctx, x + 2, y + 12, 2, 1, o.covered ? TEE : SKIN);
       px(ctx, x + 1, y + 10, 3, 3, TEE);
       px(ctx, x + 1, y + 5, 2, 5, FOREARM);
@@ -246,7 +271,9 @@ window.PixelSprites = (() => {
       px(ctx, x + 1, y + 17 + raise, 3, 4, FOREARM);
       if (o.longSleeve) px(ctx, x + 1, y + 20 + raise, 3, 1, SKIN); // hand peeking out of the sleeve
     }
-    if (armUp === "right") {
+    if (stretching) {
+      // right arm drawn with the left one above
+    } else if (armUp === "right") {
       px(ctx, x + 18, y + 10, 3, 3, TEE);
       px(ctx, x + 19, y + 5, 2, 5, FOREARM);
       px(ctx, x + 19, y + 4, 2, 1, "#EDBB9C");
@@ -303,8 +330,8 @@ window.PixelSprites = (() => {
       // looking down at the book
       px(ctx, x + 7, y + 6, 2, 1, "#2B1E1C");
       px(ctx, x + 13, y + 6, 2, 1, "#2B1E1C");
-    } else if (state === "sleepy" || frame % 130 > 125) {
-      // sleepy = eyes closed (blink pose held)
+    } else if (state === "sleepy" || stretching || frame % 130 > 125) {
+      // sleepy / stretching = eyes closed (blink pose held)
       px(ctx, x + 6, y + 6, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 6, 3, 1, "#2B1E1C");
     } else {
@@ -333,7 +360,7 @@ window.PixelSprites = (() => {
     if (lively) {
       px(ctx, x + 9, y + 9, 4, 1, "#C65D6B");
       px(ctx, x + 10, y + 10, 2, 1, "#C65D6B");
-    } else if (state === "sleepy") {
+    } else if (state === "sleepy" || stretching) {
       px(ctx, x + 10, y + 9, 2, 2, "#C9707A"); // small yawn
     } else {
       px(ctx, x + 10, y + 10, 2, 1, "#C9707A");
@@ -474,6 +501,267 @@ window.PixelSprites = (() => {
     px(ctx, nx + 4, ny + 19, 3, 1, TEE_FOLD); // sleeve hem, so it reads apart from the tee
     px(ctx, nx - 2, ny + 19, 6, 2, no.longSleeve ? TEE : N_SKIN);
     px(ctx, nx - 3, ny + 19, 1, 2, "#EDBB9C"); // fingertips, flush with the forearm
+  }
+
+  // ---------- Bedtime: the pair asleep in the bed on the left of the room ----------
+  // Bed (room.js drawBaseRoom): frame x 8–63 / y 114–145, mattress y 118–141, Ngọc's pillow x 12–31 / y 120–128, blanket
+  // y 129–142 (light fold 129–131). A sleeper = head on the pillow (hair top at y 118, face front-on, glasses taken off and
+  // left on the headboard), the collar of what they wear, and a body-shaped bump under the blanket (x cx-7..cx+7).
+  // face: sleep | smile (a hug, or smiling in a dream) | drowsy (1st poke: one eye half open, a yawn) | grumpy (2nd poke:
+  // squeezed eyes, pout, anger mark) | away (3rd poke: turned over, back of the head, blanket pulled up to the ears).
+  // opts.teddy = Ngọc cuddles the teddy (when it is placed, room.js stops drawing it on the bed). For a cuddle Khánh
+  // scoots over and drawBedHugArm puts his arm under her neck.
+  const BED_HEAD_Y = 118;
+  function drawBedSleeper(ctx, who, cx, face = "sleep", frame = 0, outfitId = "", opts = {}) {
+    const o = outfitStyle(outfitId);
+    const isNgoc = who === "ngoc";
+    const SKIN = isNgoc ? "#F8D2B8" : "#F6C9AA";
+    const HAIR = isNgoc ? "#1B1416" : "#2A2124";
+    const HAIR_HI = isNgoc ? "#3A2D31" : "#3F3236";
+    const TOP = o.top || (isNgoc ? "#FFF6EA" : "#242229");
+    const TOP_HI = o.hi || o.fold || (isNgoc ? "#EADCC8" : "#3D3A45");
+    const ARM = o.longSleeve ? TOP : SKIN;
+    const EYE = "#2B1E1C";
+    const MOUTH = isNgoc ? "#C9707A" : "#B86B63";
+    const BL = "#F7B6CC";
+    const BL_DK = "#EEA6C0";
+    const BL_LT = "#FDE4ED";
+    cx = Math.round(cx);
+    const x = cx - 6;
+    const y = BED_HEAD_Y;
+    const breathe = frame % 120 < 60 ? 0 : 1;
+
+    // Body under the blanket: a soft raised shape (lighter on top, shaded sides, two feet) that rises and falls
+    px(ctx, cx - 5, 132, 11, 6, "#F9C0D3");
+    px(ctx, cx - 3, 133 - breathe, 7, 1, BL_LT);
+    px(ctx, cx - 6, 133, 1, 5, BL_DK);
+    px(ctx, cx + 6, 133, 1, 5, BL_DK);
+    px(ctx, cx - 4, 139, 3, 2, "#F9C0D3");
+    px(ctx, cx + 2, 139, 3, 2, "#F9C0D3");
+    px(ctx, cx - 4, 141, 3, 1, BL_DK);
+    px(ctx, cx + 2, 141, 3, 1, BL_DK);
+
+    const braid = () => {
+      // Ngọc's braid lies over her left shoulder (viewer's right) and down onto the blanket
+      px(ctx, x + 10, y + 6, 3, 4, HAIR);
+      px(ctx, x + 11, y + 10, 3, 7, HAIR);
+      for (let i = 0; i < 4; i++) px(ctx, x + 11 + (i % 2), y + 10 + i * 2, 2, 1, HAIR_HI);
+      px(ctx, x + 11, y + 17, 3, 1, "#F49CB8"); // pink hair tie
+      px(ctx, x + 12, y + 18, 1, 1, HAIR);
+    };
+
+    if (face === "away") {
+      // Turned over: the back of the head, one ear, the blanket pulled up to the ears
+      px(ctx, x + 1, y, 10, 1, HAIR);
+      px(ctx, x, y + 1, 12, 8, HAIR);
+      px(ctx, x + 1, y + 9, 10, 1, HAIR);
+      if (isNgoc) {
+        px(ctx, x - 1, y + 2, 1, 6, HAIR);
+        px(ctx, x + 12, y + 2, 1, 6, HAIR);
+      }
+      px(ctx, x + 3, y + 2, 4, 1, HAIR_HI);
+      px(ctx, x + 2, y + 4, 2, 1, HAIR_HI);
+      px(ctx, x + 10, y + 5, 1, 2, SKIN); // ear
+      px(ctx, cx - 7, 127, 15, 3, BL_LT);
+      px(ctx, cx - 7, 130, 15, 1, BL);
+      if (isNgoc) braid();
+      drawAngerMark(ctx, x + 9, y - 1);
+      return;
+    }
+
+    // Collar / shoulders just above the blanket
+    px(ctx, x - 1, y + 10, 14, 1, TOP);
+    if (isNgoc) {
+      px(ctx, x + 4, y + 10, 4, 1, SKIN);
+      if (!o.covered) {
+        px(ctx, x - 1, y + 10, 4, 1, SKIN); // the off-shoulder tee: bare shoulder with its thin black strap
+        px(ctx, x + 1, y + 10, 1, 1, "#2A2224");
+      }
+    } else {
+      px(ctx, x + 4, y + 10, 4, 1, "#E7B491");
+      px(ctx, x + 3, y + 10, 1, 1, TOP_HI);
+      px(ctx, x + 8, y + 10, 1, 1, TOP_HI);
+    }
+
+    let eyeY;
+    if (isNgoc) {
+      px(ctx, x + 1, y, 10, 1, HAIR);
+      px(ctx, x, y + 1, 12, 1, HAIR);
+      px(ctx, x - 1, y + 2, 14, 1, HAIR); // normal hairline
+      px(ctx, x - 1, y + 3, 2, 5, HAIR); // side sections down to the ears
+      px(ctx, x + 11, y + 3, 2, 5, HAIR);
+      px(ctx, x + 3, y, 3, 1, HAIR_HI);
+      px(ctx, x + 1, y + 3, 10, 6, SKIN);
+      px(ctx, x + 2, y + 9, 8, 1, SKIN); // chin
+      eyeY = y + 5;
+    } else {
+      px(ctx, x + 1, y, 10, 1, HAIR);
+      px(ctx, x, y + 1, 12, 2, HAIR);
+      px(ctx, x + 3, y + 1, 4, 1, HAIR_HI);
+      px(ctx, x + 8, y + 1, 1, 2, "#4B3B3E"); // side parting
+      px(ctx, x + 1, y + 3, 10, 6, SKIN);
+      px(ctx, x + 2, y + 9, 8, 1, SKIN); // chin
+      px(ctx, x, y + 3, 1, 2, HAIR); // sideburns
+      px(ctx, x + 11, y + 3, 1, 2, HAIR);
+      px(ctx, x, y + 5, 1, 3, SKIN); // ears
+      px(ctx, x + 11, y + 5, 1, 3, SKIN);
+      px(ctx, x + 1, y + 3, 6, 1, HAIR); // fringe swept to the viewer's left
+      px(ctx, x + 2, y + 4, 3, 1, HAIR);
+      eyeY = y + 6;
+    }
+    const lx = x + 2;
+    const rx = x + 7;
+    const mouthY = y + 8;
+    const blush = face === "smile" || face === "grumpy" ? "#F28AAE" : "#F49CB8";
+    px(ctx, x + 1, mouthY - 1, 2, 1, blush);
+    px(ctx, x + 9, mouthY - 1, 2, 1, blush);
+
+    if (face === "smile") {
+      // ^ ^ happy closed eyes and a smile
+      [lx, rx].forEach((ex) => {
+        px(ctx, ex, eyeY, 1, 1, EYE);
+        px(ctx, ex + 1, eyeY - 1, 1, 1, EYE);
+        px(ctx, ex + 2, eyeY, 1, 1, EYE);
+      });
+      px(ctx, x + 4, mouthY, 4, 1, MOUTH);
+      px(ctx, x + 5, mouthY + 1, 2, 1, MOUTH);
+    } else if (face === "drowsy") {
+      // one eye half open, the other still shut, a yawn
+      px(ctx, lx, eyeY - 1, 3, 1, EYE);
+      px(ctx, lx, eyeY, 3, 1, "#FFFFFF");
+      px(ctx, lx + 1, eyeY, 1, 1, EYE);
+      px(ctx, rx, eyeY, 3, 1, EYE);
+      px(ctx, x + 5, mouthY, 2, 2, MOUTH);
+    } else if (face === "grumpy") {
+      // eyes squeezed shut (> <), a pout and an anger mark
+      px(ctx, lx, eyeY - 1, 1, 1, EYE);
+      px(ctx, lx + 1, eyeY, 2, 1, EYE);
+      px(ctx, lx, eyeY + 1, 1, 1, EYE);
+      px(ctx, rx + 2, eyeY - 1, 1, 1, EYE);
+      px(ctx, rx, eyeY, 2, 1, EYE);
+      px(ctx, rx + 2, eyeY + 1, 1, 1, EYE);
+      px(ctx, x + 4, mouthY + 1, 1, 1, MOUTH);
+      px(ctx, x + 5, mouthY, 2, 1, MOUTH);
+      px(ctx, x + 7, mouthY + 1, 1, 1, MOUTH);
+      drawAngerMark(ctx, x + 9, y - 1);
+    } else {
+      px(ctx, lx, eyeY, 3, 1, EYE);
+      px(ctx, rx, eyeY, 3, 1, EYE);
+      px(ctx, x + 5, mouthY, 2, 1, MOUTH);
+    }
+
+    if (isNgoc && opts.teddy) {
+      // the teddy from the shop, cuddled on top of the blanket
+      const tx = cx - 3;
+      px(ctx, tx, 129, 2, 2, "#B87A4B");
+      px(ctx, tx + 5, 129, 2, 2, "#B87A4B");
+      px(ctx, tx, 130, 7, 5, "#CE8D5A");
+      px(ctx, tx + 2, 132, 3, 2, "#F5D7B8");
+      px(ctx, tx + 3, 132, 1, 1, "#4A302C");
+      px(ctx, tx + 1, 131, 1, 1, "#2A1B18");
+      px(ctx, tx + 5, 131, 1, 1, "#2A1B18");
+      px(ctx, tx + 1, 135, 5, 2, "#CE8D5A");
+      px(ctx, tx + 2, 135, 3, 1, "#E46B94");
+      px(ctx, cx - 7, 130, 2, 3, ARM); // her arms round it
+      px(ctx, cx - 6, 133, 3, 2, SKIN);
+      px(ctx, cx + 6, 130, 2, 3, ARM);
+      px(ctx, cx + 4, 133, 3, 2, SKIN);
+    }
+    if (isNgoc) braid();
+  }
+
+  // Cuddle in bed ("gối tay"): Khánh's arm goes under Ngọc's neck and his hand rests on her far shoulder. Drawn BEFORE
+  // Ngọc's sleeper so her head and collar hide the middle of the arm: only the sleeve between them, a bit of arm either
+  // side of her chin and the hand show, so the arm never looks stretched. kcx / ncx = head centres.
+  function drawBedHugArm(ctx, kcx, ncx, frame = 0, outfitId = "") {
+    const o = outfitStyle(outfitId);
+    kcx = Math.round(kcx);
+    ncx = Math.round(ncx);
+    const TOP = o.top || "#242229";
+    const ARM = o.longSleeve ? TOP : "#F6C9AA";
+    px(ctx, ncx - 7, 127, kcx - ncx - 2, 2, ARM);
+    px(ctx, kcx - 9, 127, 3, 2, TOP); // sleeve at his shoulder
+    px(ctx, ncx - 9, 127, 2, 2, "#F6C9AA"); // hand on her far shoulder
+    px(ctx, ncx - 9, 128, 1, 1, "#E7B491");
+  }
+
+  // Little red anger mark (the anime "vein" cross) for a grumpy sleeper, 5×5 at (x, y)
+  function drawAngerMark(ctx, x, y) {
+    const R = "#E63946";
+    px(ctx, x + 1, y, 1, 2, R);
+    px(ctx, x, y + 1, 1, 1, R);
+    px(ctx, x + 3, y, 1, 2, R);
+    px(ctx, x + 4, y + 1, 1, 1, R);
+    px(ctx, x, y + 3, 2, 1, R);
+    px(ctx, x + 1, y + 4, 1, 1, R);
+    px(ctx, x + 3, y + 3, 2, 1, R);
+    px(ctx, x + 3, y + 4, 1, 1, R);
+  }
+
+  // Glasses taken off for the night, folded on the headboard (7×3 at x, y)
+  function drawFoldedGlasses(ctx, x, y) {
+    const F = "#181518";
+    px(ctx, x, y, 3, 1, F);
+    px(ctx, x, y + 2, 3, 1, F);
+    px(ctx, x, y + 1, 1, 1, F);
+    px(ctx, x + 2, y + 1, 1, 1, F);
+    px(ctx, x + 3, y + 1, 1, 1, F);
+    px(ctx, x + 4, y, 3, 1, F);
+    px(ctx, x + 4, y + 2, 3, 1, F);
+    px(ctx, x + 4, y + 1, 1, 1, F);
+    px(ctx, x + 6, y + 1, 1, 1, F);
+  }
+
+  // Bông asleep, curled up in a round loaf (about 14×8, anchor bottom-centre): head tucked on her paws on the left, tail
+  // wrapped round the front, the back rises and falls. purr > 0 (just stroked) = the tail tip flicks. Wears her accessory.
+  function drawBongCurled(ctx, cx, by, frame = 0, accessoryId = "", purr = 0) {
+    const x = Math.round(cx - 7);
+    const y = Math.round(by - 8);
+    const W = "#FFFDF7";
+    const breathe = frame % 100 < 50 ? 0 : 1;
+    px(ctx, x + 1, y + 7, 13, 1, "rgba(74, 48, 44, 0.18)"); // shadow
+    // body
+    px(ctx, x + 5, y + 1 + breathe, 7, 1, W);
+    px(ctx, x + 3, y + 2 + breathe, 11, 5 - breathe, W);
+    px(ctx, x + 6, y + 2 + breathe, 5, 2, "#F1A245"); // golden patch on the back
+    px(ctx, x + 8, y + 4, 3, 1, "#E38B2D");
+    // tail round the front with its white tip (flicks while purring)
+    const flick = purr > 0 && frame % 16 < 8 ? 1 : 0;
+    px(ctx, x + 5, y + 6, 8, 1, "#EE9E42");
+    px(ctx, x + 3, y + 6 - flick, 2, 1, W);
+    // head on the paws
+    px(ctx, x, y + 2, 6, 5, W);
+    px(ctx, x, y + 2, 3, 1, "#EE9E42"); // golden forehead patch
+    px(ctx, x, y + 1, 2, 1, "#EE9E42"); // golden ear
+    px(ctx, x + 4, y + 1, 2, 1, W); // white ear
+    px(ctx, x + 1, y + 4, 1, 1, "#3B2420"); // closed eyes
+    px(ctx, x + 4, y + 4, 1, 1, "#3B2420");
+    px(ctx, x + 2, y + 5, 2, 1, "#F48CA8"); // nose
+    px(ctx, x, y + 6, 2, 1, W); // front paw
+    const acc = outfitStyle(accessoryId).accessory;
+    if (acc === "bow") {
+      px(ctx, x + 3, y, 1, 2, "#FF6FA3");
+      px(ctx, x + 5, y, 1, 2, "#FF6FA3");
+      px(ctx, x + 4, y + 1, 1, 1, "#E0457F");
+    } else if (acc === "scarf") {
+      px(ctx, x + 5, y + 2, 2, 4, "#D9264A");
+      px(ctx, x + 5, y + 3, 2, 1, "#FFFDF7");
+    } else if (acc === "frog") {
+      px(ctx, x - 1, y + 1, 8, 2, "#6CC070");
+      px(ctx, x, y, 2, 1, "#6CC070");
+      px(ctx, x + 4, y, 2, 1, "#6CC070");
+      px(ctx, x, y, 1, 1, "#FFFFFF");
+      px(ctx, x + 5, y, 1, 1, "#FFFFFF");
+    } else if (acc === "bell") {
+      px(ctx, x + 5, y + 2, 1, 4, "#D9264A");
+      px(ctx, x + 5, y + 4, 2, 2, "#FFD166");
+    } else if (acc === "crown") {
+      px(ctx, x + 1, y, 4, 1, "#FFD166");
+      px(ctx, x + 1, y - 1, 1, 1, "#FFD166");
+      px(ctx, x + 3, y - 2, 1, 2, "#FFD166");
+      px(ctx, x + 4, y - 1, 1, 1, "#FFD166");
+      px(ctx, x + 3, y, 1, 1, "#E46B94");
+    }
   }
 
   // Draw Bé mèo Bông: lông trắng với vàng trộn lẫn, mũi mồm trắng rõ nét
@@ -924,6 +1212,10 @@ window.PixelSprites = (() => {
     drawNgoc,
     ngocSway,
     drawHugCouple,
+    drawBedSleeper,
+    drawBedHugArm,
+    drawFoldedGlasses,
+    drawBongCurled,
     drawBong,
     drawDecor,
     drawCatchItem,
