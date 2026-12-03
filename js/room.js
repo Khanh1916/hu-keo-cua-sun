@@ -42,7 +42,8 @@ window.RoomScene = (() => {
     fade: 0,
     smile: 0,
     hurry: false,
-    poke: newPoke()
+    poke: newPoke(),
+    walking: false // moved this step (legs step)
   };
 
   const bong = {
@@ -53,10 +54,13 @@ window.RoomScene = (() => {
     state: "idle",
     stateTimer: 0,
     pauseTimer: 60,
-    mode: "free", // free | toBed | sleep
+    mode: "free", // free | toBed | sleep | toy
     spot: "feet", // feet | catBed
     fade: 0,
-    purr: 0
+    purr: 0,
+    toy: "", // with mode "toy": tree (naps on the cat tree) | fish (paws at the goldfish bowl) | mirror | lap
+    phase: "",
+    timer: 0
   };
 
   // Ngọc: wanders the room; "Ôm anh" sends her to Khánh for a hug (mode: wander | toKhanh | hug)
@@ -74,11 +78,39 @@ window.RoomScene = (() => {
     fade: 0,
     smile: 0,
     hurry: false,
-    poke: newPoke()
+    poke: newPoke(),
+    taps: 0, // quick taps while awake: the 3rd within 2.5 s makes her shy
+    tapMemory: 0
   };
 
   // Cuddle in bed ("Ôm anh" while both are asleep): Khánh scoots over (t 0 → 1) and lays his arm across her
   const bedHug = { timer: 0, t: 0, pending: false };
+
+  // ---------- Daytime activities (none of them pays anything) ----------
+  // One shared activity at a time; whoever takes part has mode "scene" and the scene moves them:
+  //   stroll  = hand in hand to one end of the room, the other, and back (07:00–21:00)
+  //   tea     = Khánh pours tea at the tea table, then they drink it (on the bean bag if there is one) (14:00–17:00)
+  //   beanbag = they sit squeezed together on the bean bag, her head on his shoulder; Bông may hop onto her lap
+  //   photo   = Khánh takes Ngọc's picture by the photo string: she poses with a V sign, the camera flashes (07:00–19:00)
+  //   mirror  = someone who just changed clothes in the shop shows off in the mirror (started by showOutfit)
+  const SCENE_COOLDOWN = 3600; // steps (60 s) between two activities
+  const SPOT = {
+    seatK: 163, seatN: 176, // floor spots in front of the bean bag; seated they become drawBeanBagCouple
+    pourX: 181, // Khánh at the left end of the tea table (feet clear of its leg at x 189): the stream lands in the first cup
+    drinkN: 160,
+    photoN: 176, photoK: 128,
+    mirror: 212, // just left of the floor mirror (x 224–236); 181 when the tea table stands in front of it
+    tree: 74, perch: { x: 76, y: 125 }, // Bông's cat tree (cat_tree): top perch
+    fish: 135, // under the goldfish bowl on the window sill
+    clock: { x0: 60, x1: 78, y0: 57, y1: 76 }, // wall_clock tap area
+    bowl: { x0: 126, x1: 144, y0: 76, y1: 92 } // fish_bowl tap area
+  };
+  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900 };
+  const pendingOutfits = []; // who changed clothes: goes to the mirror once no modal covers the room
+  // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
+  const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
+  let fishScare = 0;
+  const reduceMotion = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   // Ambient falling hoa phượng petals outside window
   const petals = Array.from({ length: 8 }, (_, i) => ({
@@ -195,6 +227,8 @@ window.RoomScene = (() => {
 
   function settleForClock(onLoad) {
     if (isBedtime()) {
+      endScene(false);
+      if (bong.mode === "toy") endBongToy(false);
       if (ngoc.mode !== "toKhanh" && ngoc.mode !== "hug") {
         if (ngoc.mode !== "sleep") putNgocToBed(0);
         if (khanh.mode !== "sleep") putKhanhToBed(0);
@@ -249,14 +283,15 @@ window.RoomScene = (() => {
     const cx = (e.clientX - rect.left) * scaleX;
     const cy = (e.clientY - rect.top) * scaleY;
 
-    // Check Bé Bông hitbox first (since smaller); asleep she is curled up at their feet or in her own bed
-    const bongCurl = bong.mode === "sleep" ? bongBedPos() : null;
+    // Check Bé Bông hitbox first (since smaller); asleep she is curled up at their feet or in her own bed, or napping on
+    // the cat tree / on Ngọc's lap
+    const bongCurl = bong.mode === "sleep" ? bongBedPos() : bongCurledUp() ? { x: bong.x, y: bong.y } : null;
     const onBong = bongCurl
       ? Math.abs(cx - bongCurl.x) <= 9 && cy >= bongCurl.y - 10 && cy <= bongCurl.y + 2
       : Math.abs(cx - bong.x) <= 14 && cy >= bong.y - 20 && cy <= bong.y + 6;
     if (onBong) {
       triggerBongHappy();
-      if (onInteractFn) onInteractFn("bong", { asleep: Boolean(bongCurl) });
+      if (onInteractFn) onInteractFn("bong", { asleep: bong.mode === "sleep" || (bong.toy === "tree" && Boolean(bongCurl)) });
       return;
     }
 
@@ -268,6 +303,13 @@ window.RoomScene = (() => {
       if (ngoc.mode === "sleep") {
         const level = pokeSleeper(ngoc);
         if (onInteractFn) onInteractFn("ngoc", { asleep: true, level });
+      } else if (ngoc.mode === "wander" && registerNgocTap()) {
+        // the third quick tap: she covers her cheeks, all shy
+        ngoc.state = "shy";
+        ngoc.stateTimer = 150;
+        ngoc.targetX = ngoc.x;
+        for (let i = 0; i < 3; i++) setTimeout(() => spawnHeart(ngoc.x, ngoc.y - 34, "#F49CB8"), i * 120);
+        if (onInteractFn) onInteractFn("ngoc", { shy: true });
       } else {
         triggerNgocHappy();
         if (onInteractFn) onInteractFn("ngoc");
@@ -305,9 +347,50 @@ window.RoomScene = (() => {
       return;
     }
 
-    // Check MCK Vinyl Turntable hitbox (vx = 170, vy = 92)
     const state = getStateFn ? getStateFn() : {};
     const placed = state.placedDecor || [];
+    const inBox = (b) => cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1;
+
+    // Wall clock: Khánh points at it and tells her the time
+    if (placed.includes("wall_clock") && inBox(SPOT.clock)) {
+      if (khanhFree()) {
+        khanh.state = "point";
+        khanh.stateTimer = 100;
+        khanh.targetX = khanh.x;
+      }
+      if (onInteractFn) onInteractFn("clock", { asleep: khanh.mode === "sleep" });
+      return;
+    }
+
+    // Goldfish bowl on the window sill: the fish darts behind the weed (Bông, if she is watching it, jumps)
+    if (placed.includes("fish_bowl") && inBox(SPOT.bowl)) {
+      fishScare = 90;
+      if (bong.mode === "toy" && bong.toy === "fish") {
+        bong.state = "happy";
+        bong.stateTimer = 40;
+        spawnBang(bong.x, bong.y - 24);
+      }
+      if (onInteractFn) onInteractFn("fish");
+      return;
+    }
+
+    // Floor mirror: Ngọc goes to look at herself
+    if (placed.includes("mirror") && inBox({ x0: 223, x1: 237, y0: 105, y1: 146 })) {
+      if (!scene.kind && ngocFree() && !isBedtime()) startScene("mirror", "ngoc");
+      return;
+    }
+
+    // Tea table (14:00–17:00) and bean bag: the two of them go there together
+    if (placed.includes("tea_table") && inBox({ x0: 186, x1: 222, y0: 140, y1: 164 }) && canStart("tea")) {
+      startScene("tea");
+      return;
+    }
+    if (placed.includes("bean_bag") && inBox({ x0: 156, x1: 182, y0: 165, y1: 185 }) && canStart("beanbag")) {
+      startScene("beanbag");
+      return;
+    }
+
+    // Check MCK Vinyl Turntable hitbox (vx = 170, vy = 92)
     if (placed.includes("mck_vinyl")) {
       if (cx >= 165 && cx <= 193 && cy >= 84 && cy <= 106) {
         triggerVinylSpin();
@@ -349,9 +432,9 @@ window.RoomScene = (() => {
   }
 
   function triggerBongHappy() {
-    if (bong.mode === "sleep") {
-      // curled up asleep: purrs and flicks her tail, stays put
-      const pos = bongBedPos();
+    if (bong.mode === "sleep" || bongCurledUp()) {
+      // curled up (asleep, napping on the cat tree, on Ngọc's lap): purrs and flicks her tail, stays put
+      const pos = bong.mode === "sleep" ? bongBedPos() : { x: bong.x, y: bong.y };
       bong.purr = 85;
       for (let i = 0; i < 2; i++) setTimeout(() => spawnHeart(pos.x, pos.y - 10, "#F49CB8"), i * 100);
       return;
@@ -397,6 +480,7 @@ window.RoomScene = (() => {
       ngoc.hugTimer = Math.max(ngoc.hugTimer, 90);
       return;
     }
+    endScene(false); // tea, the bean bag, a stroll…: she gets up and hugs him
     ngoc.mode = "toKhanh";
   }
 
@@ -452,13 +536,447 @@ window.RoomScene = (() => {
     for (let i = 0; i < 7; i++) {
       setTimeout(() => spawnMusicNote(180, 92), i * 130);
     }
-    triggerKhanhHappy("happy");
+    if (khanh.mode === "free") {
+      // Khánh dances too (~4 s), on the spot
+      khanh.state = "dance";
+      khanh.stateTimer = 240;
+      khanh.targetX = khanh.x;
+    } else {
+      triggerKhanhHappy("happy");
+    }
     // Ngọc dances to the music (~4 s) unless she is busy hugging / petting / watching the rain / reading
     if (ngoc.mode === "wander" || ngoc.mode === "dance") {
       ngoc.mode = "dance";
       ngoc.state = "dance";
       ngoc.modeTimer = 240;
     }
+  }
+
+  // ---------- Daytime activities, Bông's toys, the thunderstorm ----------
+  function placedHas(id) {
+    const state = getStateFn ? getStateFn() : {};
+    return (state.placedDecor || []).includes(id);
+  }
+
+  const ngocFree = () => ngoc.mode === "wander" && ngoc.state !== "happy" && ngoc.state !== "shy";
+  const khanhFree = () => khanh.mode === "free" && khanh.state === "idle";
+  const bongFree = () => bong.mode === "free" && bong.state !== "happy";
+
+  // Whether an activity can start now (decor placed, time of day, both of them free, none running)
+  function canStart(kind) {
+    if (scene.kind || isBedtime() || !ngocFree() || !khanhFree()) return false;
+    const h = new Date().getHours();
+    if (kind === "stroll") return h >= 7 && h < 21;
+    if (kind === "tea") return placedHas("tea_table") && h >= 14 && h < 17;
+    if (kind === "beanbag") return placedHas("bean_bag");
+    if (kind === "photo") return h >= 7 && h < 19;
+    return false;
+  }
+
+  function startScene(kind, who = "") {
+    scene.kind = kind;
+    scene.phase = "gather";
+    scene.timer = 0;
+    scene.who = who;
+    scene.lap = false;
+    if (kind !== "mirror" || who === "ngoc") {
+      ngoc.mode = "scene";
+      ngoc.hurry = false;
+      ngoc.stateTimer = 0;
+    }
+    if (kind !== "mirror" || who === "khanh") {
+      khanh.mode = "scene";
+      khanh.state = "idle";
+      khanh.stateTimer = 0;
+    }
+    if (kind === "stroll") scene.goal = Math.max(80, Math.min(160, Math.round(khanh.x)));
+  }
+
+  function endScene(smile = true) {
+    if (!scene.kind) return;
+    if (ngoc.mode === "scene") endNgocActivity(smile);
+    if (khanh.mode === "scene") {
+      khanh.mode = "free";
+      khanh.state = smile ? "happy" : "idle";
+      khanh.stateTimer = smile ? 45 : 0;
+      khanh.targetX = khanh.x;
+    }
+    scene.kind = "";
+    scene.phase = "";
+    scene.timer = 0;
+    scene.who = "";
+    scene.cooldown = SCENE_COOLDOWN;
+    if (bong.mode === "toy" && bong.toy === "lap") endBongToy(true); // hops down off her lap
+    scene.lap = false;
+  }
+
+  // Seated together on the bean bag (a rest, or tea when there is a bean bag): drawn as one sprite
+  function seated() {
+    return (scene.kind === "beanbag" || scene.kind === "tea") && scene.phase === "sit";
+  }
+
+  function khanhWalkTo(goalX, speed) {
+    const dx = goalX - khanh.x;
+    if (Math.abs(dx) > speed) {
+      khanh.x += dx > 0 ? speed : -speed;
+      return false;
+    }
+    khanh.x = goalX;
+    return true;
+  }
+
+  // ngocWalkTo leaves her in "walk"; this one stands her still once she is there
+  function ngocArrive(goalX, speed) {
+    const done = ngocWalkTo(goalX, speed);
+    if (done && ngoc.state === "walk") ngoc.state = "idle";
+    return done;
+  }
+
+  function spawnSparkle(x, y, color = "#FFE066") {
+    particles.push({ x: x + (Math.random() * 8 - 4), y, vy: -0.3, vx: 0, life: 40, maxLife: 40, kind: "sparkle", color });
+  }
+
+  function spawnBang(x, y) {
+    particles.push({ x, y, vy: -0.15, vx: 0, life: 45, maxLife: 45, kind: "bang", color: "#E63946" });
+  }
+
+  function maybeBongLap() {
+    if (bongFree() && Math.random() < 0.5) startBongToy("lap");
+  }
+
+  // Khánh says something when an activity really starts (app.js: GAME_DATA.togetherLines)
+  function sayTogether(kind) {
+    if (onInteractFn) onInteractFn("together", { kind });
+  }
+
+  function updateScene() {
+    if (scene.flash > 0) scene.flash--;
+    if (!scene.kind) {
+      if (scene.cooldown > 0) scene.cooldown--;
+      return;
+    }
+    scene.timer++;
+    const phase = scene.phase;
+    if (scene.kind === "stroll") {
+      if (phase === "gather") {
+        const a = khanhWalkTo(scene.goal, 0.5);
+        const b = ngocArrive(scene.goal + 22, 0.6);
+        if (a && b) {
+          scene.phase = "walk";
+          scene.timer = 0;
+          scene.goal = khanh.x > 120 ? 84 : 158;
+          sayTogether("stroll");
+        }
+      } else {
+        // hand in hand, slowly, to one end of the room, then the other, then back to the middle: Ngọc stays 22 px to his
+        // right, so their hands meet
+        const arrived = khanhWalkTo(scene.goal, 0.3);
+        ngoc.x = khanh.x + 22;
+        khanh.state = "hold";
+        ngoc.state = "hold";
+        if (scene.timer % 60 === 30) spawnHeart(khanh.x + 11, khanh.y - 30);
+        if (arrived) {
+          if (phase === "walk") {
+            scene.phase = "walk2";
+            scene.goal = scene.goal === 84 ? 158 : 84;
+          } else if (phase === "walk2") {
+            scene.phase = "back";
+            scene.goal = 120;
+          } else {
+            endScene(true);
+          }
+        }
+      }
+    } else if (scene.kind === "tea") {
+      if (phase === "gather") {
+        if (khanhWalkTo(SPOT.pourX, 0.5)) {
+          scene.phase = "pour";
+          scene.timer = 0;
+          sayTogether("tea");
+        }
+      } else if (phase === "pour") {
+        if (scene.timer >= 150) {
+          scene.phase = "serve";
+          scene.timer = 0;
+        }
+      } else if (phase === "serve") {
+        const sit = placedHas("bean_bag");
+        const a = sit ? khanhWalkTo(SPOT.seatK, 0.5) : true;
+        const b = ngocArrive(sit ? SPOT.seatN : SPOT.drinkN, 0.6);
+        if (a && b) {
+          scene.phase = sit ? "sit" : "drink";
+          scene.timer = 0;
+          if (sit) maybeBongLap();
+        }
+      } else if (scene.timer % 120 === 100) {
+        spawnHeart(sceneMid(), 140);
+      }
+      if ((scene.phase === "sit" || scene.phase === "drink") && scene.timer >= 480) endScene(true);
+    } else if (scene.kind === "beanbag") {
+      if (phase === "gather") {
+        const a = khanhWalkTo(SPOT.seatK, 0.5);
+        const b = ngocArrive(SPOT.seatN, 0.6);
+        if (a && b) {
+          scene.phase = "sit";
+          scene.timer = 0;
+          maybeBongLap();
+          sayTogether("beanbag");
+        }
+      } else {
+        if (scene.timer % 90 === 45) spawnHeart(170, 146);
+        if (scene.timer >= 600) endScene(true);
+      }
+    } else if (scene.kind === "photo") {
+      if (phase === "gather") {
+        const a = khanhWalkTo(SPOT.photoK, 0.5);
+        const b = ngocArrive(SPOT.photoN, 0.6);
+        if (a && b) {
+          scene.phase = "shoot";
+          scene.timer = 0;
+          sayTogether("photo");
+        }
+      } else {
+        ngoc.state = "pose";
+        if (scene.timer === 90 || scene.timer === 170) {
+          scene.flash = 8;
+          spawnSparkle(khanh.x + 1, khanh.y - 28, "#FFFFFF");
+          spawnSparkle(ngoc.x, ngoc.y - 36);
+        }
+        if (scene.timer >= 230) endScene(true);
+      }
+    } else if (scene.kind === "mirror") {
+      const p = scene.who === "ngoc" ? ngoc : khanh;
+      const hasMirror = placedHas("mirror");
+      if (phase === "gather") {
+        const arrived = !hasMirror || (p === ngoc ? ngocArrive(mirrorSpot(), 0.6) : khanhWalkTo(mirrorSpot(), 0.6));
+        if (arrived) {
+          scene.phase = "admire";
+          scene.timer = 0;
+          if (onInteractFn) onInteractFn("mirror", { person: scene.who });
+        }
+      } else {
+        p.state = "pose";
+        if (p === ngoc) ngoc.dir = 1;
+        if (scene.timer % 40 === 10) spawnSparkle(hasMirror ? 229 : p.x + 8, hasMirror ? 116 : p.y - 34);
+        if (scene.timer >= 200) endScene(true);
+      }
+    }
+  }
+
+  // Where to stand in front of the mirror: left of the tea table when the table stands in front of the mirror
+  function mirrorSpot() {
+    return placedHas("tea_table") ? 181 : SPOT.mirror;
+  }
+
+  // Starts an activity if it can start now (used by tests); returns whether it started
+  function startActivity(kind) {
+    if (!canStart(kind)) return false;
+    startScene(kind);
+    return true;
+  }
+
+  // Middle of the pair (for hearts)
+  function sceneMid() {
+    return seated() ? 170 : Math.round((khanh.x + ngoc.x) / 2);
+  }
+
+  // Someone changed clothes in the shop: they show it off in the mirror once the shop is closed
+  function showOutfit(who) {
+    if (!["ngoc", "khanh", "bong"].includes(who)) return;
+    if (!pendingOutfits.includes(who)) pendingOutfits.push(who);
+  }
+
+  function startPendingOutfit() {
+    if (!pendingOutfits.length || isCoveredByModal()) return;
+    if (isBedtime()) {
+      pendingOutfits.length = 0; // asleep: no fashion show tonight
+      return;
+    }
+    const who = pendingOutfits[0];
+    if (who === "bong") {
+      if (!bongFree()) return;
+      pendingOutfits.shift();
+      startBongToy("mirror");
+      return;
+    }
+    if (scene.kind) return;
+    if (who === "ngoc" ? !ngocFree() : !khanhFree()) return;
+    pendingOutfits.shift();
+    startScene("mirror", who);
+  }
+
+  // ---- Bông's toys ----
+  function startBongToy(toy) {
+    bong.mode = "toy";
+    bong.toy = toy;
+    bong.phase = "walk";
+    bong.timer = 0;
+  }
+
+  function endBongToy(hop) {
+    const wasLap = bong.toy === "lap" && bong.phase === "lap";
+    bong.mode = "free";
+    bong.toy = "";
+    bong.phase = "";
+    bong.timer = 0;
+    bong.y = 164;
+    if (wasLap) bong.x = 186; // hops down beside the bean bag
+    bong.state = hop ? "happy" : "idle";
+    bong.stateTimer = hop ? 40 : 0;
+    bong.pauseTimer = 120;
+    bong.targetX = bong.x;
+  }
+
+  function bongWalkTo(goalX) {
+    const dx = goalX - bong.x;
+    if (Math.abs(dx) > 0.45) {
+      bong.state = "walk";
+      bong.dir = dx > 0 ? 1 : -1;
+      bong.x += bong.dir * 0.45;
+      return false;
+    }
+    bong.x = goalX;
+    return true;
+  }
+
+  // Bông curled up on the cat tree's top perch, or on Ngọc's lap
+  function bongCurledUp() {
+    return bong.mode === "toy" && ((bong.toy === "tree" && bong.phase === "nap") || (bong.toy === "lap" && bong.phase === "lap"));
+  }
+
+  function updateBongToy() {
+    bong.timer++;
+    if (bong.purr > 0) bong.purr--;
+    const t = bong.toy;
+    if (t === "tree") {
+      if (bong.phase === "walk") {
+        if (bongWalkTo(SPOT.tree)) {
+          bong.phase = "up";
+          bong.timer = 0;
+        }
+      } else if (bong.phase === "up" || bong.phase === "down") {
+        // a hop in an arc up to the top perch (or back down to the floor)
+        const k = Math.min(1, bong.timer / 24);
+        const from = bong.phase === "up" ? { x: SPOT.tree, y: 164 } : SPOT.perch;
+        const to = bong.phase === "up" ? SPOT.perch : { x: SPOT.tree - 4, y: 164 };
+        bong.x = from.x + (to.x - from.x) * k;
+        bong.y = from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * 10;
+        bong.state = "walk";
+        if (k >= 1) {
+          if (bong.phase === "up") {
+            bong.phase = "nap";
+            bong.timer = 0;
+          } else {
+            endBongToy(false);
+          }
+        }
+      } else {
+        if (bong.timer % 120 === 60) spawnSleepZ(SPOT.perch.x + 6, SPOT.perch.y - 12);
+        if (bong.timer >= 540) {
+          bong.phase = "down";
+          bong.timer = 0;
+        }
+      }
+    } else if (t === "fish") {
+      if (bong.phase === "walk") {
+        if (bongWalkTo(SPOT.fish)) {
+          bong.phase = "watch";
+          bong.timer = 0;
+        }
+      } else {
+        // gazes up at the goldfish, then stands up on her hind legs and paws at the wall
+        if (bong.stateTimer === 0) bong.state = bong.timer % 80 >= 40 ? "reach" : "lookUp";
+        if (bong.timer >= 320) endBongToy(false);
+      }
+    } else if (t === "mirror") {
+      const has = placedHas("mirror");
+      if (bong.phase === "walk") {
+        if (!has || bongWalkTo(mirrorSpot() + 2)) {
+          bong.phase = "admire";
+          bong.timer = 0;
+          if (onInteractFn) onInteractFn("mirror", { person: "bong" });
+        }
+      } else {
+        if (bong.stateTimer === 0) bong.state = bong.timer < 60 ? "lookUp" : "happy";
+        if (bong.timer % 40 === 10) spawnSparkle(has ? 229 : bong.x, has ? 128 : bong.y - 20);
+        if (bong.timer >= 180) endBongToy(false);
+      }
+    } else if (t === "lap") {
+      if (!seated()) {
+        endBongToy(true);
+      } else if (bong.phase === "walk") {
+        if (bongWalkTo(SPOT.seatN + 2)) {
+          bong.phase = "lap";
+          bong.y = 172;
+          scene.lap = true;
+        }
+      }
+    }
+  }
+
+  // ---- Thunderstorm ----
+  function isStormNow() {
+    const w = window.WeatherEngine ? WeatherEngine.getWeather() : null;
+    return !!(w && [95, 96, 99].includes(w.weatherCode));
+  }
+
+  function updateStorm() {
+    if (storm.flash > 0) storm.flash--;
+    if (!isStormNow()) {
+      storm.next = 300; // the first clap comes ~5 s after a storm starts
+      return;
+    }
+    storm.next--;
+    if (storm.next > 0) return;
+    storm.next = 720 + Math.floor(Math.random() * 900);
+    storm.flash = 12;
+    thunderClap();
+  }
+
+  function thunderClap() {
+    let reacted = false;
+    if (ngoc.mode === "sleep" && khanh.mode === "sleep") {
+      startBedHug(); // he pulls her in for a cuddle
+      reacted = true;
+    } else if (!["sleep", "toBed", "toKhanh", "hug", "stretch", "startle"].includes(ngoc.mode) && (khanh.mode === "free" || khanh.mode === "scene")) {
+      endScene(false);
+      ngoc.mode = "startle";
+      ngoc.state = "startle";
+      ngoc.stateTimer = 0;
+      ngoc.modeTimer = 24;
+      spawnBang(ngoc.x + 1, ngoc.y - 40);
+      reacted = true;
+    }
+    if (bong.mode === "free" || (bong.mode === "toy" && !bongCurledUp())) {
+      spawnBang(bong.x, bong.y - 24);
+      bong.state = "happy";
+      bong.stateTimer = 30;
+    }
+    if (reacted && frame - storm.lastSpeech > 10800 && onInteractFn) {
+      storm.lastSpeech = frame;
+      onInteractFn("thunder", { asleep: ngoc.mode === "sleep" });
+    }
+  }
+
+  // Hot (≥ 33 °C): they fan themselves; cold (≤ 15 °C): a mug of cocoa
+  function weatherProp() {
+    const w = window.WeatherEngine ? WeatherEngine.getWeather() : null;
+    if (!w || typeof w.temp !== "number") return "";
+    if (w.temp >= 33) return "fan";
+    if (w.temp <= 15) return "mug";
+    return "";
+  }
+
+  // Three quick taps on Ngọc (less than 2.5 s apart) make her shy
+  function registerNgocTap() {
+    ngoc.taps = ngoc.tapMemory > 0 ? ngoc.taps + 1 : 1;
+    ngoc.tapMemory = 150;
+    if (ngoc.taps >= 3) {
+      ngoc.taps = 0;
+      ngoc.tapMemory = 0;
+      return true;
+    }
+    return false;
   }
 
   function updateKhanh(bedtime) {
@@ -486,6 +1004,8 @@ window.RoomScene = (() => {
       khanh.stateTimer--;
       if (khanh.stateTimer === 0) khanh.state = "idle";
     }
+    if (khanh.mode === "scene") return; // updateScene moves him
+    if (khanh.state === "dance" && khanh.stateTimer % 40 === 20) spawnMusicNote(khanh.x, khanh.y - 38);
     const heldByHug = ngoc.mode === "toKhanh" || ngoc.mode === "hug";
     if (khanh.mode === "free" && bedtime && !heldByHug) khanh.mode = "toBed";
     if (khanh.mode === "toBed") {
@@ -572,6 +1092,11 @@ window.RoomScene = (() => {
 
   function updateCharacters() {
     const bedtime = isBedtime();
+    const khanhX0 = khanh.x;
+    if (bedtime && scene.kind) endScene(false); // 22:00: off to bed, whatever they were doing
+    if (fishScare > 0) fishScare--;
+    if (ngoc.tapMemory > 0 && --ngoc.tapMemory === 0) ngoc.taps = 0;
+    updateStorm();
     // Update Khánh
     updateKhanh(bedtime);
 
@@ -581,16 +1106,28 @@ window.RoomScene = (() => {
       if (bong.stateTimer === 0) bong.state = "idle";
     }
 
+    if (bong.mode === "toy" && bedtime) endBongToy(false);
     if (updateBongBedtime(bedtime)) {
       // asleep / heading to bed / just woke up
+    } else if (bong.mode === "toy") {
+      updateBongToy();
     } else if (bong.state !== "happy") {
       if (bong.pauseTimer > 0) {
         bong.pauseTimer--;
         bong.state = "idle";
         if (bong.pauseTimer === 0) {
           const state = getStateFn ? getStateFn() : {};
-          const hasBed = state.placedDecor && state.placedDecor.includes("bong_bed");
-          if (hasBed && Math.random() < 0.3) {
+          const placedNow = state.placedDecor || [];
+          const hasBed = placedNow.includes("bong_bed");
+          // she plays by herself now and then: a nap on top of the cat tree, or watching the goldfish
+          const treeChance = placedNow.includes("cat_tree") ? 0.18 : 0;
+          const fishChance = placedNow.includes("fish_bowl") ? 0.15 : 0;
+          const toyRoll = Math.random();
+          if (toyRoll < treeChance) {
+            startBongToy("tree");
+          } else if (toyRoll < treeChance + fishChance) {
+            startBongToy("fish");
+          } else if (hasBed && Math.random() < 0.3) {
             bong.targetX = 35;
           } else {
             bong.targetX = 64 + Math.floor(Math.random() * 115);
@@ -701,9 +1238,18 @@ window.RoomScene = (() => {
       // Stands under the window and watches the rain; gives up early if the rain stops
       ngoc.modeTimer--;
       if (ngoc.modeTimer <= 0 || !isRainingNow()) endNgocActivity(false);
-    } else if (ngoc.state !== "happy" && bedtime) {
+    } else if (ngoc.mode === "scene") {
+      // moved by updateScene
+    } else if (ngoc.mode === "startle") {
+      // a thunderclap: she jumps, then runs to Khánh for a hug
+      ngoc.modeTimer--;
+      if (ngoc.modeTimer <= 0) {
+        if (khanh.mode === "free" && !bedtime) ngoc.mode = "toKhanh";
+        else endNgocActivity(false);
+      }
+    } else if (ngoc.state !== "happy" && ngoc.state !== "shy" && bedtime) {
       ngoc.mode = "toBed"; // 22:00: off to bed (she finishes a hug / petting / reading first)
-    } else if (ngoc.state !== "happy") {
+    } else if (ngoc.state !== "happy" && ngoc.state !== "shy") {
       const night = getActiveTimeOfDay() === "night";
       if (ngoc.pauseTimer > 0) {
         ngoc.pauseTimer--;
@@ -714,9 +1260,13 @@ window.RoomScene = (() => {
           const windowChance = isRainingNow() ? 0.3 : 0;
           const state = getStateFn ? getStateFn() : {};
           const shelfChance = (state.placedDecor || []).includes("bookshelf") ? 0.18 : 0;
-          if (roll < windowChance) {
+          // something together now and then (at most one a minute); tea time counts double between 14:00 and 17:00
+          const together = scene.cooldown === 0 ? ["stroll", "tea", "tea", "beanbag", "photo"].filter(canStart) : [];
+          if (together.length && Math.random() < 0.25) {
+            startScene(together[Math.floor(Math.random() * together.length)]);
+          } else if (roll < windowChance) {
             ngoc.mode = "toWindow";
-          } else if (roll < windowChance + 0.22) {
+          } else if (roll < windowChance + 0.22 && bong.mode === "free") {
             ngoc.mode = "toBong";
           } else if (roll < windowChance + 0.22 + shelfChance) {
             ngoc.mode = "toShelf";
@@ -737,6 +1287,10 @@ window.RoomScene = (() => {
         }
       }
     }
+
+    updateScene();
+    startPendingOutfit();
+    khanh.walking = khanh.x !== khanhX0;
 
     updateBedHug();
 
@@ -1495,6 +2049,12 @@ window.RoomScene = (() => {
         const c = p.color || "#FFE066";
         px(ctx, p.x - 1, p.y, 3, 1, c);
         px(ctx, p.x, p.y - 1, 1, 3, c);
+      } else if (p.kind === "bang") {
+        const bx = Math.round(p.x);
+        const by = Math.round(p.y);
+        px(ctx, bx - 1, by - 7, 3, 1, "#FFFFFF");
+        px(ctx, bx - 1, by - 6, 3, 5, p.color);
+        px(ctx, bx - 1, by, 3, 2, p.color);
       } else if (p.kind === "z") {
         const zx = Math.round(p.x);
         const zy = Math.round(p.y);
@@ -1553,21 +2113,118 @@ window.RoomScene = (() => {
 
   // Read-only view for tests (tests/run.js, tests/browser.html): modes, faces and where to tap the sleepers
   function snapshot() {
-    const view = (p) => ({ mode: p.mode, state: p.state, x: p.x, fade: p.fade, poke: { ...p.poke }, face: p.mode === "sleep" ? sleeperFace(p) : null });
-    const bongPos = bong.mode === "sleep" ? bongBedPos() : { x: bong.x, y: bong.y };
+    const view = (p) => ({ mode: p.mode, state: p.state, x: p.x, fade: p.fade, poke: { ...p.poke }, face: p.mode === "sleep" ? sleeperFace(p) : null, taps: p.taps });
+    const bongPos = bong.mode === "sleep" ? bongBedPos() : bongCurledUp() && bong.toy === "lap" ? { x: SPOT.seatN, y: 176 } : { x: bong.x, y: bong.y };
     return {
       bedtime: isBedtime(),
       frame,
       ngoc: view(ngoc),
       khanh: view(khanh),
-      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x },
+      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, curled: bongCurledUp() },
       bedHug: { ...bedHug },
+      scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated() },
+      look: { khanh: khanhLook(), ngoc: ngocLook() },
+      storm: { flash: storm.flash, next: storm.next },
+      fishScare,
+      pendingOutfits: [...pendingOutfits],
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
         khanh: khanh.mode === "sleep" ? { x: khanhBedX(), y: 124 } : { x: khanh.x, y: khanh.y - 15 },
-        bong: { x: bongPos.x, y: bongPos.y - 4 }
+        bong: { x: bongPos.x, y: bongPos.y - 4 },
+        clock: { x: 69, y: 66 },
+        bowl: { x: 135, y: 84 },
+        mirror: { x: 230, y: 125 },
+        teaTable: { x: 204, y: 152 },
+        beanBag: { x: 169, y: 177 }
       }
     };
+  }
+
+  // ---------- How the standing characters look this step (state + props), for render() and snapshot() ----------
+  const MUG = { khanh: "#4EA8DE", ngoc: "#FF758F", plain: "#E8DCCB" };
+
+  function teaMugs() {
+    return placedHas("couple_mugs") ? { khanh: MUG.khanh, ngoc: MUG.ngoc } : { khanh: MUG.plain, ngoc: MUG.plain };
+  }
+
+  const teaSip = (offset) => (scene.timer + offset) % 120 < 30;
+
+  function khanhLook() {
+    const walk = khanh.walking;
+    if (khanh.mode === "scene") {
+      const ph = scene.phase;
+      if (scene.kind === "stroll") return ph === "gather" ? ["idle", { walk }] : ["hold", { walk }];
+      if (scene.kind === "tea") {
+        if (ph === "pour") return ["idle", { prop: "teapot" }];
+        if (ph === "serve") return ["idle", { walk, prop: "mug", mug: teaMugs().khanh }];
+        if (ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().khanh, sip: teaSip(0) }];
+      }
+      if (scene.kind === "photo" && ph === "shoot") return ["idle", { prop: "camera" }];
+      if (scene.kind === "mirror" && ph === "admire") return ["pose", {}];
+      return ["idle", { walk }];
+    }
+    const extra = { walk };
+    if (khanh.mode === "free" && khanh.state === "idle") {
+      const prop = weatherProp();
+      if (prop) {
+        extra.prop = prop;
+        extra.mug = MUG.khanh;
+        extra.sip = prop === "mug" && frame % 300 < 40;
+      }
+    }
+    return [khanh.state, extra];
+  }
+
+  function ngocLook() {
+    if (ngoc.mode === "scene") {
+      const ph = scene.phase;
+      if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
+      if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
+      if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire")) return ["pose", {}];
+      return [ngoc.state === "walk" ? "walk" : "idle", {}];
+    }
+    const extra = {};
+    if (ngoc.mode === "wander" && (ngoc.state === "idle" || ngoc.state === "walk")) {
+      const prop = weatherProp();
+      if (prop) {
+        extra.prop = prop;
+        extra.mug = MUG.ngoc;
+        extra.sip = prop === "mug" && (frame + 150) % 300 < 40;
+      }
+    }
+    return [ngoc.state, extra];
+  }
+
+  // Lightning in the window (drawn over the sky, under the decor) and the photo flash / thunder flash over the room.
+  // Nothing flashes when the player asks for reduced motion.
+  const calmMotion = () => Boolean(reduceMotion && reduceMotion.matches);
+
+  function drawLightning() {
+    if (storm.flash <= 0 || calmMotion()) return;
+    const px = PixelSprites.px;
+    px(ctx, 84, 26, 72, 58, "rgba(235, 240, 255, " + (0.12 + storm.flash * 0.025).toFixed(2) + ")");
+    if (storm.flash > 5) {
+      const c = "#FFF6B0";
+      px(ctx, 124, 27, 2, 6, c);
+      px(ctx, 121, 32, 4, 2, c);
+      px(ctx, 120, 33, 2, 7, c);
+      px(ctx, 120, 39, 5, 2, c);
+      px(ctx, 123, 40, 2, 6, c);
+      px(ctx, 121, 45, 3, 2, c);
+      px(ctx, 120, 46, 2, 5, c);
+    }
+  }
+
+  function drawFlashes() {
+    if (calmMotion()) return;
+    if (storm.flash > 0) {
+      ctx.fillStyle = "rgba(255, 255, 240, " + (storm.flash * 0.016).toFixed(3) + ")";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (scene.flash > 0) {
+      ctx.fillStyle = "rgba(255, 255, 255, " + (scene.flash * 0.06).toFixed(2) + ")";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
   }
 
   function render() {
@@ -1579,8 +2236,14 @@ window.RoomScene = (() => {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    const worn = state.wornOutfits || {};
+    const teaPhase = scene.kind === "tea" ? scene.phase : "";
+    const teapotHeld = teaPhase === "pour";
+    const cupsHeld = teaPhase === "serve" || teaPhase === "drink" || teaPhase === "sit";
+
     // 1. Base Room
     drawBaseRoom(state, tod);
+    drawLightning();
 
     // 2. Background & Wall Decor
     if (placed.includes("fairy_lights")) PixelSprites.drawDecor(ctx, "fairy_lights", frame, placed);
@@ -1588,19 +2251,24 @@ window.RoomScene = (() => {
     if (placed.includes("bookshelf")) PixelSprites.drawDecor(ctx, "bookshelf", frame, placed);
     if (placed.includes("plant")) PixelSprites.drawDecor(ctx, "plant", frame, placed);
     if (placed.includes("succulent")) PixelSprites.drawDecor(ctx, "succulent", frame, placed);
-    if (placed.includes("fish_bowl")) PixelSprites.drawDecor(ctx, "fish_bowl", frame, placed);
+    if (placed.includes("fish_bowl")) PixelSprites.drawDecor(ctx, "fish_bowl", frame, placed, { fishScare });
     if (placed.includes("wall_clock")) PixelSprites.drawDecor(ctx, "wall_clock", frame, placed);
     if (placed.includes("lamp")) PixelSprites.drawDecor(ctx, "lamp", frame, placed);
     if (placed.includes("mck_vinyl")) PixelSprites.drawDecor(ctx, "mck_vinyl", frame, placed);
     // (at night Ngọc takes the teddy to bed and cuddles it, see drawBedScene)
     if (placed.includes("teddy") && ngoc.mode !== "sleep") PixelSprites.drawDecor(ctx, "teddy", frame, placed);
     if (placed.includes("cat_tree")) PixelSprites.drawDecor(ctx, "cat_tree", frame, placed);
-    if (placed.includes("mirror")) PixelSprites.drawDecor(ctx, "mirror", frame, placed);
+    if (placed.includes("mirror")) {
+      PixelSprites.drawDecor(ctx, "mirror", frame, placed);
+      // whoever is admiring their (new) clothes shows up in the glass
+      if (scene.kind === "mirror" && scene.phase === "admire") PixelSprites.drawMirrorReflection(ctx, scene.who, frame, worn[scene.who]);
+      else if (bong.mode === "toy" && bong.toy === "mirror" && bong.phase === "admire") PixelSprites.drawMirrorReflection(ctx, "bong", frame, worn.bong);
+    }
     if (placed.includes("rug")) PixelSprites.drawDecor(ctx, "rug", frame, placed);
     if (placed.includes("bong_bed")) PixelSprites.drawDecor(ctx, "bong_bed", frame, placed);
-    if (placed.includes("tea_table")) PixelSprites.drawDecor(ctx, "tea_table", frame, placed);
+    if (placed.includes("tea_table")) PixelSprites.drawDecor(ctx, "tea_table", frame, placed, { teapotHeld, cupsHeld });
     if (placed.includes("bean_bag")) PixelSprites.drawDecor(ctx, "bean_bag", frame, placed);
-    if (placed.includes("couple_mugs")) PixelSprites.drawDecor(ctx, "couple_mugs", frame, placed);
+    if (placed.includes("couple_mugs") && !cupsHeld) PixelSprites.drawDecor(ctx, "couple_mugs", frame, placed);
 
     // Hidden Special Day Decorations (birthdays, 11/02, 14/02, 8/3, 20/10, Trung thu, Noel, Tết)
     if (specialDay === "ngoc" || specialDay === "khanh") {
@@ -1624,13 +2292,18 @@ window.RoomScene = (() => {
     if (getMeetDays(state) === 0) drawMeetSuitcase();
     drawSharedPlant(state, specialDay);
 
-    const worn = state.wornOutfits || {};
     drawBedScene(worn, placed);
 
     // 3. Depth-sorted characters (Khánh, Ngọc, Bông). While hugging, Khánh + Ngọc become ONE face-to-face sprite
     //    (pixel-game convention), mirrored when Ngọc is on his left. Someone asleep is drawn in the bed instead; while
     //    getting in, the standing sprite fades out at the bedside as the sleeper fades in.
     const hugging = ngoc.mode === "hug";
+    const sitting = seated();
+    const onLap = bong.mode === "toy" && bong.toy === "lap" && bong.phase === "lap";
+    const onPerch = bong.mode === "toy" && bong.toy === "tree" && bong.phase === "nap";
+    const [kState, kExtra] = khanhLook();
+    const [nState, nExtra] = ngocLook();
+    const nDir = scene.kind === "photo" && scene.phase === "shoot" ? -1 : ngoc.dir;
     const standingAlpha = (p) => (p.mode !== "sleep" ? 1 : p.fade / BED_FADE);
     const withAlpha = (a, fn) => {
       if (a <= 0) return;
@@ -1638,7 +2311,20 @@ window.RoomScene = (() => {
       fn();
       ctx.globalAlpha = 1;
     };
-    const people = hugging
+    const people = sitting
+      ? [{
+        // squeezed together on the bean bag (one sprite, like the hug); tea in their hands at tea time
+        y: 181,
+        draw: () => PixelSprites.drawBeanBagCouple(ctx, frame, worn.khanh, worn.ngoc, {
+          mugs: scene.kind === "tea" ? teaMugs() : null,
+          sipK: teaSip(0),
+          sipN: teaSip(60),
+          bong: onLap,
+          bongAcc: worn.bong,
+          purr: bong.purr
+        })
+      }]
+      : hugging
       ? [{
         y: ngoc.y,
         draw: () => {
@@ -1649,10 +2335,15 @@ window.RoomScene = (() => {
         }
       }]
       : [
-        { y: khanh.y, draw: () => withAlpha(standingAlpha(khanh), () => PixelSprites.drawKhanh(ctx, khanh.x, khanh.y, khanh.state, frame, worn.khanh)) },
-        { y: ngoc.y, draw: () => withAlpha(standingAlpha(ngoc), () => PixelSprites.drawNgoc(ctx, ngoc.x, ngoc.y, ngoc.dir, ngoc.state, frame, worn.ngoc)) }
+        { y: khanh.y, draw: () => withAlpha(standingAlpha(khanh), () => PixelSprites.drawKhanh(ctx, khanh.x, khanh.y, kState, frame, worn.khanh, kExtra)) },
+        { y: ngoc.y, draw: () => withAlpha(standingAlpha(ngoc), () => PixelSprites.drawNgoc(ctx, ngoc.x, ngoc.y, nDir, nState, frame, worn.ngoc, nExtra)) }
       ];
-    [...people, { y: bong.y, draw: () => withAlpha(standingAlpha(bong), () => PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, bong.state, frame, worn.bong)) }]
+    const bongSprite = onLap
+      ? [] // drawn on her lap inside the bean-bag sprite
+      : onPerch
+      ? [{ y: bong.y, draw: () => PixelSprites.drawBongCurled(ctx, bong.x, bong.y, frame, worn.bong, bong.purr) }]
+      : [{ y: bong.y, draw: () => withAlpha(standingAlpha(bong), () => PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, bong.state, frame, worn.bong)) }];
+    [...people, ...bongSprite]
       .sort((a, b) => a.y - b.y)
       .forEach((c) => c.draw());
 
@@ -1671,11 +2362,10 @@ window.RoomScene = (() => {
     }
 
     // Ngọc's festive hat (birthdays & Noel), placed on top of her hair (not while she is in bed)
-    if (!hugging && ngoc.mode !== "sleep" && (specialDay === "ngoc" || specialDay === "khanh" || specialDay === "noel")) {
+    if (!hugging && !sitting && ngoc.mode !== "sleep" && (specialDay === "ngoc" || specialDay === "khanh" || specialDay === "noel")) {
       const px = PixelSprites.px;
-      const lively = ngoc.state === "happy" || ngoc.state === "hug" || ngoc.state === "dance";
-      const nbob = lively ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1);
-      const nx = Math.round(ngoc.x + PixelSprites.ngocSway(ngoc.state, frame));
+      const nbob = PixelSprites.ngocBob(nState, frame, nExtra);
+      const nx = Math.round(ngoc.x + PixelSprites.ngocSway(nState, frame));
       const ny = Math.round(ngoc.y - 33 + nbob);
       if (specialDay === "noel") {
         px(ctx, nx - 4, ny + 1, 8, 2, "#FFFFFF");
@@ -1691,34 +2381,37 @@ window.RoomScene = (() => {
 
     // Cute tiny party hat on Khánh Mini during birthdays! During a hug his head is the profile one in drawHugCouple
     // (centre 2 px towards Ngọc, same 48-frame squeeze bob), so the hat follows that head instead.
-    if ((specialDay === "ngoc" || specialDay === "khanh") && khanh.mode !== "sleep") {
+    const khanhStanding = khanh.mode !== "sleep" && !sitting;
+    const kSway = PixelSprites.khanhSway(kState, frame);
+    const kBob = PixelSprites.khanhBob(kState, frame, kExtra);
+    if ((specialDay === "ngoc" || specialDay === "khanh") && khanhStanding) {
       const px = PixelSprites.px;
       const hugSide = ngoc.x >= khanh.x ? 1 : -1;
-      const hx = Math.round(khanh.x + (hugging ? hugSide * 2 : 0));
-      const kbob = hugging
-        ? (frame % 48 < 24 ? 0 : 1) + 1
-        : (khanh.state === "happy" ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1));
+      const hx = Math.round(khanh.x + (hugging ? hugSide * 2 : kSway));
+      const kbob = hugging ? (frame % 48 < 24 ? 0 : 1) + 1 : kBob;
       const hy = Math.round(khanh.y - 34 + kbob);
       px(ctx, hx - 3, hy, 6, 2, "#E46B94");
       px(ctx, hx - 2, hy - 2, 4, 2, "#FFE066");
       px(ctx, hx - 1, hy - 4, 2, 2, "#8ED6FF");
     }
 
+    // Bông curled up (asleep, on the cat tree, on her lap) or up on her hind legs goes without
+    const bongStanding = bong.mode !== "sleep" && !onLap && !onPerch && bong.state !== "reach";
+
     // Festive red accessories during Lunar New Year (Tết); sleepers in bed go without
     if (specialDay === "tet") {
       const px = PixelSprites.px;
       // Khanh's festive red scarf
-      if (khanh.mode !== "sleep") {
-        const kbob = khanh.state === "happy" ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1);
-        const kx = Math.round(khanh.x);
-        const ky = Math.round(khanh.y - 32 + kbob);
+      if (khanhStanding && !hugging) {
+        const kx = Math.round(khanh.x + kSway);
+        const ky = Math.round(khanh.y - 32 + kBob);
         px(ctx, kx - 5, ky + 12, 10, 3, "#D90429");
         px(ctx, kx - 2, ky + 15, 4, 4, "#BA181B");
         px(ctx, kx - 1, ky + 19, 2, 1, "#FFD166");
       }
 
       // Bong's cute red collar with tiny golden bell
-      if (bong.mode !== "sleep") {
+      if (bongStanding) {
         const bhop = bong.state === "happy" ? Math.abs(Math.round(Math.sin(frame * 0.3) * 3)) : 0;
         const bx = Math.round(bong.x);
         const by = Math.round(bong.y - 14 - bhop);
@@ -1730,10 +2423,9 @@ window.RoomScene = (() => {
     // Festive Santa hats & Christmas accessories during Noel! (sleepers wear a nightcap version, see drawBedScene)
     if (specialDay === "noel") {
       const px = PixelSprites.px;
-      if (khanh.mode !== "sleep") {
-        const kbob = khanh.state === "happy" ? Math.round(Math.sin(frame * 0.25) * 1.5) : (frame % 40 < 20 ? 0 : 1);
-        const kx = Math.round(khanh.x);
-        const ky = Math.round(khanh.y - 34 + kbob);
+      if (khanhStanding && !hugging) {
+        const kx = Math.round(khanh.x + kSway);
+        const ky = Math.round(khanh.y - 34 + kBob);
 
         // Khanh's Santa Hat
         px(ctx, kx - 4, ky, 8, 2, "#FFFFFF"); // white fur trim
@@ -1751,7 +2443,7 @@ window.RoomScene = (() => {
       }
 
       // Bong's cute mini Santa hat & holiday collar
-      if (bong.mode !== "sleep") {
+      if (bongStanding) {
         const bhop = bong.state === "happy" ? Math.abs(Math.round(Math.sin(frame * 0.3) * 3)) : 0;
         const bx = Math.round(bong.x);
         const by = Math.round(bong.y - 14 - bhop);
@@ -1772,6 +2464,9 @@ window.RoomScene = (() => {
       ctx.fillStyle = hasLight ? "rgba(38, 32, 68, 0.14)" : "rgba(30, 28, 60, 0.28)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
+
+    // 6. Thunder / camera flash
+    drawFlashes();
   }
 
   const FIXED_STEP = 1000 / 60;
@@ -1811,6 +2506,8 @@ window.RoomScene = (() => {
     triggerHug,
     spawnHeart,
     isBedtime,
-    snapshot
+    snapshot,
+    showOutfit,
+    startActivity
   };
 })();

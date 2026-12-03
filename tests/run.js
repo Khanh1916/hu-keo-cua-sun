@@ -547,8 +547,9 @@ check("wardrobe: every outfit has a look, saved state is safe, room draws what i
   ids(outfits).forEach((id) => out.push(`duplicate outfit id ${id}`));
   if (!/const ARRAY_KEYS = \[[^\]]*"ownedOutfits"/.test(app)) out.push("ownedOutfits not in ARRAY_KEYS (reset would keep purchases)");
   if (!/const NESTED_KEYS = \[[^\]]*"wornOutfits"/.test(app)) out.push("wornOutfits not in NESTED_KEYS");
-  ["drawKhanh(ctx, khanh.x, khanh.y, khanh.state, frame, worn.khanh)", "drawNgoc(ctx, ngoc.x, ngoc.y, ngoc.dir, ngoc.state, frame, worn.ngoc)",
-    "frame, worn.bong)", "side < 0, worn.khanh, worn.ngoc)"].forEach((call) => { if (!room.includes(call)) out.push(`room.js does not pass outfits: ${call}`); });
+  ["drawKhanh(ctx, khanh.x, khanh.y, kState, frame, worn.khanh, kExtra)", "drawNgoc(ctx, ngoc.x, ngoc.y, nDir, nState, frame, worn.ngoc, nExtra)",
+    "frame, worn.bong)", "side < 0, worn.khanh, worn.ngoc)", "drawBeanBagCouple(ctx, frame, worn.khanh, worn.ngoc,",
+    "drawMirrorReflection(ctx, scene.who, frame, worn[scene.who])"].forEach((call) => { if (!room.includes(call)) out.push(`room.js does not pass outfits: ${call}`); });
   return out;
 })());
 check("shared plant: stages ascend, visits counted once per day, drawn and tappable", (() => {
@@ -1161,8 +1162,9 @@ const roomHarness = (() => {
       },
       GAME_DATA: data,
       SpecialDays: { getActive: () => null, daysUntil: () => null, localDateKey: () => "2026-12-03" },
-      matchMedia: () => ({ matches: false, addEventListener() {} })
+      matchMedia: () => ({ matches: Boolean(opts.reduceMotion), addEventListener() {} })
     };
+    if (opts.weather) sb.WeatherEngine = { getWeather: () => opts.weather };
     sb.window = sb;
     vm.createContext(sb);
     vm.runInContext(spritesSrc, sb);
@@ -1177,12 +1179,14 @@ const roomHarness = (() => {
     wrap("drawBongCurled", () => "bong");
     wrap("drawNgoc", () => "stand:ngoc");
     wrap("drawKhanh", () => "stand:khanh");
+    wrap("drawBeanBagCouple", () => "seat");
+    wrap("drawMirrorReflection", () => "reflection");
     vm.runInContext(roomSrc, sb);
     const R = sb.RoomScene;
     const state = {
       placedDecor: opts.placed || [],
       ownedDecor: opts.placed || [],
-      wornOutfits: { ngoc: "", khanh: "", bong: "" },
+      wornOutfits: Object.assign({ ngoc: "", khanh: "", bong: "" }, opts.worn || {}),
       candy: 0, level: 3, visitDays: 5, nextMeetDate: "", ownedOutfits: []
     };
     const taps = [];
@@ -1202,10 +1206,15 @@ const roomHarness = (() => {
     const tap = (p) => canvasListeners.click({ clientX: p.x, clientY: p.y });
     const tapWho = (who) => tap(R.snapshot().tap[who]);
     // record one rendered frame (the next rAF) into `cells`
-    const record = () => { recording = true; run(1000 / 60); recording = false; };
+    const record = () => { recording = true; run(1000 / 60); recording = false; }; // adds to `cells` (clear it first for one frame)
+    // run until pred(snapshot) holds (or maxMs passes); returns whether it did
+    const until = (pred, maxMs = 60000, hz = 60) => {
+      for (let e = 0; e < maxMs; e += 1000 / hz) { run(1000 / hz, hz); if (pred(R.snapshot())) return true; }
+      return false;
+    };
     const setTime = (h, m, s = 0) => { clock.now = new RealDate(2026, 11, 3, h, m, s).getTime(); };
     const comeBack = () => docListeners.visibilitychange && docListeners.visibilitychange();
-    return { R, run, tap, tapWho, taps, record, cells, setTime, comeBack, clock, set hook(fn) { stepHook = fn; } };
+    return { R, run, until, tap, tapWho, taps, record, cells, setTime, comeBack, clock, set hook(fn) { stepHook = fn; } };
   };
   return { make };
 })();
@@ -1410,6 +1419,346 @@ check("bedtime: sleepy pokes, cuddles and Bông asleep pay nothing new; lines ex
   if (!/speakSleepyPoke\(who, detail\.level\)/.test(asleepBranch)) out.push("tapping a sleeper does not go to speakSleepyPoke");
   if (/addRewards|speakKhanh|chat/i.test(asleepBranch)) out.push("tapping a sleeper still reaches a paying path");
   if (!/placed\.includes\("teddy"\) && ngoc\.mode !== "sleep"/.test(room)) out.push("room.js draws the shelf teddy while Ngọc has it in bed");
+  return out;
+})());
+
+// Room activities (2026-12-03): tea, the bean bag, a stroll hand in hand, a photo, the mirror; Bông's toys; thunder;
+// shy Ngọc; the clock, the goldfish, dancing to the vinyl; hot / cold weather props. Real room.js headless.
+check("room activities: tea, bean bag, stroll, photo and mirror run their course and end (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const allDecor = data.decorItems.map((d) => d.id);
+  const snap = (g) => g.R.snapshot();
+
+  // When each activity may start
+  const can = (at, placed, kind) => make({ at, placed }).R.startActivity(kind);
+  if (!can([15, 0], allDecor, "tea")) out.push("tea does not start at 15:00 with a tea table");
+  if (can([10, 0], allDecor, "tea")) out.push("tea starts at 10:00 (tea time is 14:00–17:00)");
+  if (can([15, 0], ["bean_bag"], "tea")) out.push("tea starts without a tea table");
+  if (can([15, 0], ["tea_table"], "beanbag")) out.push("the bean bag rest starts without a bean bag");
+  if (can([21, 30], allDecor, "stroll")) out.push("a stroll starts at 21:30 (until 21:00)");
+  if (can([20, 0], allDecor, "photo")) out.push("a photo starts at 20:00 (until 19:00)");
+  if (can([23, 0], allDecor, "beanbag")) out.push("an activity starts at bedtime");
+
+  // Tea with every decor placed: Khánh pours at the table (teapot in his hand), then they sit on the bean bag with mugs
+  const teaEnd = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [15, 0], placed: allDecor, seed: 5 });
+    g.run(300, hz);
+    g.R.startActivity("tea");
+    const phases = new Set();
+    let teapot = false;
+    let mugs = false;
+    let start = g.clock.now;
+    let end = null;
+    g.hook = (sn, now) => {
+      if (sn.scene.kind === "tea") phases.add(sn.scene.phase);
+      if (sn.scene.phase === "pour" && sn.look.khanh[1].prop === "teapot") teapot = true;
+      if (sn.scene.phase === "sit" && sn.scene.seated) mugs = true;
+      if (end === null && phases.size && !sn.scene.kind) end = now;
+    };
+    g.run(40000, hz);
+    if (["gather", "pour", "serve", "sit"].some((p) => !phases.has(p))) out.push(`${hz} Hz tea phases: ${[...phases]}`);
+    if (!teapot) out.push(`${hz} Hz: Khánh holds no teapot while pouring`);
+    if (!mugs) out.push(`${hz} Hz: they never sat down on the bean bag for tea`);
+    if (end === null) out.push(`${hz} Hz: tea never ended`);
+    else teaEnd[hz] = end - start;
+    const s = snap(g);
+    if (s.khanh.mode !== "free" || !["wander", "toBong", "toShelf", "toWindow", "pet", "read"].includes(s.ngoc.mode)) out.push(`${hz} Hz after tea: ${s.khanh.mode}/${s.ngoc.mode}`);
+  }
+  if (teaEnd[60] && teaEnd[120] && Math.abs(teaEnd[60] - teaEnd[120]) > 400) out.push(`tea lasts ${teaEnd[60]} vs ${teaEnd[120]} ms at 60 / 120 Hz`);
+  // Tea without a bean bag: they drink standing, mugs in hand (Khánh's and Ngọc's)
+  let g = make({ at: [15, 0], placed: ["tea_table", "couple_mugs"] });
+  g.run(300);
+  g.R.startActivity("tea");
+  if (!g.until((s) => s.scene.phase === "drink", 20000)) out.push("tea without a bean bag never reached drinking");
+  else {
+    const s = snap(g);
+    if (s.look.khanh[1].prop !== "mug" || s.look.ngoc[1].prop !== "mug") out.push(`drinking tea props ${s.look.khanh[1].prop}/${s.look.ngoc[1].prop}, want mugs`);
+    if (s.look.khanh[1].mug !== "#4EA8DE" || s.look.ngoc[1].mug !== "#FF758F") out.push("with the couple mugs placed they don't drink from them");
+  }
+
+  // A stroll: hand in hand, she stays 22 px to his right while they walk, then they let go
+  g = make({ at: [10, 0], placed: allDecor, seed: 6 });
+  g.run(300);
+  g.R.startActivity("stroll");
+  let held = 0;
+  let apart = 0;
+  g.hook = (sn) => {
+    if (sn.scene.kind === "stroll" && sn.scene.phase !== "gather") {
+      held++;
+      if (sn.look.khanh[0] !== "hold" || sn.look.ngoc[0] !== "hold" || Math.abs(sn.ngoc.x - sn.khanh.x - 22) > 0.01) apart++;
+    }
+  };
+  g.run(60000);
+  if (held < 200) out.push(`the stroll lasted ${held} steps hand in hand`);
+  if (apart) out.push(`${apart} steps of the stroll not hand in hand / not side by side`);
+  if (snap(g).scene.kind) out.push("the stroll never ended");
+
+  // A photo: two flashes, Ngọc poses facing him
+  g = make({ at: [10, 0], placed: allDecor, seed: 7 });
+  g.run(300);
+  g.R.startActivity("photo");
+  let flashes = 0;
+  let posed = false;
+  let lastFlash = 0;
+  g.hook = (sn) => {
+    if (sn.scene.flash === 8 && lastFlash !== 8) flashes++;
+    lastFlash = sn.scene.flash;
+    if (sn.scene.phase === "shoot" && sn.look.ngoc[0] === "pose" && sn.look.khanh[1].prop === "camera") posed = true;
+  };
+  g.run(30000);
+  if (flashes !== 2) out.push(`the photo flashed ${flashes} times, want 2`);
+  if (!posed) out.push("no pose + camera during the photo");
+
+  // Every activity ends at 22:00, and "Ôm anh" interrupts one
+  g = make({ at: [21, 59, 57], placed: allDecor });
+  g.run(200);
+  if (!g.R.startActivity("beanbag")) out.push("the bean bag rest does not start at 21:59");
+  g.run(4000);
+  if (snap(g).scene.kind) out.push("the bean bag rest goes on after 22:00 (it should end at once)");
+  if (!g.until((s) => s.ngoc.mode === "sleep" && s.khanh.mode === "sleep", 40000)) out.push("after an activity at 22:00 they never went to bed");
+  g = make({ at: [10, 0], placed: allDecor });
+  g.run(300);
+  g.R.startActivity("beanbag");
+  g.until((s) => s.scene.phase === "sit", 20000);
+  g.R.triggerHug();
+  g.run(100);
+  if (snap(g).scene.kind || !["toKhanh", "hug"].includes(snap(g).ngoc.mode)) out.push(`"Ôm anh" on the bean bag: scene ${snap(g).scene.kind}, Ngọc ${snap(g).ngoc.mode}`);
+
+  // New clothes → off to the mirror once nothing covers the room; the reflection is drawn; she stands clear of the table
+  g = make({ at: [10, 0], placed: allDecor, worn: { ngoc: "n_aodai" } });
+  g.run(300);
+  g.R.showOutfit("ngoc");
+  if (!g.until((s) => s.scene.kind === "mirror" && s.scene.phase === "admire", 30000)) out.push("a new outfit never brought her to the mirror");
+  else {
+    const t = g.taps[g.taps.length - 1];
+    if (t.who !== "mirror" || t.person !== "ngoc") out.push(`mirror moment reported ${JSON.stringify(t)}`);
+    g.cells.clear();
+    g.record();
+    if (!g.cells.get("reflection")) out.push("no reflection in the mirror");
+  }
+  // Activities started on their own, now and then (cooldown 60 s between two)
+  g = make({ at: [15, 0], placed: allDecor, seed: 9 });
+  const started = [];
+  let prevKind = "";
+  g.hook = (sn, now) => { if (sn.scene.kind && sn.scene.kind !== prevKind) started.push({ kind: sn.scene.kind, now }); prevKind = sn.scene.kind; };
+  g.run(6 * 60000);
+  if (started.length < 2) out.push(`only ${started.length} activities started by themselves in 6 minutes`);
+  for (let i = 1; i < started.length; i++) if (started[i].now - started[i - 1].now < 60000) out.push(`two activities ${started[i].now - started[i - 1].now} ms apart`);
+  return out;
+})());
+
+check("room activities: nobody stands on decor, the seated couple and Bông's perch / lap clear of other decor", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const allDecor = data.decorItems.map((d) => d.id);
+  const feetOf = (cells, tag) => {
+    const c = cells.get(tag);
+    if (!c) return new Set();
+    const maxY = Math.max(...[...c].map((i) => Math.floor(i / 240)));
+    return new Set([...c].filter((i) => Math.floor(i / 240) >= maxY - 2));
+  };
+  const hits = (set, cells, id) => { const d = cells.get(`decor:${id}`); return d ? [...set].filter((i) => d.has(i)).length : 0; };
+  const floorItems = ["bong_bed", "bean_bag", "tea_table", "mirror", "cat_tree", "plant"];
+  const at = (g, pred, label) => { if (!g.until(pred, 60000)) { out.push(`never reached: ${label}`); return false; } g.cells.clear(); g.record(); return true; };
+  // feet at each activity spot
+  const spots = [
+    ["tea", (s) => s.scene.phase === "pour", "pouring tea", ["khanh"]],
+    ["photo", (s) => s.scene.phase === "shoot", "the photo", ["khanh", "ngoc"]],
+    ["stroll", (s) => s.scene.phase === "walk", "the stroll", ["khanh", "ngoc"]]
+  ];
+  spots.forEach(([kind, pred, label, who]) => {
+    const g = make({ at: [15, 0], placed: allDecor, seed: 2 });
+    g.run(300);
+    g.R.startActivity(kind);
+    if (!at(g, pred, label)) return;
+    who.forEach((w) => floorItems.forEach((id) => { const n = hits(feetOf(g.cells, `stand:${w}`), g.cells, id); if (n) out.push(`${w}'s feet on ${id} (${n} px) during ${label}`); }));
+  });
+  let g = make({ at: [10, 0], placed: allDecor });
+  g.run(300);
+  g.R.showOutfit("ngoc");
+  if (at(g, (s) => s.scene.phase === "admire", "the mirror")) floorItems.forEach((id) => { const n = hits(feetOf(g.cells, "stand:ngoc"), g.cells, id); if (n) out.push(`Ngọc's feet on ${id} (${n} px) at the mirror`); });
+  // seated on the bean bag (with Bông on her lap when she comes): only over the bean bag and the rug under it
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    g = make({ at: [10, 0], placed: allDecor, seed });
+    g.run(300);
+    g.R.startActivity("beanbag");
+    if (!g.until((s) => s.scene.lap, 20000)) continue;
+    g.run(500);
+    g.cells.clear();
+    g.record();
+    allDecor.filter((id) => !["bean_bag", "rug"].includes(id)).forEach((id) => { const n = hits(g.cells.get("seat") || new Set(), g.cells, id); if (n) out.push(`the seated couple overlaps ${id} on ${n} px`); });
+    break;
+  }
+  if (!g.R.snapshot().scene.lap) out.push("Bông never hopped onto Ngọc's lap (8 seeds)");
+  // Bông napping on the cat tree: drawn curled on it, touching no other decor
+  let napped = false;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    g = make({ at: [10, 0], placed: allDecor, seed });
+    if (!g.until((s) => s.bong.toy === "tree" && s.bong.phase === "nap", 180000)) continue;
+    napped = true;
+    g.cells.clear();
+    g.record();
+    if (!g.cells.get("bong")) out.push("Bông on the cat tree is not drawn curled up");
+    allDecor.filter((id) => id !== "cat_tree").forEach((id) => { const n = hits(g.cells.get("bong") || new Set(), g.cells, id); if (n) out.push(`Bông on the cat tree overlaps ${id} on ${n} px`); });
+    break;
+  }
+  if (!napped) out.push("Bông never napped on the cat tree in 3 minutes (6 seeds)");
+  return out;
+})());
+
+check("room reactions: thunder, shy Ngọc, wall clock, goldfish, dancing to the vinyl, Bông's toys, weather props", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const allDecor = data.decorItems.map((d) => d.id);
+  const snap = (g) => g.R.snapshot();
+  const storm = { temp: 26, weatherCode: 95, isRaining: true };
+
+  // Thunder by day: she jumps, then runs to Khánh for a hug; one line
+  let g = make({ at: [16, 0], placed: allDecor, weather: storm, seed: 3 });
+  const seen = new Set();
+  g.hook = (sn) => seen.add(sn.ngoc.mode);
+  g.run(12000);
+  if (!seen.has("startle")) out.push("a thunderclap did not startle Ngọc");
+  if (!seen.has("hug")) out.push("after the thunder she did not hug Khánh");
+  const th = g.taps.filter((t) => t.who === "thunder");
+  if (!th.length || th[0].asleep) out.push(`thunder by day reported ${JSON.stringify(th)}`);
+  if (th.length > 1) out.push(`${th.length} thunder lines in 12 s (at most one every 3 min)`);
+  // Thunder at night: a cuddle in bed, nobody gets up
+  g = make({ at: [23, 30], placed: allDecor, weather: { temp: 22, weatherCode: 99, isRaining: true } });
+  let cuddle = false;
+  let up = false;
+  g.hook = (sn) => { if (sn.bedHug.timer > 0) cuddle = true; if (sn.ngoc.mode !== "sleep" || sn.khanh.mode !== "sleep") up = true; };
+  g.run(8000);
+  if (!cuddle) out.push("thunder at night did not start a cuddle in bed");
+  if (up) out.push("thunder at night got someone out of bed");
+  if (!g.taps.some((t) => t.who === "thunder" && t.asleep)) out.push("thunder at night did not report asleep");
+  // No storm, no claps; reduced motion draws no flash
+  g = make({ at: [16, 0], weather: { temp: 26, weatherCode: 61, isRaining: true } });
+  g.run(15000);
+  if (g.taps.some((t) => t.who === "thunder")) out.push("thunder in plain rain");
+  if (!/function drawLightning\(\) \{\s*if \(storm\.flash <= 0 \|\| calmMotion\(\)\) return;/.test(room)) out.push("lightning ignores prefers-reduced-motion");
+  if (!/function drawFlashes\(\) \{\s*if \(calmMotion\(\)\) return;/.test(room)) out.push("room flashes ignore prefers-reduced-motion");
+
+  // Shy: three quick taps; three slow ones are just compliments
+  g = make({ at: [10, 0] });
+  g.run(300);
+  for (let i = 0; i < 3; i++) { g.tapWho("ngoc"); g.run(500); }
+  if (snap(g).ngoc.state !== "shy" || !g.taps[g.taps.length - 1].shy) out.push(`three quick taps: Ngọc is ${snap(g).ngoc.state}, last tap ${JSON.stringify(g.taps[g.taps.length - 1])}`);
+  g.run(3000);
+  if (snap(g).ngoc.state === "shy") out.push("shy never ends");
+  // taps 3 s apart never add up (each one counted while she wanders starts again from 1)
+  let counted = 0;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    g = make({ at: [10, 0], seed });
+    g.run(300);
+    counted = 0;
+    for (let i = 0; i < 4; i++) {
+      const wandering = snap(g).ngoc.mode === "wander";
+      const before = g.taps.length;
+      g.tapWho("ngoc");
+      const hit = g.taps.length > before && g.taps[g.taps.length - 1].who === "ngoc"; // (Bông may stand in front of her)
+      if (wandering && hit) {
+        counted++;
+        if (snap(g).ngoc.taps !== 1) out.push(`a tap 3 s after the last one counts as tap ${snap(g).ngoc.taps}`);
+      }
+      g.run(3000);
+    }
+    if (counted >= 3) break;
+  }
+  if (counted < 3) out.push("could not tap a wandering Ngọc three times slowly (5 seeds)");
+  if (g.taps.some((t) => t.shy)) out.push("taps 3 s apart made her shy (want quick taps only)");
+
+  // Wall clock: Khánh points at it; asleep he mumbles
+  g = make({ at: [10, 0], placed: allDecor });
+  g.run(300);
+  g.tap(snap(g).tap.clock);
+  if (snap(g).khanh.state !== "point" || g.taps[g.taps.length - 1].who !== "clock") out.push(`clock tap: Khánh ${snap(g).khanh.state}, reported ${JSON.stringify(g.taps[g.taps.length - 1])}`);
+  g = make({ at: [23, 30], placed: allDecor });
+  g.run(300);
+  g.tap(snap(g).tap.clock);
+  if (!g.taps[g.taps.length - 1].asleep || snap(g).khanh.mode !== "sleep") out.push("clock tap at night: not reported asleep / woke him");
+  g = make({ at: [10, 0], placed: [] });
+  g.run(300);
+  g.tap({ x: 69, y: 66 });
+  if (g.taps.some((t) => t.who === "clock")) out.push("tapping the wall where no clock hangs reports the clock");
+
+  // Goldfish bowl: the fish hides for 1.5 s
+  g = make({ at: [10, 0], placed: allDecor });
+  g.run(300);
+  g.tap(snap(g).tap.bowl);
+  if (snap(g).fishScare !== 90 || g.taps[g.taps.length - 1].who !== "fish") out.push("tapping the bowl did not scare the fish");
+  g.run(2000);
+  if (snap(g).fishScare !== 0) out.push("the fish never comes out again");
+
+  // Vinyl: Khánh dances too, ~4 s, at 60 and 120 Hz alike
+  for (const hz of [60, 120]) {
+    g = make({ at: [10, 0], placed: allDecor });
+    g.run(300, hz);
+    g.tap({ x: 178, y: 95 });
+    if (snap(g).khanh.state !== "dance") out.push(`${hz} Hz: Khánh does not dance to the vinyl`);
+    g.run(3500, hz);
+    const mid = snap(g).khanh.state;
+    g.run(1000, hz);
+    if (mid !== "dance" || snap(g).khanh.state === "dance") out.push(`${hz} Hz: Khánh's dance at 3.5 s = ${mid}, at 4.5 s = ${snap(g).khanh.state} (want ~4 s)`);
+  }
+
+  // Bông: watches the goldfish (looks up, stands up on her hind legs), and goes back to the floor afterwards
+  let watched = false;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    g = make({ at: [10, 0], placed: allDecor, seed });
+    const states = new Set();
+    g.hook = (sn) => { if (sn.bong.toy === "fish") states.add(sn.bong.state); };
+    if (!g.until((s) => s.bong.toy === "fish", 180000)) continue;
+    g.until((s) => !s.bong.toy, 20000);
+    if (states.has("reach") && states.has("lookUp")) watched = true;
+    if (snap(g).bong.y !== 164 || snap(g).bong.mode !== "free") out.push(`after the goldfish Bông is ${snap(g).bong.mode} at y ${snap(g).bong.y}`);
+    break;
+  }
+  if (!watched) out.push("Bông never looked up / reached for the goldfish");
+  // Bedtime ends Bông's toys
+  g = make({ at: [21, 59, 50], placed: allDecor, seed: 4 });
+  g.run(30000);
+  if (snap(g).bong.mode !== "sleep" || snap(g).bong.y !== 164) out.push(`Bông at 22:00:20: ${snap(g).bong.mode}, y ${snap(g).bong.y}`);
+
+  // Weather props: ≥ 33 °C fans, ≤ 15 °C mugs, in between nothing
+  for (const [temp, want] of [[35, "fan"], [12, "mug"], [25, undefined]]) {
+    g = make({ at: [11, 0], weather: { temp, weatherCode: 1 } });
+    g.run(500);
+    const s = snap(g);
+    if (s.khanh.state === "idle" && s.look.khanh[1].prop !== want) out.push(`${temp} °C: Khánh holds ${s.look.khanh[1].prop}, want ${want}`);
+    if (["idle", "walk"].includes(s.ngoc.state) && s.look.ngoc[1].prop !== want) out.push(`${temp} °C: Ngọc holds ${s.look.ngoc[1].prop}, want ${want}`);
+  }
+  return out;
+})());
+
+check("room activities pay nothing; lines exist; the shop sends new clothes to the mirror", (() => {
+  const out = [];
+  const moment = extractFunction(app, "speakRoomMoment");
+  const clock = extractFunction(app, "speakClock");
+  [moment, clock].forEach((src, i) => { if (/addRewards|state\.candy|state\.xp|grant/.test(src)) out.push(`${i ? "speakClock" : "speakRoomMoment"} pays a reward`); });
+  const cb = app.slice(app.indexOf("RoomScene.init("), app.indexOf("RoomScene.init(") + 3000);
+  const shy = cb.slice(cb.indexOf("detail.shy"), cb.indexOf("} else if", cb.indexOf("detail.shy")));
+  if (!shy || /addRewards/.test(shy)) out.push("the shy branch is missing or pays");
+  if (!/\["mirror", "clock", "thunder", "fish", "together"\]\.includes\(who\)/.test(cb)) out.push("room moments are not routed to speakRoomMoment");
+  if (!/state\.wornOutfits\[item\.who\] = item\.id;\s*RoomScene\.showOutfit\(item\.who\)/.test(app)) out.push("buying an outfit does not send them to the mirror");
+  if (!/if \(state\.wornOutfits\[item\.who\]\) RoomScene\.showOutfit\(item\.who\)/.test(app)) out.push("wearing an outfit does not send them to the mirror");
+  if (!/\(who === "together" \|\| who === "thunder"\) && busy/.test(moment)) out.push("automatic lines can talk over another line / under a modal");
+  const d = data;
+  if (!Array.isArray(d.shyLines) || d.shyLines.length < 3) out.push("shyLines needs ≥ 3 lines");
+  ["ngoc", "khanh", "bong"].forEach((k) => { if (!d.mirrorLines || !(d.mirrorLines[k] || []).length) out.push(`mirrorLines.${k} missing`); });
+  ["morning", "noon", "afternoon", "evening", "late", "asleep"].forEach((k) => {
+    const l = (d.clockLines || {})[k] || [];
+    if (!l.length) out.push(`clockLines.${k} missing`);
+    l.forEach((x) => { if (!x.includes("{t}")) out.push(`clock line without {t}: ${x}`); });
+  });
+  ["awake", "asleep"].forEach((k) => { if (!d.thunderLines || !(d.thunderLines[k] || []).length) out.push(`thunderLines.${k} missing`); });
+  ["stroll", "tea", "beanbag", "photo"].forEach((k) => { if (!d.togetherLines || !(d.togetherLines[k] || []).length) out.push(`togetherLines.${k} missing`); });
+  const all = [].concat(d.shyLines || [], ...Object.values(d.mirrorLines || {}), ...Object.values(d.clockLines || {}), ...Object.values(d.thunderLines || {}), ...Object.values(d.togetherLines || {}));
+  if (new Set(all).size !== all.length) out.push("a room-activity line is duplicated");
+  if (!/drawDecor\(ctx, "tea_table", frame, placed, \{ teapotHeld, cupsHeld \}\)/.test(room)) out.push("the tea table does not hide the teapot / cups while they are in hand");
+  if (!/placed\.includes\("couple_mugs"\) && !cupsHeld/.test(room)) out.push("the couple mugs stay on the table while they drink from them");
   return out;
 })());
 

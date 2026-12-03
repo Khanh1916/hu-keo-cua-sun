@@ -86,6 +86,52 @@ window.GAME_DATA = {
       "Ư… meo… (Bông kêu khe khẽ trong mơ, chắc đang mơ thấy cá 🐟)"
     ]
   },
+  // Room activities (2026-12-03). None of them pays anything. Agent-written copy (northern style): the owner should
+  // proofread it (section 19 of noi-dung-can-duyet.md).
+  // shy = Ngọc tapped three times quickly; mirror = someone shows off (new) clothes in the mirror; clock = tap the wall
+  // clock ({t} = the real time); thunder = a thunderclap; together = said when an activity starts.
+  shyLines: [
+    "Ơ… anh cứ nhìn em mãi thế, em ngại đấy… 🙈",
+    "Thôi mà, khen mãi em đỏ hết mặt rồi đây này 🙈",
+    "Hứ… trêu em vừa thôi, em xấu hổ lắm đấy…",
+    "Anh nhìn gì mà nhìn, em che mặt lại bây giờ 🙈💕"
+  ],
+  mirrorLines: {
+    ngoc: [
+      "Em mặc thế này xinh quá, anh nhìn mãi không chán 😍",
+      "Ai mà xinh thế này nhỉ, à người yêu anh 💕",
+      "Đẹp lắm em ơi, xoay thêm một vòng cho anh ngắm nào ✨",
+      "Gương ơi gương, ai xinh nhất nhà này? Ngọc chứ ai 😚"
+    ],
+    khanh: [
+      "Anh mặc cái này trông được không em? Đẹp trai chưa 😎",
+      "Áo mới đấy, em thấy anh có bảnh không? 😏",
+      "Chỉnh lại cổ áo tí… thế này ra dáng người yêu Ngọc chưa em? ✨"
+    ],
+    bong: [
+      "(Bông ngắm mình trong gương, vểnh râu ra vẻ điệu lắm 😼)",
+      "Meo! (Bông xoay một vòng khoe đồ mới rồi ngồi chờ khen)",
+      "(Bông chạm chân vào gương, chắc tưởng có con mèo khác xinh thế 🐱)"
+    ]
+  },
+  clockLines: {
+    morning: ["{t} rồi đấy em, ăn sáng chưa? Nhớ ăn gì nóng nóng nhé ☀️", "Mới {t} thôi, hôm nay mình cố lên nhé 💪"],
+    noon: ["{t} rồi, đến giờ ăn trưa đấy, đừng bỏ bữa nhé em 🍚", "{t} rồi, ăn xong nhớ nghỉ trưa một tí nhé 😴"],
+    afternoon: ["{t} rồi em ơi, uống nước đi, đừng ngồi lì một chỗ nhé 💧", "{t} rồi, chiều nay em thấy thế nào?"],
+    evening: ["{t} rồi, ăn tối chưa em? Hôm nay vất vả rồi 🌙", "{t} rồi đấy, tối nay đi ngủ sớm nhé em 💕"],
+    late: ["{t} rồi mà em còn thức à? Đi ngủ thôi nhé 🌙", "Đã {t} rồi đấy, nhắm mắt vào ngủ đi em…"],
+    asleep: ["Zzz… mấy giờ rồi em… {t} à… ngủ tiếp đi em… zzz", "Ưm… {t} thôi mà… còn sớm, ngủ thêm đi em… zzz"]
+  },
+  thunderLines: {
+    awake: ["Sấm to quá nhỉ, lại đây anh ôm, không sợ nhé ⛈️🤗", "Ầm một cái giật cả mình! Có anh đây rồi, đừng sợ 💕", "Mưa to sấm chớp thế này, ở trong nhà với anh cho ấm nhé ⛈️"],
+    asleep: ["Suỵt… sấm thôi mà, anh ôm đây rồi, ngủ tiếp đi em… 🤗💤", "Không sao đâu, anh đây… nhắm mắt vào ngủ tiếp nhé ⛈️💤"]
+  },
+  togetherLines: {
+    stroll: ["Đi dạo với anh một vòng nào, nắm tay anh đây 💕", "Nắm tay đi một vòng cho đỡ mỏi chân em nhé 🤝", "Tay em lạnh thế, để anh nắm cho ấm 💕"],
+    tea: ["Đến giờ uống trà chiều rồi, anh pha cho em một chén nhé 🍵", "Trà nóng đây, uống cùng anh cho ấm bụng nào 🍵", "Ngồi xuống đây, anh rót trà cho em nhé ☕"],
+    beanbag: ["Ngồi xuống đây với anh một lúc nào, dựa vai anh này 💕", "Nghỉ một tí đi em, ngồi sát vào anh cho ấm 🤗", "Cái ghế lười này vừa đủ cho hai đứa mình thôi đấy 😚"],
+    photo: ["Đứng yên đấy, anh chụp cho em một kiểu nhé 📸", "Cười lên nào, một hai ba… tách! 📸", "Tạo dáng đi em, ảnh này anh treo lên dây ảnh luôn 📸💕"]
+  },
   bongDialogues: [
     "Meooo~ (Bông chạy lại gần, cọ cọ đầu vào chân em 🐱)",
     "Rừ rừ... rừ rừ... (Bông nằm ngửa phơi bụng đòi gãi cằm)",

@@ -393,6 +393,67 @@
       return problems;
     });
 
+    await test("room activities: new outfit → mirror, tap the tea table, the clock and the goldfish; nothing pays", async () => {
+      const problems = [];
+      const R = w.RoomScene;
+      const D = w.GAME_DATA;
+      const RealDate = w.Date;
+      const base = new RealDate(2026, 11, 3, 15, 0).getTime(); // tea time
+      const start = RealDate.now();
+      w.Date = class extends RealDate {
+        constructor(...a) { if (a.length) super(...a); else super(base + RealDate.now() - start); }
+        static now() { return base + RealDate.now() - start; }
+      };
+      try {
+        const st = w.GameState.get();
+        ["tea_table", "bean_bag", "wall_clock", "mirror", "fish_bowl"].forEach((id) => {
+          if (!st.ownedDecor.includes(id)) st.ownedDecor.push(id);
+          if (!st.placedDecor.includes(id)) st.placedDecor.push(id);
+        });
+        if (!st.ownedOutfits.includes("n_blue")) st.ownedOutfits.push("n_blue");
+        st.wornOutfits.ngoc = "";
+        const canvas = $("roomCanvas");
+        const tapRoom = (p) => {
+          const r = canvas.getBoundingClientRect();
+          canvas.dispatchEvent(new w.MouseEvent("click", { clientX: r.left + (p.x * r.width) / 240, clientY: r.top + (p.y * r.height) / 200, bubbles: true }));
+        };
+        // put on a new outfit in the wardrobe: once the shop is closed she shows it off in the mirror
+        click($("navShop"));
+        click(doc.querySelector('[data-shop-tab="wardrobe"]'));
+        await sleep(100);
+        click(doc.querySelector('[data-wear="n_blue"]'));
+        await sleep(300);
+        // (wearing it may unlock a wardrobe achievement; count from here). The day's date stamp may be filled in on the
+        // way (after the reset-save test it is empty): only the counters matter.
+        const counters = (di) => JSON.stringify({ ...di, date: undefined });
+        const before = { candy: st.candy, xp: st.xp, daily: counters(st.dailyInteractions) };
+        if (R.snapshot().scene.kind === "mirror") problems.push("the mirror scene started while the shop still covers the room");
+        click(doc.querySelector("#modalShop [aria-label='Đóng']"));
+        if (!(await waitFor(() => R.snapshot().scene.kind === "mirror" && R.snapshot().scene.phase === "admire", 40000))) {
+          problems.push(`no mirror scene after the new outfit: ${JSON.stringify(R.snapshot().scene)} pending ${R.snapshot().pendingOutfits}`);
+        } else if (!D.mirrorLines.ngoc.includes($("speechText").textContent)) {
+          problems.push(`at the mirror Khánh said "${$("speechText").textContent}"`);
+        }
+        await waitFor(() => !R.snapshot().scene.kind, 20000);
+        // tap the tea table (14:00–17:00): Khánh pours with the teapot in his hand
+        const teaStarted = await waitFor(() => { tapRoom(R.snapshot().tap.teaTable); return R.snapshot().scene.kind === "tea"; }, 20000);
+        if (!teaStarted) problems.push(`tapping the tea table started nothing (Ngọc ${R.snapshot().ngoc.mode}/${R.snapshot().ngoc.state}, Khánh ${R.snapshot().khanh.mode}/${R.snapshot().khanh.state})`);
+        else if (!(await waitFor(() => R.snapshot().scene.phase === "pour" && R.snapshot().look.khanh[1].prop === "teapot", 30000))) problems.push(`tea never reached pouring: ${JSON.stringify(R.snapshot().scene)}`);
+        // the wall clock: Khánh reads the (fake) time
+        tapRoom(R.snapshot().tap.clock);
+        if (!$("speechText").textContent.includes("15 giờ")) problems.push(`clock line "${$("speechText").textContent}" (want 15 giờ …)`);
+        // the goldfish hides behind the weed
+        tapRoom(R.snapshot().tap.bowl);
+        if (!(R.snapshot().fishScare > 0)) problems.push("tapping the goldfish bowl did nothing");
+        const after = w.GameState.get();
+        if (after.candy !== before.candy || after.xp !== before.xp) problems.push(`room activities paid: candy ${before.candy} → ${after.candy}, xp ${before.xp} → ${after.xp}`);
+        if (counters(after.dailyInteractions) !== before.daily) problems.push(`room activities used up a daily interaction: ${before.daily} → ${counters(after.dailyInteractions)}`);
+      } finally {
+        w.Date = RealDate;
+      }
+      return problems;
+    });
+
     await test("bedtime: asleep at 23:30, sleepy pokes pay nothing, Ôm anh = cuddle in bed", async () => {
       const problems = [];
       const R = w.RoomScene;

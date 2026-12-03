@@ -809,6 +809,7 @@ document.addEventListener("DOMContentLoaded", () => {
         state.candy -= item.price;
         state.ownedOutfits.push(item.id);
         state.wornOutfits[item.who] = item.id;
+        RoomScene.showOutfit(item.who); // shows it off in the mirror once the shop is closed
         AudioManager.playLevelUp();
         showToast(`👗 Đã sắm ${item.name}, mặc vào luôn rồi nè!`);
         addRewards(12, 0);
@@ -822,6 +823,7 @@ document.addEventListener("DOMContentLoaded", () => {
         AudioManager.playClick();
         // Tapping the worn one takes it off (back to the default clothes)
         state.wornOutfits[item.who] = state.wornOutfits[item.who] === item.id ? "" : item.id;
+        if (state.wornOutfits[item.who]) RoomScene.showOutfit(item.who);
         saveState();
         checkAchievements(); // wardrobe_trio
         renderWardrobe();
@@ -1237,6 +1239,42 @@ document.addEventListener("DOMContentLoaded", () => {
     showSpeech(who === "ngoc" ? "Ngọc 😴" : "Anh Khánh 😴", pickRandom(tier).item);
   }
 
+  // Wall clock: Khánh reads the real time (asleep: a sleepy mumble). Pays nothing.
+  function speakClock(asleep) {
+    const now = new Date();
+    const h = now.getHours();
+    const t = `${h} giờ ${String(now.getMinutes()).padStart(2, "0")}`;
+    const lines = DATA.clockLines || {};
+    const period = asleep ? "asleep" : h >= 5 && h < 11 ? "morning" : h >= 11 && h < 14 ? "noon" : h >= 14 && h < 18 ? "afternoon" : h >= 18 && h < 22 ? "evening" : "late";
+    const line = pickRandom(lines[period] || ["{t} rồi đấy em"]).item.replace("{t}", t);
+    showSpeech(asleep ? "Anh Khánh 😴" : "Anh Khánh 🕰️", line);
+  }
+
+  // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc): lines only,
+  // never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
+  function speakRoomMoment(who, detail) {
+    // Things that happen by themselves (an activity starting, thunder) never talk over a line already showing, or
+    // while a window covers the room
+    const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+    if ((who === "together" || who === "thunder") && busy) return;
+    if (who === "mirror") {
+      const lines = (DATA.mirrorLines && DATA.mirrorLines[detail.person]) || [];
+      if (!lines.length) return;
+      showSpeech(detail.person === "bong" ? "Bé Bông 🐱" : "Anh Khánh ✨", pickRandom(lines).item);
+    } else if (who === "clock") {
+      AudioManager.playClick();
+      speakClock(detail.asleep);
+    } else if (who === "thunder") {
+      const lines = (DATA.thunderLines && DATA.thunderLines[detail.asleep ? "asleep" : "awake"]) || [];
+      if (lines.length) showSpeech(detail.asleep ? "Anh Khánh 😴" : "Anh Khánh ⛈️", pickRandom(lines).item);
+    } else if (who === "fish") {
+      AudioManager.playClick();
+    } else if (who === "together") {
+      const lines = (DATA.togetherLines && DATA.togetherLines[detail.kind]) || [];
+      if (lines.length) showSpeech("Anh Khánh 💕", pickRandom(lines).item);
+    }
+  }
+
   // Initialize Room Scene
   RoomScene.init(
     document.getElementById("roomCanvas"),
@@ -1266,10 +1304,16 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else if (who === "bong") {
         handlePetBong(detail.asleep);
+      } else if (who === "ngoc" && detail.shy) {
+        // Three quick taps: she gets shy (no XP/candy either)
+        AudioManager.playClick();
+        showSpeech("Ngọc 🙈", pickRandom(DATA.shyLines || ["Em ngại đấy… 🙈"]).item);
       } else if (who === "ngoc") {
         // Just affection: no XP/candy (hug/pet already carry the daily rewards)
         AudioManager.playClick();
         showSpeech("Anh Khánh 💕", pickRandom(DATA.ngocCompliments || ["Em xinh lắm đó! 💕"]).item);
+      } else if (["mirror", "clock", "thunder", "fish", "together"].includes(who)) {
+        speakRoomMoment(who, detail);
       } else if (who === "photos") {
         AudioManager.playClick();
         if (window.PhotoWall) PhotoWall.open();
