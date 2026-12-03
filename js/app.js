@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bestBanhMi: 0,
     bestBanhMiServed: 0, // most orders served in one Quán Bánh Mì run
     banhMiKhanhServed: 0, // orders served to Khánh in Quán Bánh Mì, all runs together
+    banhMiRegulars: {}, // Quán Bánh Mì neighbour id -> { stars 0–5, regular } (5 stars = khách quen, paid once)
     ownedDecor: [],
     placedDecor: [],
     visitDays: 0, // different local days the app was opened (the shared plant grows with it)
@@ -48,7 +49,8 @@ document.addEventListener("DOMContentLoaded", () => {
       lastTalkAt: 0,
       vinylCount: 0,
       arcadeCandy: 0, // candy paid by mini-games today (capped by ARCADE_DAILY_CANDY)
-      arcadeFirstRuns: [] // game keys whose first rewarded run today already paid ARCADE_FIRST_RUN_BONUS
+      arcadeFirstRuns: [], // game keys whose first rewarded run today already paid ARCADE_FIRST_RUN_BONUS
+      banhMiCandy: 0 // candy paid by Quán Bánh Mì today (its own door, capped by BANHMI_DAILY_CANDY)
     },
     dailyStudy: {
       date: "",
@@ -70,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Max rewarded quiz/match rounds per day across Chinese + English (daily 5-words lessons have their own once-a-day flag).
   const STUDY_DAILY_LIMIT = 4;
   const ARRAY_KEYS = ["ownedDecor", "placedDecor", "ownedOutfits", "studyFeats", "unlockedAchieve", "readLetters", "foodsFed", "claimedBirthdays"];
-  const NESTED_KEYS = ["dailyInteractions", "dailyQuests", "dailyStudy", "dailyAnswers", "moodLog", "wornOutfits"];
+  const NESTED_KEYS = ["dailyInteractions", "dailyQuests", "dailyStudy", "dailyAnswers", "moodLog", "wornOutfits", "banhMiRegulars"];
 
   // DEFAULT_STATE holds nested arrays/objects, so a shallow spread would share (and later mutate) them. Always deep-copy.
   function freshDefaults() {
@@ -1335,8 +1337,8 @@ document.addEventListener("DOMContentLoaded", () => {
     banhmi: {
       title: "🥖 Quán Bánh Mì Cay",
       overlayTitle: "Quán Bánh Mì Cay Của Sún 🥖",
-      overlayDesc: `Khách gọi món trong <strong>bong bóng</strong> trên đầu. Chạm <strong>Bánh mì</strong> trước, thêm đủ nhân (thứ tự nào cũng được), rồi <strong>chạm vào vị khách</strong> để giao. Có người chỉ gọi <strong>Trà đá</strong> thôi nha!<br />Để khách chờ hết thanh kiên nhẫn là họ giận bỏ về, 3 lần là đóng quán 😅`,
-      hint: "Chạm nguyên liệu rồi chạm khách để giao • Máy tính: phím 1–7, 0 để bỏ, Q/W/E giao cho khách trái/giữa/phải",
+      overlayDesc: `Chạm <strong>Bánh mì</strong>, thêm đủ nhân trong <strong>bong bóng</strong> rồi <strong>chạm vào khách</strong> để giao. Bán càng nhiều càng mở thêm: trà đá, <strong>chảo trứng 🍳</strong> (chín thì chạm gắp, để lâu là cháy), nhân <strong>×2</strong>, <strong>món đặc biệt ✨</strong> mỗi ngày. <strong>Giờ tan học 🔔</strong> điểm ×1.5; phục vụ nhanh để hàng xóm thành <strong>khách quen ⭐</strong>.<br />Khách hết kiên nhẫn là bỏ về, 3 lần là đóng quán 😅`,
+      hint: "Chạm nguyên liệu, chảo trứng rồi chạm khách • Máy tính: 1–7, 0 bỏ, R chảo trứng, Q/W/E giao trái/giữa/phải",
       bestKey: "bestBanhMi",
       defaultLives: "❤️❤️❤️",
       mod: () => BanhMiGame
@@ -1364,6 +1366,36 @@ document.addEventListener("DOMContentLoaded", () => {
   // First rewarded run (score ≥ ARCADE_MIN_SCORE_FOR_REWARD) of each game each day pays this on top, outside the daily cap:
   // up to 6 × 3 = 18 a day, and it nudges the player to try different games.
   const ARCADE_FIRST_RUN_BONUS = 3;
+  // Quán Bánh Mì is outside the mini-game balance above (owner, 2026-12-03): no ARCADE_DAILY_CANDY, no first-run bonus.
+  // Its own door: candy earned in the run (1 per 4 orders, +1 per Khánh order, +3 for the daily special) capped per run,
+  // its own daily cap, and a one-off payment when a neighbour becomes khách quen (6 neighbours, 60 in total).
+  const BANHMI_MAX_CANDY = 12;
+  const BANHMI_DAILY_CANDY = 40;
+  const BANHMI_REGULAR_CANDY = 10;
+
+  function banhMiCandyLeft() {
+    syncDailyReset();
+    return Math.max(0, BANHMI_DAILY_CANDY - (state.dailyInteractions.banhMiCandy || 0));
+  }
+
+  // The game reports every star change; becoming khách quen pays once per neighbour, even if the game says so twice.
+  function handleBanhMiRegulars(regulars, became) {
+    const before = state.banhMiRegulars || {};
+    const clean = {};
+    Object.keys(regulars || {}).forEach((id) => {
+      const r = regulars[id] || {};
+      const stars = Math.max(0, Math.min(5, Math.floor(Number(r.stars) || 0)));
+      clean[id] = { stars, regular: Boolean(r.regular) || Boolean(before[id] && before[id].regular) };
+    });
+    const wasRegular = Boolean(became && before[became.id] && before[became.id].regular);
+    state.banhMiRegulars = clean;
+    if (became && !wasRegular) {
+      addRewards(5, BANHMI_REGULAR_CANDY);
+      showToast(`⭐ ${became.name} thành khách quen của quán! +${BANHMI_REGULAR_CANDY} 🍬`);
+    } else {
+      saveState();
+    }
+  }
 
   function firstRunsToday() {
     const di = state.dailyInteractions;
@@ -1379,8 +1411,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderArcadeCandyLeft() {
     const left = arcadeCandyLeft();
     document.getElementById("arcadeCandyLeft").textContent = left > 0
-      ? `🍬 Kẹo từ game hôm nay: còn ${left}/${ARCADE_DAILY_CANDY}`
-      : `🍬 Hôm nay đã nhận đủ ${ARCADE_DAILY_CANDY} kẹo từ game, vẫn chơi được để lấy thân mật & kỷ lục nha`;
+      ? `🍬 Kẹo từ game hôm nay: còn ${left}/${ARCADE_DAILY_CANDY} (Quán Bánh Mì tính riêng)`
+      : `🍬 Hôm nay đã nhận đủ ${ARCADE_DAILY_CANDY} kẹo từ game, vẫn chơi được để lấy thân mật & kỷ lục nha (Quán Bánh Mì tính riêng)`;
     const done = firstRunsToday();
     document.querySelectorAll(".arcade-card").forEach((card) => {
       let tag = card.querySelector(".arcade-bonus-tag");
@@ -1390,15 +1422,42 @@ document.addEventListener("DOMContentLoaded", () => {
         const info = card.querySelector(".arcade-info");
         if (info) info.appendChild(tag);
       }
-      const open = !done.includes(card.dataset.game);
+      const own = card.dataset.game === "banhmi"; // its own candy door, no first-run bonus
+      const open = !own && !done.includes(card.dataset.game);
       tag.textContent = open ? `🌟 +${ARCADE_FIRST_RUN_BONUS} 🍬 cho ván đầu hôm nay` : "";
       tag.classList.toggle("hidden", !open);
     });
+    renderBanhMiCardTags();
+  }
+
+  function renderBanhMiCardTags() {
+    const card = document.querySelector('.arcade-card[data-game="banhmi"]');
+    const info = card && card.querySelector(".arcade-info");
+    if (!info || !window.BanhMiGame) return;
+    const tagFor = (cls) => {
+      let el = info.querySelector(`.${cls}`);
+      if (!el) {
+        el = document.createElement("span");
+        el.className = `arcade-banhmi-tag ${cls}`;
+        info.appendChild(el);
+      }
+      return el;
+    };
+    const left = banhMiCandyLeft();
+    tagFor("banhmi-candy-tag").textContent = left > 0
+      ? `🍬 Kẹo của quán (tính riêng): còn ${left}/${BANHMI_DAILY_CANDY} hôm nay`
+      : `🍬 Quán đã trả đủ ${BANHMI_DAILY_CANDY} kẹo hôm nay, mai bán tiếp nha`;
+    const regs = state.banhMiRegulars || {};
+    const people = BanhMiGame.getPeople();
+    const nReg = people.filter((p) => regs[p.id] && regs[p.id].regular).length;
+    tagFor("banhmi-special-tag").textContent =
+      `✨ Món đặc biệt hôm nay: ${BanhMiGame.getTodaySpecial().name} · ⭐ Khách quen ${nReg}/${people.length}`;
   }
 
   function handleArcadeHud({ score, candies, lives, livesText }) {
     document.getElementById("mgScore").textContent = score;
-    document.getElementById("mgCandy").textContent = Math.min(ARCADE_MAX_CANDY, candies);
+    const cap = activeGameKey === "banhmi" ? BANHMI_MAX_CANDY : ARCADE_MAX_CANDY;
+    document.getElementById("mgCandy").textContent = Math.min(cap, candies);
     if (livesText !== undefined) {
       document.getElementById("mgLives").textContent = livesText;
     } else if (lives !== undefined) {
@@ -1406,7 +1465,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason, served, khanhServed }) {
+  function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason, served, khanhServed, summary }) {
     const meta = ARCADE_META[gameKey];
     if (gameKey === "banhmi") {
       // Quán Bánh Mì achievements (banhmi_10_orders / banhmi_khanh_5); addRewards below re-checks achievements
@@ -1420,14 +1479,23 @@ document.addEventListener("DOMContentLoaded", () => {
     // Candies capped 0-ARCADE_MAX_CANDY per run (+1 bonus if new best), XP 2-5; ARCADE_DAILY_CANDY caps the day.
     // The first rewarded run of each game today adds ARCADE_FIRST_RUN_BONUS outside that cap.
     // Runs below ARCADE_MIN_SCORE_FOR_REWARD pay nothing, so dying instantly cannot be farmed for XP.
+    // Quán Bánh Mì (own = true) uses its own per-run and daily caps instead, and gets no first-run bonus.
+    const own = gameKey === "banhmi";
+    const perRunCap = own ? BANHMI_MAX_CANDY : ARCADE_MAX_CANDY;
+    const dailyCap = own ? BANHMI_DAILY_CANDY : ARCADE_DAILY_CANDY;
     const rewarded = score >= ARCADE_MIN_SCORE_FOR_REWARD;
-    let finalCandies = rewarded ? Math.max(0, Math.min(ARCADE_MAX_CANDY, candies || 0)) : 0;
-    if (isNewBest && rewarded) finalCandies = Math.min(ARCADE_MAX_CANDY + 1, finalCandies + 1);
+    let finalCandies = rewarded ? Math.max(0, Math.min(perRunCap, candies || 0)) : 0;
+    if (isNewBest && rewarded) finalCandies = Math.min(perRunCap + 1, finalCandies + 1);
     const earnedCandies = finalCandies;
-    finalCandies = Math.min(finalCandies, arcadeCandyLeft());
-    state.dailyInteractions.arcadeCandy = (state.dailyInteractions.arcadeCandy || 0) + finalCandies;
+    if (own) {
+      finalCandies = Math.min(finalCandies, banhMiCandyLeft());
+      state.dailyInteractions.banhMiCandy = (state.dailyInteractions.banhMiCandy || 0) + finalCandies;
+    } else {
+      finalCandies = Math.min(finalCandies, arcadeCandyLeft());
+      state.dailyInteractions.arcadeCandy = (state.dailyInteractions.arcadeCandy || 0) + finalCandies;
+    }
     const firstRuns = firstRunsToday();
-    const firstBonus = rewarded && !firstRuns.includes(gameKey) ? ARCADE_FIRST_RUN_BONUS : 0;
+    const firstBonus = rewarded && !own && !firstRuns.includes(gameKey) ? ARCADE_FIRST_RUN_BONUS : 0;
     if (firstBonus) firstRuns.push(gameKey);
     const xpEarned = rewarded ? Math.max(2, Math.min(5, Math.floor(score / 35))) : 0;
     addRewards(xpEarned, finalCandies + firstBonus);
@@ -1456,8 +1524,19 @@ document.addEventListener("DOMContentLoaded", () => {
       Điểm số: <strong>${score}</strong> ${isNewBest ? "🏆 (Kỷ lục mới!)" : ""}<br />
       Thu hoạch: <strong>+${finalCandies + firstBonus} 🍬</strong> và <strong>+${xpEarned} thân mật</strong>!
       ${firstBonus ? `<br /><small>🌟 Lần đầu chơi trò này hôm nay: đã gồm +${firstBonus} 🍬 thưởng</small>` : ""}
-      ${earnedCandies > finalCandies ? `<br /><small>Hôm nay kẹo từ game đã đủ ${ARCADE_DAILY_CANDY} 🍬, mai chơi tiếp nha!</small>` : ""}
+      ${earnedCandies > finalCandies ? `<br /><small>Hôm nay kẹo ${own ? "của Quán Bánh Mì" : "từ game"} đã đủ ${dailyCap} 🍬, mai chơi tiếp nha!</small>` : ""}
     `;
+    // End-of-run report (Quán Bánh Mì): plain text lines, added with textContent
+    if (Array.isArray(summary) && summary.length) {
+      const list = document.createElement("ul");
+      list.className = "mg-summary";
+      summary.forEach((line) => {
+        const li = document.createElement("li");
+        li.textContent = String(line);
+        list.appendChild(li);
+      });
+      resultBox.appendChild(list);
+    }
     resultBox.classList.remove("hidden");
     const restartBtn = document.getElementById("btnRestartMiniGame");
     if (restartBtn) restartBtn.classList.add("hidden");
@@ -1549,7 +1628,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.BanhMiGame) {
     BanhMiGame.init(mgCanvas, {
       onHudUpdate: handleArcadeHud,
-      onGameOver: (res) => handleArcadeGameOver("banhmi", res)
+      onGameOver: (res) => handleArcadeGameOver("banhmi", res),
+      getRegulars: () => state.banhMiRegulars || {},
+      onRegularsChange: (regulars, became) => handleBanhMiRegulars(regulars, became)
     });
   }
 

@@ -154,7 +154,14 @@
       const problems = [];
       click($("btnPlayMiniGame"));
       await sleep(100);
-      click(doc.querySelector('.arcade-card[data-game="banhmi"]'));
+      // its card carries its own candy line (outside the mini-game cap), today's special and the khách quen count
+      const card = doc.querySelector('.arcade-card[data-game="banhmi"]');
+      const own = card.querySelector(".banhmi-candy-tag");
+      const special = card.querySelector(".banhmi-special-tag");
+      if (!own || !/tính riêng|đủ/.test(own.textContent)) problems.push(`Bánh Mì candy tag: "${own && own.textContent}"`);
+      if (!special || !special.textContent.includes(G.getTodaySpecial().name)) problems.push(`special tag: "${special && special.textContent}"`);
+      if (visible(card.querySelector(".arcade-bonus-tag"))) problems.push("Bánh Mì card shows the arcade first-run bonus");
+      click(card);
       await sleep(150);
       if (G.isPaused()) G.stop();
       click($("btnStartMiniGame"));
@@ -169,11 +176,12 @@
       if (!(await waitFor(() => waiting(), 15000))) problems.push("no customer came to the counter");
       else {
         const c = waiting();
+        const order = c.items[0]; // the first customers order a single item
         const btn = (id) => G.snapshot().layout.buttons.find((b) => b.id === id);
-        const items = c.order.kind === "tra" ? ["tra"] : ["banh", ...c.order.fillings];
+        const items = order.kind === "tra" ? ["tra"] : ["banh", ...order.fillings];
         items.forEach((id) => tapAt(btn(id).x, btn(id).y));
         const tray = G.snapshot().tray;
-        if (!tray || tray.kind !== c.order.kind || tray.fillings.length !== c.order.fillings.length) problems.push(`tray after taps: ${JSON.stringify(tray)}`);
+        if (!tray || tray.kind !== order.kind || tray.fillings.length !== order.fillings.length) problems.push(`tray after taps: ${JSON.stringify(tray)}`);
         tapAt(c.x, G.snapshot().layout.customerY);
         await sleep(50);
         const s = G.snapshot();

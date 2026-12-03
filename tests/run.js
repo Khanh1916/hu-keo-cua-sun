@@ -398,9 +398,13 @@ check("economy: decor affordable in ~2–3 months, mini-game candy capped per da
   if (total < 4000 || total > 10000) out.push(`decor costs ${total} in total; at ~90–105 candy/day it should be 4,000–10,000 (≈ 1.5–3.5 months)`);
   prices.forEach((p, i) => { if (i && p < prices[i - 1]) out.push(`${data.decorItems[i].id} (${p}) is cheaper than the item before it`); });
   // Run the real handleArcadeGameOver + arcadeCandyLeft against stub state/DOM
-  const el = () => ({ textContent: "", innerHTML: "", classList: { add() {}, remove() {} } });
+  const el = () => {
+    const node = { textContent: "", innerHTML: "", className: "", children: [], classList: { add() {}, remove() {} } };
+    node.appendChild = (child) => { node.children.push(child); return child; };
+    return node;
+  };
   const els = {};
-  const doc = { getElementById: (id) => (els[id] = els[id] || el()) };
+  const doc = { getElementById: (id) => (els[id] = els[id] || el()), createElement: () => el() };
   const st = { bestScore: 999, bestFlappy: 999, dailyInteractions: { arcadeCandy: 0, arcadeFirstRuns: [] }, dailyQuests: { gameDone: true } };
   let paid = 0;
   let run;
@@ -410,9 +414,12 @@ check("economy: decor affordable in ~2–3 months, mini-game candy capped per da
 ${(app.match(/const ARCADE_MAX_CANDY = \d+;/) || [""])[0]} const ARCADE_MIN_SCORE_FOR_REWARD = 10;
 ${(app.match(/const ARCADE_DAILY_CANDY = \d+;/) || [""])[0]}
 ${(app.match(/const ARCADE_FIRST_RUN_BONUS = \d+;/) || [""])[0]}
+${(app.match(/const BANHMI_MAX_CANDY = \d+;/) || [""])[0]}
+${(app.match(/const BANHMI_DAILY_CANDY = \d+;/) || [""])[0]}
 function syncDailyReset() {} function saveState() {} function updateQuestDot() {}
 ${extractFunction(app, "firstRunsToday")}
 ${extractFunction(app, "arcadeCandyLeft")}
+${extractFunction(app, "banhMiCandyLeft")}
 ${extractFunction(app, "handleArcadeGameOver")}
 return handleArcadeGameOver;`)(doc, st, (xp, c) => { paid += c; });
   } catch (e) {
@@ -447,9 +454,63 @@ return handleArcadeGameOver;`)(doc, st, (xp, c) => { paid += c; });
   run("banhmi", { score: 40, candies: 1, served: 5, khanhServed: 1 });
   if (st.bestBanhMiServed !== 12) out.push(`bestBanhMiServed = ${st.bestBanhMiServed} after runs of 12 and 5 orders, want 12`);
   if (st.banhMiKhanhServed !== 3) out.push(`banhMiKhanhServed = ${st.banhMiKhanhServed} after 2 + 1 Khánh orders, want 3`);
+  // Quán Bánh Mì is its own candy door (owner, 2026-12-03): it pays after the arcade cap, never touches the arcade
+  // counters or the first-run bonus, and stops at its own per-run and daily caps
+  const bmRun = num("BANHMI_MAX_CANDY");
+  const bmDay = num("BANHMI_DAILY_CANDY");
+  const bmReg = num("BANHMI_REGULAR_CANDY");
+  if (!(bmRun >= 6 && bmRun <= 15)) out.push(`BANHMI_MAX_CANDY = ${bmRun}, keep it 6–15`);
+  if (!(bmDay >= 20 && bmDay <= 60)) out.push(`BANHMI_DAILY_CANDY = ${bmDay}, keep it 20–60 (≈ +20–35 a day for a steady player)`);
+  if (!(bmReg >= 5 && bmReg <= 20)) out.push(`BANHMI_REGULAR_CANDY = ${bmReg}, keep it 5–20 (one-off per neighbour)`);
+  const arcadeBefore = st.dailyInteractions.arcadeCandy;
+  const firstRunsBefore = st.dailyInteractions.arcadeFirstRuns.length;
+  st.bestBanhMi = 999;
+  let before = paid;
+  run("banhmi", { score: 300, candies: 99, served: 20, khanhServed: 0 });
+  if (paid - before !== bmRun) out.push(`a big Bánh Mì run after the arcade cap paid ${paid - before}, want its own per-run cap ${bmRun}`);
+  if (st.dailyInteractions.arcadeCandy !== arcadeBefore) out.push("a Bánh Mì run counted toward the arcade daily cap");
+  if (st.dailyInteractions.arcadeFirstRuns.length !== firstRunsBefore || st.dailyInteractions.arcadeFirstRuns.includes("banhmi"))
+    out.push("a Bánh Mì run used the arcade first-run bonus");
+  for (let i = 0; i < 10; i++) run("banhmi", { score: 300, candies: 99, served: 20, khanhServed: 0 });
+  // the two earlier Bánh Mì runs paid 2 + new best and 1 → they count toward the same daily cap
+  if (st.dailyInteractions.banhMiCandy !== bmDay) out.push(`dailyInteractions.banhMiCandy = ${st.dailyInteractions.banhMiCandy} after many runs, want ${bmDay}`);
+  if (!/Quán Bánh Mì[\s\S]*đủ/.test(els.mgResultBox.innerHTML)) out.push("the result screen doesn't say the Bánh Mì daily candy is used up");
+  before = paid;
+  run("banhmi", { score: 300, candies: 99, served: 20, khanhServed: 0, summary: ["⭐ 5/20 món hoàn hảo"] });
+  if (paid !== before) out.push(`a Bánh Mì run after its daily cap paid ${paid - before}`);
+  const summaryList = els.mgResultBox.children.find((c) => c.className === "mg-summary");
+  if (!summaryList || summaryList.children.length !== 1 || summaryList.children[0].textContent !== "⭐ 5/20 món hoàn hảo")
+    out.push("the Bánh Mì summary lines are not listed (as textContent) in the result box");
+  // khách quen: paid once per neighbour, even if reported twice
+  let regPaid = 0;
+  let toasts = 0;
+  const regState = { banhMiRegulars: {} };
+  let onReg;
+  try {
+    onReg = new Function("state", "addRewards", "showToast", "saveState",
+      `${(app.match(/const BANHMI_REGULAR_CANDY = \d+;/) || [""])[0]}
+${extractFunction(app, "handleBanhMiRegulars")}
+return handleBanhMiRegulars;`)(regState, (xp, c) => { regPaid += c; }, () => { toasts++; }, () => {});
+  } catch (e) {
+    out.push(`cannot load handleBanhMiRegulars (${e.message})`);
+  }
+  if (onReg) {
+    onReg({ chi_mai: { stars: 4, regular: false } }, null);
+    onReg({ chi_mai: { stars: 5, regular: true } }, { id: "chi_mai", name: "Chị Mai" });
+    onReg({ chi_mai: { stars: 5, regular: true } }, { id: "chi_mai", name: "Chị Mai" });
+    onReg({ chi_mai: { stars: 4, regular: false } }, null);
+    if (regPaid !== bmReg) out.push(`becoming khách quen twice paid ${regPaid}, want ${bmReg} once`);
+    if (toasts !== 1) out.push(`${toasts} khách quen toasts, want 1`);
+    if (!regState.banhMiRegulars.chi_mai || !regState.banhMiRegulars.chi_mai.regular) out.push("khách quen status was lost when the stars dropped");
+  }
+  if (!/banhMiRegulars: \{\}/.test(app.slice(0, app.indexOf("ownedDecor:"))) || !/NESTED_KEYS = \[[^\]]*"banhMiRegulars"/.test(app))
+    out.push("banhMiRegulars must be in DEFAULT_STATE and NESTED_KEYS");
+  if (!/getRegulars:[\s\S]{0,80}banhMiRegulars/.test(app) || !/onRegularsChange:[\s\S]{0,80}handleBanhMiRegulars/.test(app))
+    out.push("BanhMiGame.init must read and save the regulars through app.js");
   const di = app.slice(app.indexOf("dailyInteractions: {"), app.indexOf("dailyStudy: {"));
   if (!/arcadeCandy: 0/.test(di)) out.push("arcadeCandy missing from DEFAULT_STATE.dailyInteractions (daily reset)");
   if (!/arcadeFirstRuns: \[\]/.test(di)) out.push("arcadeFirstRuns missing from DEFAULT_STATE.dailyInteractions");
+  if (!/banhMiCandy: 0/.test(di)) out.push("banhMiCandy missing from DEFAULT_STATE.dailyInteractions (daily reset)");
   if (!/state\.dailyInteractions = \{ \.\.\.freshDefaults\(\)\.dailyInteractions/.test(extractFunction(app, "syncDailyReset")))
     out.push("syncDailyReset must deep-copy dailyInteractions (it holds an array; a shallow copy shares it between days)");
   if (!/addRewards\(QUEST_XP, QUEST_CANDY\)/.test(app) || !/quest-reward-val[\s\S]{0,120}QUEST_CANDY/.test(app))
@@ -679,12 +740,11 @@ check("every arcade game is wired: meta, best score, pause list, exit list, init
 })());
 
 // Quán Bánh Mì Cay: run the real game headless (stub canvas/audio/sprites, manual requestAnimationFrame).
-check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry customers end the run, 60 Hz = 120 Hz", (() => {
+const banhMiHarness = (() => {
   const vm = require("vm");
   const src = read("js/game_banhmi.js");
-  const out = [];
-  const make = () => {
-    let seed = 7;
+  const make = (opts = {}) => {
+    let seed = opts.seed || 7;
     const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
     const listeners = {};
     const winListeners = {};
@@ -713,9 +773,15 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
     vm.createContext(sb);
     vm.runInContext(src, sb);
     const G = sb.window.BanhMiGame;
-    const result = { overs: [] };
-    G.init(canvas, { onHudUpdate() {}, onGameOver: (r) => result.overs.push(r) });
+    const result = { overs: [], regularCalls: [] };
+    G.init(canvas, {
+      onHudUpdate() {},
+      onGameOver: (r) => result.overs.push(r),
+      getRegulars: () => opts.regulars || {},
+      onRegularsChange: (regs, became) => result.regularCalls.push({ regs, became })
+    });
     let t = 0;
+    let stepHook = null;
     const run = (ms, hz = 60) => {
       const step = 1000 / hz;
       for (let e = 0; e < ms; e += step) {
@@ -723,6 +789,7 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
         const cb = rafCb;
         rafCb = null;
         if (cb) cb(t);
+        if (stepHook) stepHook(G.snapshot(), t);
       }
     };
     const tap = (x, y) => listeners.pointerdown({ clientX: x, clientY: y, preventDefault() {} });
@@ -730,9 +797,55 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
       const b = G.snapshot().layout.buttons.find((x) => x.id === id);
       tap(b.x, b.y);
     };
+    const tapStove = () => tap(G.snapshot().layout.stove.x, G.snapshot().layout.stove.y);
     const tapCustomer = (c) => tap(c.x, G.snapshot().layout.customerY);
-    return { G, run, tapIng, tapCustomer, result, winListeners, sounds };
+    const g = { G, run, tap, tapIng, tapStove, tapCustomer, result, winListeners, sounds, now: () => t };
+    g.setStepHook = (fn) => { stepHook = fn; }; // called with a snapshot after every frame
+    // Build one item of an order (bread, fillings in the bubble's order, eggs from the stove) and hand it over
+    g.serveItem = (c, item) => {
+      if (item.kind === "tra") g.tapIng("tra");
+      else {
+        g.tapIng("banh");
+        let prev = "";
+        item.fillings.forEach((f) => {
+          if (f === "trung") {
+            const st = G.snapshot().stove.state;
+            if (st === "burnt") g.tapStove();
+            if (st === "empty" || st === "burnt") g.tapStove();
+            for (let i = 0; i < 50 && G.snapshot().stove.state !== "ready"; i++) run(100);
+            g.tapStove();
+          } else {
+            if (f === prev) run(300); // a second portion (×2) is a separate tap, not a slip
+            g.tapIng(f);
+          }
+          prev = f;
+        });
+      }
+      g.tapCustomer(c);
+    };
+    // Serve every waiting customer until `until(snapshot)` is true (or the run ends)
+    g.serveUntil = (until, maxMs = 240000, onEach) => {
+      for (let ms = 0; ms < maxMs && G.isRunning(); ms += 100) {
+        const s = G.snapshot();
+        if (until(s)) return true;
+        const c = s.customers.find((x) => x.state === "wait");
+        if (c) {
+          if (onEach) onEach(c);
+          const item = G.snapshot().customers.find((x) => x.slot === c.slot).items.find((it) => !it.done);
+          if (item) g.serveItem(c, item);
+        }
+        run(100);
+      }
+      return until(G.snapshot());
+    };
+    return g;
   };
+  return { make, src };
+})();
+
+check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry customers end the run, 60 Hz = 120 Hz", (() => {
+  const { make, src } = banhMiHarness;
+  const out = [];
 
   // 1) serve the first customer correctly
   const a = make();
@@ -743,10 +856,16 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
   if (!first) return ["no customer waiting after 1.2 s"];
   a.tapIng("pate"); // a filling without bread does nothing
   if (a.G.snapshot().tray) out.push("a filling without bread started a sandwich");
-  if (first.order.kind === "tra") a.tapIng("tra");
+  a.tapStove(); // the egg stove is locked at the start
+  if (a.G.snapshot().stove.state !== "empty") out.push("the egg stove worked before 6 orders");
+  if (first.items.length !== 1) out.push(`the first customer ordered ${first.items.length} items (combo orders come later)`);
+  const item = first.items[0];
+  if (item.kind === "tra") a.tapIng("tra");
   else {
     a.tapIng("banh");
-    [...first.order.fillings].reverse().forEach((f) => a.tapIng(f)); // any order of fillings is fine
+    [...item.fillings].reverse().forEach((f) => a.tapIng(f)); // any order of fillings is fine
+    a.tapIng(item.fillings[0]); // before 8 orders a second tap on a filling adds nothing
+    if (a.G.snapshot().tray.fillings.length !== item.fillings.length) out.push("a filling was added twice before ×2 unlocked");
   }
   a.tapCustomer(first);
   s = a.G.snapshot();
@@ -760,23 +879,38 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
   if (!next) out.push("no second customer");
   else {
     const before = s.score;
-    if (next.order.kind === "tra") a.tapIng("banh");
+    if (next.items[0].kind === "tra") a.tapIng("banh");
     else a.tapIng("tra");
     a.tapCustomer(next);
     const after = a.G.snapshot();
     const n2 = after.customers.find((c) => c.slot === next.slot);
     if (after.score !== before) out.push("a wrong order changed the score");
+    if (after.combo !== 0) out.push("a wrong order kept the combo");
     if (!n2 || n2.patience > next.patience - Math.round(next.patienceMax * 0.2)) out.push("a wrong order did not cost patience");
   }
 
-  // 3) nobody served: three customers leave angry, the run ends exactly once
-  a.run(120000);
+  // 3) nobody served: moods sink, three customers leave angry, the run ends exactly once
+  let sawSad = false;
+  let sawIdle = false;
+  for (let ms = 0; ms < 120000; ms += 250) {
+    a.run(250);
+    a.G.snapshot().customers.filter((c) => c.state === "wait").forEach((c) => {
+      const f = c.patience / c.patienceMax;
+      if (f < 0.24 && c.mood === "sad") sawSad = true;
+      if (f > 0.51 && c.mood === "idle") sawIdle = true;
+      if ((f < 0.24 && c.mood !== "sad") || (f > 0.51 && c.mood !== "idle")) out.push(`mood ${c.mood} at ${Math.round(f * 100)} % patience`);
+    });
+  }
+  if (!sawSad || !sawIdle) out.push(`moods: saw idle ${sawIdle}, sad ${sawSad}`);
   s = a.G.snapshot();
   if (a.G.isRunning()) out.push(`still running after 2 idle minutes (lives ${s.lives})`);
   if (a.result.overs.length !== 1) out.push(`onGameOver called ${a.result.overs.length} times`);
-  else if (typeof a.result.overs[0].score !== "number" || !a.result.overs[0].reason) out.push("game-over result lacks score/reason");
-  else if (typeof a.result.overs[0].served !== "number" || typeof a.result.overs[0].khanhServed !== "number")
-    out.push("game-over result lacks served/khanhServed (Quán Bánh Mì achievements)");
+  else {
+    const r = a.result.overs[0];
+    if (typeof r.score !== "number" || !r.reason) out.push("game-over result lacks score/reason");
+    if (typeof r.served !== "number" || typeof r.khanhServed !== "number") out.push("game-over result lacks served/khanhServed (Quán Bánh Mì achievements)");
+    if (!Array.isArray(r.summary) || !r.summary.some((l) => /hoàn hảo/.test(l))) out.push("game-over result lacks the end-of-run summary");
+  }
   const over = extractFunction(app, "handleArcadeGameOver");
   const statsAt = over.indexOf("state.bestBanhMiServed");
   if (statsAt < 0 || !/state\.banhMiKhanhServed/.test(over)) out.push("handleArcadeGameOver does not save the Bánh Mì stats");
@@ -816,6 +950,153 @@ check("Quán Bánh Mì Cay: serve, wrong order, fillings need bread, 3 angry cus
   p.run(500);
   if (p.G.snapshot().customers.find((c) => c.slot === w0.slot).patience >= w0.patience) out.push("resume did not continue the run");
   if (/setTimeout|setInterval/.test(src)) out.push("game_banhmi.js uses setTimeout/setInterval (use update() steps)");
+  return out;
+})());
+
+check("Quán Bánh Mì Cay: unlocks, combo ×, egg stove, ×2 fillings, two-item orders, special, rush, khách quen", (() => {
+  const { make } = banhMiHarness;
+  const out = [];
+  const g = make({ regulars: { chi_mai: { stars: 4, regular: false }, anh_tuan: { stars: 2, regular: false } } });
+  g.G.start();
+  g.run(1000);
+
+  // Bubbles stay small: at most 4 icons (6 for the special), never a 5th filling for normal customers
+  const seen = new Set();
+  let refillChecked = false;
+  const watch = (c) => {
+    const key = `${c.slot}:${c.kind}:${c.patienceMax}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      const pending = c.items;
+      const bread = pending.find((it) => it.kind === "banh");
+      const icons = (bread ? (bread.full ? 2 : new Set(bread.fillings).size) : 0) + (pending.some((it) => it.kind === "tra") ? 1 : 0);
+      if (icons > (c.kind === "special" ? 6 : 4)) out.push(`${c.kind}'s bubble needs ${icons} icons`);
+      if (c.items.length > 1 && g.G.snapshot().served < 5) out.push(`a ${c.items.length}-item order before 5 orders served`);
+    }
+    // Two-item order: let patience fall, deliver one item, patience comes back (~30 %)
+    if (!refillChecked && c.items.filter((it) => !it.done).length >= 2) {
+      refillChecked = true;
+      for (let i = 0; i < 200 && g.G.snapshot().customers.find((x) => x.slot === c.slot).patience > c.patienceMax * 0.55; i++) g.run(100);
+      const before = g.G.snapshot().customers.find((x) => x.slot === c.slot);
+      g.serveItem(before, before.items.find((it) => !it.done));
+      const after = g.G.snapshot().customers.find((x) => x.slot === c.slot);
+      if (!after || after.state !== "wait") out.push("a two-item customer left after the first item");
+      else if (after.patience < before.patience + before.patienceMax * 0.25) out.push(`patience ${before.patience} → ${after.patience} after the first of two items (want ~+30 %)`);
+    }
+  };
+
+  // Serve correctly until 6 orders: no egg stove before, egg stove after
+  g.serveUntil((s) => s.served >= 5, 240000, watch);
+  if (g.G.snapshot().eggUnlocked) out.push("egg stove unlocked before 6 orders");
+  g.serveUntil((s) => s.served >= 6, 60000, watch);
+  let s = g.G.snapshot();
+  if (!s.eggUnlocked) out.push("egg stove still locked after 6 orders");
+  if (s.combo < 6 || s.mult !== 1.5) out.push(`combo ${s.combo}, multiplier ×${s.mult} after 6 right deliveries in a row (want ×1.5)`);
+
+  // Egg: fry → ready after 3 s → taking it needs bread → burnt after 4 more s → pan clean 1.5 s later
+  if (g.G.snapshot().tray) g.tapIng("bo");
+  if (g.G.snapshot().stove.state === "burnt") g.run(1600);
+  if (g.G.snapshot().stove.state === "ready") { g.tapIng("banh"); g.tapStove(); g.tapIng("bo"); }
+  g.tapStove();
+  if (g.G.snapshot().stove.state !== "cooking") out.push(`tapping the stove gave ${g.G.snapshot().stove.state}, want cooking`);
+  g.run(2900);
+  if (g.G.snapshot().stove.state !== "cooking") out.push("the egg was ready before 3 s");
+  g.run(200);
+  if (g.G.snapshot().stove.state !== "ready") out.push("the egg was not ready after 3 s");
+  g.tapStove(); // no bread in hand: the egg stays in the pan
+  if (g.G.snapshot().stove.state !== "ready" || g.G.snapshot().tray) out.push("an egg was taken without bread");
+  g.run(4100);
+  if (g.G.snapshot().stove.state !== "burnt") out.push("an egg left 4 s after it was ready did not burn");
+  g.run(1600);
+  if (g.G.snapshot().stove.state !== "empty") out.push("the pan was not cleaned 1.5 s after the egg burnt");
+  // the same timing at 120 Hz
+  g.tapStove();
+  g.run(3100, 120);
+  if (g.G.snapshot().stove.state !== "ready") out.push("egg timing depends on the frame rate");
+  g.tapIng("banh");
+  g.tapStove();
+  if (!(g.G.snapshot().tray && g.G.snapshot().tray.fillings.includes("trung"))) out.push("a ready egg did not go into the bánh mì");
+  g.tapIng("bo");
+
+  // ×2: after 8 orders a second tap on a filling adds a second portion, but a slip within 0.2 s does not
+  g.serveUntil((s2) => s2.served >= 8, 120000, watch);
+  if (!g.G.snapshot().doublesUnlocked) out.push("×2 fillings still locked after 8 orders");
+  if (g.G.snapshot().tray) g.tapIng("bo");
+  g.tapIng("banh");
+  g.tapIng("pate");
+  g.run(50);
+  g.tapIng("pate");
+  if (g.G.snapshot().tray.fillings.length !== 1) out.push("a double-tap within 0.2 s added a second portion");
+  g.run(300);
+  g.tapIng("pate");
+  if (g.G.snapshot().tray.fillings.join() !== "pate,pate") out.push(`second portion: tray ${g.G.snapshot().tray.fillings.join()}`);
+  g.run(300);
+  g.tapIng("pate");
+  if (g.G.snapshot().tray.fillings.length !== 2) out.push("a third portion of the same filling was added");
+  g.tapIng("bo");
+
+  // The special customer comes once from 10 orders and pays its bonus candy
+  const candyBefore = g.G.snapshot().candies;
+  g.serveUntil((s2) => s2.special.served, 180000, watch);
+  s = g.G.snapshot();
+  if (!s.special.spawned || !s.special.served) out.push(`special customer: spawned ${s.special.spawned}, served ${s.special.served}`);
+  if (s.candies - candyBefore < 3) out.push(`serving the special paid ${s.candies - candyBefore} candy in the run, want ≥ 3`);
+
+  // Rush: warning → 20 s "on" (more customers) → 5 s calm with no new customers → waiting again (watched every frame)
+  const starts = {};
+  const order = [];
+  let spawnsInCalm = 0;
+  const n = g.G.snapshot().rush.count + 1; // the next rush, whatever phase this run is in now
+  let lastId = Math.max(0, ...g.G.snapshot().customers.map((c) => c.id));
+  g.setStepHook((s2, now) => {
+    const key = `${s2.rush.state}${s2.rush.count}`;
+    if (!(key in starts)) {
+      starts[key] = now;
+      order.push(s2.rush.state);
+    }
+    const newest = Math.max(lastId, ...s2.customers.map((c) => c.id));
+    if (newest > lastId && s2.rush.state === "calm" && s2.rush.count === n) spawnsInCalm += newest - lastId;
+    lastId = newest;
+  });
+  g.serveUntil((s2) => s2.rush.count >= n && s2.rush.state === "wait", 200000, watch);
+  g.setStepHook(null);
+  if (order.join(">").indexOf("warn>on>calm>wait") < 0) out.push(`rush states ${order.join(" → ")}`);
+  else {
+    const onMs = starts[`calm${n}`] - starts[`on${n}`];
+    const calmMs = starts[`wait${n}`] - starts[`calm${n}`];
+    if (Math.abs(onMs - 20000) > 50) out.push(`rush lasted ${Math.round(onMs)} ms, want 20 s`);
+    if (Math.abs(calmMs - 5000) > 50) out.push(`calm after the rush lasted ${Math.round(calmMs)} ms, want 5 s`);
+  }
+  if (spawnsInCalm) out.push(`${spawnsInCalm} new customers walked in during the calm after a rush`);
+  if (!refillChecked) out.push("never met a two-item order to check the patience refill");
+
+  // Khách quen: Chị Mai had 4 stars; one quick order makes her a regular (reported once with `became`)
+  g.serveUntil((s2) => s2.regulars.chi_mai.regular, 200000, watch);
+  const becameCalls = g.result.regularCalls.filter((c) => c.became && c.became.id === "chi_mai");
+  if (!g.G.snapshot().regulars.chi_mai.regular) out.push("Chị Mai never became khách quen");
+  if (becameCalls.length !== 1) out.push(`Chị Mai's khách quen was reported ${becameCalls.length} times`);
+  if (!g.result.regularCalls.some((c) => c.regs.anh_tuan && c.regs.anh_tuan.stars > 2)) out.push("Anh Tuấn's stars never went up");
+  if (g.G.getPeople().length !== 6 || !g.G.getTodaySpecial().name) out.push("getPeople / getTodaySpecial broken");
+  // Today's special follows the local day and cycles through the list
+  const names = new Set();
+  for (let d = 0; d < 7; d++) names.add(g.G.getTodaySpecial(new Date(2026, 11, 1 + d, 12)).name);
+  if (names.size !== 7) out.push(`7 days gave ${names.size} different specials`);
+  if (g.G.getTodaySpecial(new Date(2026, 11, 3, 0, 30)).name !== g.G.getTodaySpecial(new Date(2026, 11, 3, 23, 30)).name)
+    out.push("the special changes during the day");
+
+  // A finished run reports the summary with the special, rush and egg lines
+  g.G.stop();
+  const h = make();
+  h.G.start();
+  h.serveUntil((s2) => s2.special.served && s2.rush.count >= 1, 300000);
+  h.run(300000); // stop serving: the shop closes
+  const r = h.result.overs[0];
+  if (!r) out.push("the long run never ended");
+  else {
+    ["món đặc biệt", "giờ tan học", "trứng"].forEach((word) => {
+      if (!r.summary.some((l) => l.toLowerCase().includes(word))) out.push(`summary has no "${word}" line: ${r.summary.join(" | ")}`);
+    });
+  }
   return out;
 })());
 
