@@ -43,7 +43,9 @@ window.RoomScene = (() => {
     smile: 0,
     hurry: false,
     poke: newPoke(),
-    walking: false // moved this step (legs step)
+    walking: false, // moved this step (legs step)
+    puff: 0, // steps left fanning himself after being hugged too many times in a row
+    puffPending: false
   };
 
   const bong = {
@@ -80,8 +82,19 @@ window.RoomScene = (() => {
     hurry: false,
     poke: newPoke(),
     taps: 0, // quick taps while awake: the 3rd within 2.5 s makes her shy
-    tapMemory: 0
+    tapMemory: 0,
+    wait: 0, // steps left holding up a finger ("đợi em đọc nốt trang") after a tap while she reads
+    interrupted: false // tapped during this reading: she finishes the page, then turns to him
   };
+
+  // "Not now" moods (nothing pays): hugs less than 20 s apart add up; from the 4th in a row Khánh is smothered — he still
+  // hugs her, then fans himself for a moment ("ngộp anh rồi"). A tap while Ngọc reads gets a raised finger: she finishes
+  // the page (~5.5 s), then closes the book and asks what he wanted.
+  const HUG_STREAK_MEMORY = 1200; // steps (20 s)
+  const SMOTHER_AT = 4;
+  const PUFF_STEPS = 150;
+  const READ_FINISH = 330;
+  const hugStreak = { count: 0, memory: 0 };
 
   // Cuddle in bed ("Ôm anh" while both are asleep): Khánh scoots over (t 0 → 1) and lays his arm across her
   const bedHug = { timer: 0, t: 0, pending: false };
@@ -303,6 +316,13 @@ window.RoomScene = (() => {
       if (ngoc.mode === "sleep") {
         const level = pokeSleeper(ngoc);
         if (onInteractFn) onInteractFn("ngoc", { asleep: true, level });
+      } else if (ngoc.mode === "read") {
+        // reading: she holds up a finger and finishes the page first (a second tap doesn't make the page any longer)
+        const again = ngoc.interrupted;
+        ngoc.wait = 100;
+        if (!again) ngoc.modeTimer = READ_FINISH;
+        ngoc.interrupted = true;
+        if (onInteractFn) onInteractFn("ngoc", { reading: true, again });
       } else if (ngoc.mode === "wander" && registerNgocTap()) {
         // the third quick tap: she covers her cheeks, all shy
         ngoc.state = "shy";
@@ -456,13 +476,14 @@ window.RoomScene = (() => {
   }
 
   // "Ôm anh": Ngọc walks to Khánh's nearest side and hugs him for ~2.5 s. At bedtime, once either of them is in bed, it is
-  // a cuddle lying down instead (the other one hurries to bed first).
+  // a cuddle lying down instead (the other one hurries to bed first). Returns { smothered }: the 4th daytime hug or more
+  // less than 20 s apart (the app then picks a "ngộp anh rồi" line; the rewards don't change).
   function triggerHug() {
     const ngocAsleep = ngoc.mode === "sleep";
     const khanhAsleep = khanh.mode === "sleep";
     if (ngocAsleep && khanhAsleep) {
       startBedHug();
-      return;
+      return { smothered: false };
     }
     if (ngocAsleep || khanhAsleep) {
       bedHug.pending = true;
@@ -474,14 +495,20 @@ window.RoomScene = (() => {
         khanh.mode = "toBed";
         khanh.hurry = true;
       }
-      return;
+      return { smothered: false };
     }
+    hugStreak.count = hugStreak.memory > 0 ? hugStreak.count + 1 : 1;
+    hugStreak.memory = HUG_STREAK_MEMORY;
+    const smothered = hugStreak.count >= SMOTHER_AT;
+    if (smothered) khanh.puffPending = true;
+    khanh.puff = 0;
     if (ngoc.mode === "hug") {
       ngoc.hugTimer = Math.max(ngoc.hugTimer, 90);
-      return;
+      return { smothered };
     }
     endScene(false); // tea, the bean bag, a stroll…: she gets up and hugs him
     ngoc.mode = "toKhanh";
+    return { smothered };
   }
 
   function isRainingNow() {
@@ -506,6 +533,8 @@ window.RoomScene = (() => {
   function endNgocActivity(smile) {
     ngoc.mode = "wander";
     ngoc.hurry = false;
+    ngoc.wait = 0;
+    ngoc.interrupted = false;
     ngoc.state = smile ? "happy" : "idle";
     ngoc.stateTimer = smile ? 45 : 0;
     ngoc.targetX = ngoc.x;
@@ -514,6 +543,11 @@ window.RoomScene = (() => {
 
   function spawnSleepZ(x, y) {
     particles.push({ x, y, vy: -0.3, vx: 0.18, life: 80, maxLife: 80, kind: "z", color: "#8E9BD6" });
+  }
+
+  // A drop of sweat flying off Khánh's head (smothered by hugs)
+  function spawnSweat(x, y) {
+    particles.push({ x, y, vy: 0.25, vx: Math.random() < 0.5 ? -0.3 : 0.3, life: 40, maxLife: 40, kind: "sweat" });
   }
 
   function spawnMusicNote(x = 180, y = 92) {
@@ -559,7 +593,7 @@ window.RoomScene = (() => {
   }
 
   const ngocFree = () => ngoc.mode === "wander" && ngoc.state !== "happy" && ngoc.state !== "shy";
-  const khanhFree = () => khanh.mode === "free" && khanh.state === "idle";
+  const khanhFree = () => khanh.mode === "free" && khanh.state === "idle" && khanh.puff === 0;
   const bongFree = () => bong.mode === "free" && bong.state !== "happy";
 
   // Whether an activity can start now (decor placed, time of day, both of them free, none running)
@@ -1006,6 +1040,12 @@ window.RoomScene = (() => {
     }
     if (khanh.mode === "scene") return; // updateScene moves him
     if (khanh.state === "dance" && khanh.stateTimer % 40 === 20) spawnMusicNote(khanh.x, khanh.y - 38);
+    if (khanh.puff > 0) {
+      // "phù…": fans himself on the spot for a moment after too many hugs
+      khanh.puff--;
+      khanh.targetX = khanh.x;
+      if (khanh.puff % 45 === 30) spawnSweat(khanh.x + 7, khanh.y - 34);
+    }
     const heldByHug = ngoc.mode === "toKhanh" || ngoc.mode === "hug";
     if (khanh.mode === "free" && bedtime && !heldByHug) khanh.mode = "toBed";
     if (khanh.mode === "toBed") {
@@ -1096,6 +1136,7 @@ window.RoomScene = (() => {
     if (bedtime && scene.kind) endScene(false); // 22:00: off to bed, whatever they were doing
     if (fishScare > 0) fishScare--;
     if (ngoc.tapMemory > 0 && --ngoc.tapMemory === 0) ngoc.taps = 0;
+    if (hugStreak.memory > 0 && --hugStreak.memory === 0) hugStreak.count = 0;
     updateStorm();
     // Update Khánh
     updateKhanh(bedtime);
@@ -1196,6 +1237,15 @@ window.RoomScene = (() => {
         ngoc.stateTimer = 45;
         ngoc.targetX = ngoc.x;
         ngoc.pauseTimer = 120;
+        if (khanh.puffPending) {
+          khanh.puffPending = false;
+          if (khanh.mode === "free") {
+            khanh.puff = PUFF_STEPS;
+            khanh.state = "idle";
+            khanh.stateTimer = 0;
+            spawnSweat(khanh.x + 7, khanh.y - 34);
+          }
+        }
       }
     } else if (ngoc.mode === "toBong") {
       // Walk to Bông's side (Bông is held in place while she comes), then pet her
@@ -1230,10 +1280,22 @@ window.RoomScene = (() => {
         ngoc.state = "read";
         ngoc.dir = 1;
         ngoc.modeTimer = 360;
+        ngoc.wait = 0;
+        ngoc.interrupted = false;
       }
     } else if (ngoc.mode === "read") {
       ngoc.modeTimer--;
-      if (ngoc.modeTimer <= 0) endNgocActivity(true);
+      if (ngoc.wait > 0) ngoc.wait--;
+      if (ngoc.modeTimer <= 0) {
+        const called = ngoc.interrupted;
+        endNgocActivity(true);
+        if (called) {
+          // page finished: she closes the book and turns to him ("Xong rồi nè, anh gọi em à?")
+          ngoc.stateTimer = 90;
+          for (let i = 0; i < 2; i++) setTimeout(() => spawnHeart(ngoc.x, ngoc.y - 32, "#F49CB8"), i * 120);
+          if (onInteractFn) onInteractFn("readDone");
+        }
+      }
     } else if (ngoc.mode === "watch") {
       // Stands under the window and watches the rain; gives up early if the rain stops
       ngoc.modeTimer--;
@@ -2055,6 +2117,11 @@ window.RoomScene = (() => {
         px(ctx, bx - 1, by - 7, 3, 1, "#FFFFFF");
         px(ctx, bx - 1, by - 6, 3, 5, p.color);
         px(ctx, bx - 1, by, 3, 2, p.color);
+      } else if (p.kind === "sweat") {
+        const sx = Math.round(p.x);
+        const sy = Math.round(p.y);
+        px(ctx, sx, sy, 1, 1, "#D6F0FF");
+        px(ctx, sx - 1, sy + 1, 3, 2, "#7EC8F2");
       } else if (p.kind === "z") {
         const zx = Math.round(p.x);
         const zy = Math.round(p.y);
@@ -2126,6 +2193,7 @@ window.RoomScene = (() => {
       look: { khanh: khanhLook(), ngoc: ngocLook() },
       storm: { flash: storm.flash, next: storm.next },
       fishScare,
+      notNow: { hugStreak: hugStreak.count, puff: khanh.puff, wait: ngoc.wait, interrupted: ngoc.interrupted },
       pendingOutfits: [...pendingOutfits],
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
@@ -2164,6 +2232,7 @@ window.RoomScene = (() => {
       return ["idle", { walk }];
     }
     const extra = { walk };
+    if (khanh.mode === "free" && khanh.state === "idle" && khanh.puff > 0) return ["idle", { walk, prop: "fan" }];
     if (khanh.mode === "free" && khanh.state === "idle") {
       const prop = weatherProp();
       if (prop) {
@@ -2183,6 +2252,7 @@ window.RoomScene = (() => {
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire")) return ["pose", {}];
       return [ngoc.state === "walk" ? "walk" : "idle", {}];
     }
+    if (ngoc.mode === "read") return ["read", { wait: ngoc.wait > 0 }];
     const extra = {};
     if (ngoc.mode === "wander" && (ngoc.state === "idle" || ngoc.state === "walk")) {
       const prop = weatherProp();

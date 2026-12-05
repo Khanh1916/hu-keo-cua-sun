@@ -1109,7 +1109,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function handleHug() {
     AudioManager.playHug();
     RoomScene.triggerKhanhHappy("happy");
-    if (RoomScene.triggerHug) RoomScene.triggerHug(); // Ngọc runs over and hugs Khánh
+    const hug = RoomScene.triggerHug ? RoomScene.triggerHug() : null; // Ngọc runs over and hugs Khánh
     state.hugCount++;
 
     syncDailyReset();
@@ -1165,6 +1165,8 @@ document.addEventListener("DOMContentLoaded", () => {
       // 0 XP / 0 Candy
     }
 
+    // The 4th hug or more less than 20 s apart: "ngộp anh rồi" (only the line changes, the rewards above stay)
+    if (hug && hug.smothered && DATA.notNowLines) speech = pickRandom(DATA.notNowLines.hugged).item;
     // At bedtime (22:00–06:00) the hug is a cuddle in bed: goodnight lines, same reward rules as above
     if (RoomScene.isBedtime && RoomScene.isBedtime() && DATA.sleepLines) speech = pickRandom(DATA.sleepLines.hug).item;
     showSpeech("Anh Khánh", speech);
@@ -1250,13 +1252,15 @@ document.addEventListener("DOMContentLoaded", () => {
     showSpeech(asleep ? "Anh Khánh 😴" : "Anh Khánh 🕰️", line);
   }
 
-  // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc): lines only,
-  // never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
+  // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc, Ngọc done
+  // reading): lines only, never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
+  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone"];
+  // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book) never talk over a line
+  // already showing, or while a window covers the room
+  const AUTO_MOMENTS = ["together", "thunder", "readDone"];
   function speakRoomMoment(who, detail) {
-    // Things that happen by themselves (an activity starting, thunder) never talk over a line already showing, or
-    // while a window covers the room
     const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
-    if ((who === "together" || who === "thunder") && busy) return;
+    if (AUTO_MOMENTS.includes(who) && busy) return;
     if (who === "mirror") {
       const lines = (DATA.mirrorLines && DATA.mirrorLines[detail.person]) || [];
       if (!lines.length) return;
@@ -1272,6 +1276,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (who === "together") {
       const lines = (DATA.togetherLines && DATA.togetherLines[detail.kind]) || [];
       if (lines.length) showSpeech("Anh Khánh 💕", pickRandom(lines).item);
+    } else if (who === "readDone") {
+      const lines = (DATA.notNowLines && DATA.notNowLines.doneReading) || [];
+      if (lines.length) showSpeech("Ngọc 😊", pickRandom(lines).item);
     }
   }
 
@@ -1304,6 +1311,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else if (who === "bong") {
         handlePetBong(detail.asleep);
+      } else if (who === "ngoc" && detail.reading) {
+        // Tapped while she reads: "đợi em đọc nốt trang" (no XP/candy)
+        AudioManager.playClick();
+        const nn = DATA.notNowLines || {};
+        showSpeech("Ngọc 📖", pickRandom(nn[detail.again ? "readingAgain" : "reading"] || ["Đợi em tí nhé 📖"]).item);
       } else if (who === "ngoc" && detail.shy) {
         // Three quick taps: she gets shy (no XP/candy either)
         AudioManager.playClick();
@@ -1312,7 +1324,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Just affection: no XP/candy (hug/pet already carry the daily rewards)
         AudioManager.playClick();
         showSpeech("Anh Khánh 💕", pickRandom(DATA.ngocCompliments || ["Em xinh lắm đó! 💕"]).item);
-      } else if (["mirror", "clock", "thunder", "fish", "together"].includes(who)) {
+      } else if (ROOM_MOMENTS.includes(who)) {
         speakRoomMoment(who, detail);
       } else if (who === "photos") {
         AudioManager.playClick();

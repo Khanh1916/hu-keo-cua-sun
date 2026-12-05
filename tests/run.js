@@ -1741,10 +1741,14 @@ check("room activities pay nothing; lines exist; the shop sends new clothes to t
   const cb = app.slice(app.indexOf("RoomScene.init("), app.indexOf("RoomScene.init(") + 3000);
   const shy = cb.slice(cb.indexOf("detail.shy"), cb.indexOf("} else if", cb.indexOf("detail.shy")));
   if (!shy || /addRewards/.test(shy)) out.push("the shy branch is missing or pays");
-  if (!/\["mirror", "clock", "thunder", "fish", "together"\]\.includes\(who\)/.test(cb)) out.push("room moments are not routed to speakRoomMoment");
+  const listOf = (name) => { const m = app.match(new RegExp(`const ${name} = \\[([^\\]]*)\\]`)); return m ? m[1].split(",").map((x) => x.trim().replace(/"/g, "")) : []; };
+  const routed = listOf("ROOM_MOMENTS");
+  ["mirror", "clock", "thunder", "fish", "together"].forEach((k) => { if (!routed.includes(k)) out.push(`room moment "${k}" is not in ROOM_MOMENTS`); });
+  if (!/ROOM_MOMENTS\.includes\(who\)/.test(cb)) out.push("room moments are not routed to speakRoomMoment");
   if (!/state\.wornOutfits\[item\.who\] = item\.id;\s*RoomScene\.showOutfit\(item\.who\)/.test(app)) out.push("buying an outfit does not send them to the mirror");
   if (!/if \(state\.wornOutfits\[item\.who\]\) RoomScene\.showOutfit\(item\.who\)/.test(app)) out.push("wearing an outfit does not send them to the mirror");
-  if (!/\(who === "together" \|\| who === "thunder"\) && busy/.test(moment)) out.push("automatic lines can talk over another line / under a modal");
+  const auto = listOf("AUTO_MOMENTS");
+  if (!/AUTO_MOMENTS\.includes\(who\) && busy\) return/.test(moment) || !auto.includes("together") || !auto.includes("thunder")) out.push("automatic lines can talk over another line / under a modal");
   const d = data;
   if (!Array.isArray(d.shyLines) || d.shyLines.length < 3) out.push("shyLines needs ≥ 3 lines");
   ["ngoc", "khanh", "bong"].forEach((k) => { if (!d.mirrorLines || !(d.mirrorLines[k] || []).length) out.push(`mirrorLines.${k} missing`); });
@@ -1759,6 +1763,95 @@ check("room activities pay nothing; lines exist; the shop sends new clothes to t
   if (new Set(all).size !== all.length) out.push("a room-activity line is duplicated");
   if (!/drawDecor\(ctx, "tea_table", frame, placed, \{ teapotHeld, cupsHeld \}\)/.test(room)) out.push("the tea table does not hide the teapot / cups while they are in hand");
   if (!/placed\.includes\("couple_mugs"\) && !cupsHeld/.test(room)) out.push("the couple mugs stay on the table while they drink from them");
+  return out;
+})());
+
+check("not now: hugs in a row smother Khánh (he fans himself), a tap while Ngọc reads waits for the page; nothing pays", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+
+  // Daytime: hugs 3 s apart — the first three are plain, the 4th and 5th smother him
+  let g = make({ at: [10, 0] });
+  g.run(500);
+  const res = [];
+  for (let i = 0; i < 5; i++) { res.push(g.R.triggerHug().smothered); g.run(3000); }
+  if (res.join() !== "false,false,false,true,true") out.push(`smothered for 5 quick hugs: ${res.join()} (want false ×3, then true)`);
+  // after the hug he fans himself (paper fan, sweat), then stops
+  let fanned = false;
+  g.hook = (s) => { if (s.ngoc.mode !== "hug" && s.look.khanh[1].prop === "fan" && s.notNow.puff > 0) fanned = true; };
+  g.until((s) => s.ngoc.mode !== "hug" && s.ngoc.mode !== "toKhanh", 10000);
+  g.run(500);
+  g.hook = null;
+  if (!fanned) out.push("after a smothered hug Khánh never fanned himself");
+  g.run(3000);
+  if (snap(g).notNow.puff !== 0 || snap(g).look.khanh[1].prop === "fan") out.push("Khánh keeps fanning himself more than 3 s after the hug");
+  // 21 s without a hug: the streak is forgotten
+  g.run(21000);
+  if (g.R.triggerHug().smothered) out.push("a hug 21 s after the last one is still smothered (streak never forgotten)");
+  // hugs spaced 21 s apart never add up
+  g = make({ at: [10, 0] });
+  g.run(500);
+  const spaced = [];
+  for (let i = 0; i < 5; i++) { spaced.push(g.R.triggerHug().smothered); g.run(21000); }
+  if (spaced.some(Boolean)) out.push(`hugs 21 s apart smothered him: ${spaced.join()}`);
+  // at night it is a cuddle in bed: never smothered
+  g = make({ at: [23, 30] });
+  g.run(200);
+  const night = [];
+  for (let i = 0; i < 5; i++) { night.push(g.R.triggerHug().smothered); g.run(1000); }
+  if (night.some(Boolean)) out.push(`night cuddles smothered him: ${night.join()}`);
+
+  // Reading: a tap gets a raised finger, she finishes the page (~5.5 s, same at 60 / 120 Hz), then says she is done
+  const finish = {};
+  for (const hz of [60, 120]) {
+    const h = make({ at: [21, 30], placed: ["bookshelf"], seed: 5 });
+    if (!h.until((s) => s.ngoc.mode === "read", 600000, hz)) { out.push(`${hz} Hz: Ngọc never read a book in 10 min`); continue; }
+    h.run(500, hz);
+    h.tapWho("ngoc");
+    let t0 = h.clock.now;
+    const first = h.taps[h.taps.length - 1];
+    if (first.who !== "ngoc" || !first.reading || first.again) out.push(`${hz} Hz: tapping reading Ngọc reported ${JSON.stringify(first)}`);
+    if (!snap(h).look.ngoc[1].wait) out.push(`${hz} Hz: no raised finger after the tap`);
+    h.run(1000, hz);
+    h.tapWho("ngoc");
+    h.tapWho("ngoc");
+    const again = h.taps.slice(-2);
+    if (!again.every((x) => x.reading && x.again)) out.push(`${hz} Hz: more taps while reading reported ${JSON.stringify(again)}`);
+    if (snap(h).ngoc.state === "shy" || snap(h).ngoc.mode !== "read") out.push(`${hz} Hz: three taps while reading made her ${snap(h).ngoc.mode}/${snap(h).ngoc.state} (want still reading)`);
+    h.run(2500, hz);
+    if (snap(h).look.ngoc[1].wait) out.push(`${hz} Hz: the finger stays up 2.5 s after the last tap`);
+    let doneAt = null;
+    h.hook = (s, now) => { if (doneAt === null && h.taps.some((x) => x.who === "readDone")) doneAt = now; };
+    h.run(6000, hz);
+    if (doneAt === null) { out.push(`${hz} Hz: no readDone 8 s after the tap`); continue; }
+    finish[hz] = doneAt - t0;
+    if (finish[hz] < 5000 || finish[hz] > 6000) out.push(`${hz} Hz: she finished ${finish[hz]} ms after the tap (want ~5.5 s)`);
+    if (snap(h).ngoc.mode === "read") out.push(`${hz} Hz: still reading after readDone`);
+  }
+  if (finish[60] && finish[120] && Math.abs(finish[60] - finish[120]) > 100) out.push(`finishing the page takes ${finish[60]} vs ${finish[120]} ms at 60 / 120 Hz`);
+  // reading untapped ends quietly
+  {
+    const h = make({ at: [21, 30], placed: ["bookshelf"], seed: 5 });
+    h.until((s) => s.ngoc.mode === "read", 600000);
+    h.until((s) => s.ngoc.mode !== "read", 10000);
+    if (h.taps.some((x) => x.who === "readDone")) out.push("readDone said after a reading nobody interrupted");
+  }
+
+  // Nothing pays; the lines exist; the hug only swaps the line
+  const hug = extractFunction(app, "handleHug");
+  if (!/hug && hug\.smothered && DATA\.notNowLines\) speech = /.test(hug)) out.push("handleHug does not use the smothered line");
+  if ((hug.match(/addRewards/g) || []).length !== 2) out.push("handleHug's reward calls changed");
+  const cb = app.slice(app.indexOf("RoomScene.init("), app.indexOf("RoomScene.init(") + 3500);
+  const reading = cb.slice(cb.indexOf("detail.reading"), cb.indexOf("} else if", cb.indexOf("detail.reading")));
+  if (!reading || /addRewards/.test(reading)) out.push("the reading branch is missing or pays");
+  const auto = (app.match(/const AUTO_MOMENTS = \[([^\]]*)\]/) || [])[1] || "";
+  if (!auto.includes('"readDone"')) out.push("readDone can talk over another line (not in AUTO_MOMENTS)");
+  const nn = data.notNowLines || {};
+  ["hugged", "reading", "readingAgain", "doneReading"].forEach((k) => {
+    const l = nn[k] || [];
+    if (l.length < 3 || new Set(l).size !== l.length || l.some((x) => typeof x !== "string" || !x.trim())) out.push(`notNowLines.${k} needs ≥ 3 different lines`);
+  });
   return out;
 })());
 

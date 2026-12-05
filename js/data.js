@@ -86,6 +86,32 @@ window.GAME_DATA = {
       "Ư… meo… (Bông kêu khe khẽ trong mơ, chắc đang mơ thấy cá 🐟)"
     ]
   },
+  // "Not now" moods (2026-12-05). Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
+  // hugged = the 4th "Ôm anh" or more less than 20 s apart (Khánh, then he fans himself); reading = Ngọc tapped while she
+  // reads (again = tapped once more before the page is done); doneReading = she closes the book and turns to him.
+  notNowLines: {
+    hugged: [
+      "Thôi thôi, ngộp anh rồi 😆 cho anh thở tí đã nào!",
+      "Ôm chặt thế này anh hết thở luôn đấy 😆 nghỉ tí rồi ôm tiếp nhé.",
+      "Phù… nóng quá, để anh quạt tí đã 😆 lát ôm tiếp.",
+      "Em định ôm anh cả ngày à? Ngộp mà vẫn thích 😆"
+    ],
+    reading: [
+      "Đợi em đọc nốt trang này đã 📖",
+      "Suỵt, sắp đến đoạn hay rồi, anh đợi em tí nhé!",
+      "Một tí thôi, em đọc hết trang là xong ngay!"
+    ],
+    readingAgain: [
+      "Anh này! Một tí nữa thôi mà 😤",
+      "Kiên nhẫn tí nào, còn mấy dòng nữa thôi!",
+      "Anh cứ chọc em thế thì em đọc mãi không xong đâu 😤"
+    ],
+    doneReading: [
+      "Xong rồi nè! Anh gọi em có việc gì thế? 😊",
+      "Đọc xong rồi đây, giờ em là của anh 😊",
+      "Hết trang rồi, anh muốn gì nào? 😊"
+    ]
+  },
   // Room activities (2026-12-03). None of them pays anything. Agent-written copy (northern style): the owner should
   // proofread it (section 19 of noi-dung-can-duyet.md).
   // shy = Ngọc tapped three times quickly; mirror = someone shows off (new) clothes in the mirror; clock = tap the wall

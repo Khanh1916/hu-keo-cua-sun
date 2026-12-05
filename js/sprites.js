@@ -333,7 +333,8 @@ window.PixelSprites = (() => {
   // Draw Ngọc: tóc đen tết đuôi sam vắt qua vai trái của Ngọc (bên phải màn hình), kính gọng đen to, má hồng, áo phông kem rộng trễ một bên vai (lộ dây áo đen),
   // quần đùi jean nhạt, dép lê hồng. States: idle | walk | happy | sleepy | dance | read ("hug" is drawn like "happy": the
   // room swaps both characters for drawHugCouple during a hug). dir = side she faces (-1 left, 1 right).
-  // dance = sways and raises one arm, then the other (to the vinyl music); read = holds an open book, eyes down.
+  // dance = sways and raises one arm, then the other (to the vinyl music); read = holds an open book, eyes down
+  // (extra.wait: one hand up with a finger raised, "đợi em đọc nốt trang").
   // stretch = vươn vai after getting out of bed: both arms up in a V, eyes shut, a yawn.
   // hold = holds Khánh's hand (he stands 22 px to her left; her hand at x-2..0 / y+17..18); shy = hands over her cheeks,
   // blushing (tapped three times); startle = jumps at a thunderclap, eyes wide; pose = hand on her hip and a V sign by
@@ -489,6 +490,15 @@ window.PixelSprites = (() => {
         px(ctx, x + 18, y + 2, 1, 2, HAND); // the V
         px(ctx, x + 20, y + 2, 1, 2, HAND);
       };
+    } else if (reading && extra.wait) {
+      // "đợi em đọc nốt trang": the viewer-right hand leaves the book and goes up, one finger raised
+      leftDown();
+      afterHead = () => {
+        px(ctx, x + 18, y + 12, 3, 3, TEE);
+        px(ctx, x + 19, y + 8, 2, 4, FOREARM);
+        px(ctx, x + 18, y + 6, 3, 2, HAND);
+        px(ctx, x + 19, y + 3, 1, 3, HAND); // the finger
+      };
     } else if (prop === "fan") {
       leftDown();
       afterHead = () => {
@@ -542,8 +552,8 @@ window.PixelSprites = (() => {
       px(ctx, x + 13, y + 15, 3, 1, "#C9B8A8");
       px(ctx, x + 13, y + 17, 3, 1, "#C9B8A8");
       if (frame % 150 < 12) px(ctx, x + 12, y + 12, 4, 3, "#FFFDF7"); // page turning
-      px(ctx, x + 3, y + 16, 2, 2, SKIN); // hands
-      px(ctx, x + 17, y + 16, 2, 2, SKIN);
+      px(ctx, x + 3, y + 16, 2, 2, SKIN); // hands (one is up while she asks him to wait)
+      if (!extra.wait) px(ctx, x + 17, y + 16, 2, 2, SKIN);
     }
 
     // Head: rounded (narrower forehead row, tapered cheeks and chin); the back hair shows around the jaw
