@@ -1192,7 +1192,7 @@ check("Quán Bánh Mì Cay: unlocks, combo ×, egg stove, ×2 fillings, two-item
   g.serveUntil((s2) => s2.special.served, 180000, watch);
   s = g.G.snapshot();
   if (!s.special.spawned || !s.special.served) out.push(`special customer: spawned ${s.special.spawned}, served ${s.special.served}`);
-  if (s.candies - candyBefore < 3) out.push(`serving the special paid ${s.candies - candyBefore} candy in the run, want ≥ 3`);
+  if (s.candies - candyBefore < 5) out.push(`serving the special paid ${s.candies - candyBefore} candy in the run, want >= 5`);
 
   // Rush: warning → 20 s "on" (more customers) → 5 s calm with no new customers → waiting again (watched every frame)
   const starts = {};

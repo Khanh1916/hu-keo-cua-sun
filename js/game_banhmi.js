@@ -504,15 +504,15 @@ window.BanhMiGame = (() => {
     if (wasRegular) points += 10;
     if (c.kind === "khanh") {
       points += 5;
-      gain += 1;
+      gain += 2;
       khanhServed++;
     }
     if (c.kind === "special") {
       points += 40;
-      gain += 3;
+      gain += 5;
       specialServed = true;
     }
-    if (served % 4 === 0) gain += 1;
+    if (served % 2 === 0) gain += 1;
     points = Math.round(points * mult);
     score += points;
     candies += gain;
