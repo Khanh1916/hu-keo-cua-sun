@@ -66,7 +66,7 @@ window.CrossingGame = (() => {
     }
 
     const coins = [];
-    if (Math.random() < 0.52) {
+    if (Math.random() < 0.65) {
       coins.push({
         col: 1 + Math.floor(Math.random() * 8),
         kind: Math.random() < 0.35 ? "heart" : "candy",
@@ -171,7 +171,7 @@ window.CrossingGame = (() => {
 
       const ptsGain = 10 + (streak >= 3 ? (streak - 2) * 3 : 0);
       score += ptsGain;
-      if (maxRowReached % 8 === 0) candies += 1;
+      if (maxRowReached % 6 === 0) candies += 1;
 
       if (streak >= 3) {
         AudioManager.playCombo(streak);
@@ -186,8 +186,8 @@ window.CrossingGame = (() => {
         bannerTimer = 110;
         AudioManager.playPowerup();
       } else if (maxRowReached === 20) {
-        candies += 1;
-        bannerText = "📍 Tới Lạch Tray ăn bánh đa cua! +1 🍬";
+        candies += 2;
+        bannerText = "📍 Tới Lạch Tray ăn bánh đa cua! +2 🍬";
         bannerTimer = 110;
         AudioManager.playPowerup();
       } else if (maxRowReached === 35) {
@@ -195,9 +195,9 @@ window.CrossingGame = (() => {
         bannerText = "📍 Về Thủy Nguyên uống Cing House! +2 🍬";
         bannerTimer = 120;
         AudioManager.playPowerup();
-      } else if (maxRowReached > 35 && maxRowReached % 25 === 0) {
-        candies += 1;
-        bannerText = `📍 Siêu tốc ${maxRowReached} bước! +1 🍬`;
+      } else if (maxRowReached > 35 && maxRowReached % 20 === 0) {
+        candies += 2;
+        bannerText = `📍 Siêu tốc ${maxRowReached} bước! +2 🍬`;
         bannerTimer = 100;
         AudioManager.playPowerup();
       }
