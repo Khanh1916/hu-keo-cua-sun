@@ -680,11 +680,43 @@ window.NonLaGame = (() => {
     });
   }
 
+  // Sky: a dithered blue → cream gradient, a low morning sun behind hazy far hills, soft clouds drifting left (the hat runs
+  // right). Reduced motion: the clouds hold still.
+  const SKY = ["#BFE2F8", "#CDE9FA", "#DBEFFB", "#E7F4FF", "#F1F5F6", "#F9F6EE", "#FFF7EC"];
+  const SKY_CLOUD = {
+    edgeTop: "rgba(255, 255, 255, 0.6)", top: "#FFFFFF", body: "#F5F9FC", under: "#DCE8F1", edgeUnder: "rgba(220, 232, 241, 0.6)"
+  };
+  const reduceMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  // A rounded hill: one row per pixel of height, widest at the base
+  function drawMound(cx, baseY, halfW, h, col) {
+    for (let r = 0; r < h; r++) {
+      const t = (r + 1) / h;
+      const w = Math.round(halfW * Math.sqrt(1 - (1 - t) * (1 - t)));
+      PixelSprites.px(ctx, cx - w, baseY - h + r, w * 2, 1, col);
+    }
+  }
+
+  function drawSky() {
+    const P = PixelSprites;
+    const calm = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+    const f = calm ? 0 : frame;
+    const clip = { x0: 0, y0: 0, x1: 240, y1: 226 };
+    P.drawSkyBands(ctx, 0, 0, 240, 196, SKY);
+    P.px(ctx, 0, 196, 240, 30, SKY[SKY.length - 1]);
+    P.drawSun(ctx, 206, 158, 8, { core: "#FFFBEA", rim: "#FFE7A6", glow: "255, 232, 170" }, 5, clip);
+    drawMound(48, 190, 70, 22, "#DCEBD6");
+    drawMound(172, 192, 86, 30, "#D3E6CF");
+    const cx = (start, speed, w) => P.cloudX(start, -speed, f, 0, 240, w);
+    P.drawSoftCloud(ctx, cx(120, 0.12, 27), 3, "puffy", SKY_CLOUD, clip);
+    P.drawSoftCloud(ctx, cx(30, 0.08, 17), 122, "small", SKY_CLOUD, clip);
+    P.drawSoftCloud(ctx, cx(170, 0.1, 17), 142, "small", SKY_CLOUD, clip);
+  }
+
   function draw() {
     const px = PixelSprites.px;
 
-    px(ctx, 0, 0, 240, 226, "#FFF7EC");
-    px(ctx, 0, 0, 240, 120, "#E7F4FF");
+    drawSky();
 
     px(ctx, 0, 185, 90, 41, "#CCE6BE");
     px(ctx, 70, 175, 110, 51, "#B8DBAA");

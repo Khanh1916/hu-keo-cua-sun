@@ -2629,6 +2629,18 @@ check("Hứng Kẹo sky: pastel gradient, pale sun, drifting soft clouds; Fever 
   if (!h.frame().some((c) => c.name === "drawSun")) out.push("no sun in the Hứng Kẹo sky");
   return out;
 })());
+check("Nón Lá sky: blue → cream gradient, low sun behind hazy far hills, soft clouds drift in steps, calm when asked", (() => {
+  const out = gameSkyBasics("js/game_nonla.js", "NonLaGame");
+  const h = gameSkyHarness("js/game_nonla.js", "NonLaGame");
+  h.run(300);
+  const fr = h.frame();
+  const sun = fr.find((c) => c.name === "drawSun");
+  if (!sun) out.push("no sun in the Nón Lá sky");
+  else if (sun.a[2] - sun.a[3] < 120) out.push(`the sun (y ${sun.a[2]}) sits behind the question box`);
+  const sky = fr.findIndex((c) => c.name === "drawSkyBands");
+  if (sky !== 0) out.push("the sky is not the first thing drawn");
+  return out;
+})());
 check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stares), butterfly; rare, timed in steps, nothing pays", (() => {
   const { make } = roomHarness;
   const out = [];
