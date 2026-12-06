@@ -2300,56 +2300,131 @@ window.RoomScene = (() => {
     }
   }
 
+  // ---------- The sky in the window (real clock; nothing to set) ----------
+  // Slots: dawn 5–6, day 6–16, golden hour 16–17:30, dusk 17:30–19, twilight 19–20, night 20–5 (rain: grey by day,
+  // mauve at sunset, slate at night). Six bands top → bottom over the 50 rows above the hills, dithered by PixelSprites.
+  const WINDOW_SKY = {
+    dawn: ["#232A55", "#3B3F70", "#6A5A86", "#B07A8E", "#E59E8C", "#F6C79A"],
+    day: ["#6DB8EE", "#80C3F2", "#94CEF5", "#A9D8F8", "#C0E3FA", "#D9EEFC"],
+    golden: ["#7DAFDF", "#9DBEDC", "#C4C6CB", "#E8CBA9", "#F8D292", "#FFE2A6"],
+    dusk: ["#4E4A8C", "#7B5A9E", "#B5689C", "#E58096", "#F7A28A", "#FFC98C"],
+    twilight: ["#151B40", "#232A57", "#3A3B6E", "#5D4C7E", "#8A5E84", "#B87A86"],
+    night: ["#0E1330", "#141A3C", "#1A2147", "#212952", "#2A305E", "#363A6A"],
+    rainDay: ["#7F97A9", "#8EA4B4", "#9DB1BF", "#AEBFCB", "#BFCDD7", "#CDD9E1"],
+    rainDusk: ["#6B6E8A", "#7F7A93", "#958A9C", "#A99AA3", "#BBAAAA", "#C9B8B0"],
+    rainNight: ["#1C2230", "#232A3A", "#2A3244", "#323A4D", "#3A4356", "#434C5F"]
+  };
+  const cloudPal = (edgeTop, top, body, under, edgeUnder) => ({ edgeTop, top, body, under, edgeUnder });
+  const WINDOW_CLOUDS = {
+    day: cloudPal("rgba(255, 255, 255, 0.55)", "#FFFFFF", "#F2F7FB", "#D3E2EE", "rgba(211, 226, 238, 0.55)"),
+    golden: cloudPal("rgba(255, 246, 230, 0.55)", "#FFF6E6", "#F6E2CC", "#E3B79C", "rgba(227, 183, 156, 0.55)"),
+    dusk: cloudPal("rgba(160, 120, 170, 0.6)", "#C28FB6", "#E99FA9", "#F7B39A", "#FFC48E"),
+    twilight: cloudPal("rgba(80, 72, 120, 0.55)", "#4D4676", "#5E527D", "#7A5E84", "#9A6E86"),
+    dawn: cloudPal("rgba(110, 96, 140, 0.55)", "#7A6A98", "#A07A9C", "#D69292", "#F6B48E"),
+    night: cloudPal("rgba(64, 72, 120, 0.45)", "#363E6D", "#2B3260", "#252B54", "rgba(37, 43, 84, 0.5)"),
+    rain: cloudPal("rgba(150, 166, 180, 0.6)", "#A3B2BE", "#8B9CA9", "#738591", "rgba(115, 133, 145, 0.6)"),
+    rainNight: cloudPal("rgba(64, 74, 90, 0.6)", "#46505F", "#3A4351", "#303845", "rgba(48, 56, 69, 0.6)")
+  };
+  // [x, y, size, seed] inside the window (away from the moon in the top-right pane and the mullions)
+  const WINDOW_STARS = [
+    [30, 1, 1, 1], [34, 24, 1, 2], [3, 29, 1, 3], [41, 3, 2, 4], [44, 17, 1, 5], [48, 8, 1, 6], [50, 25, 3, 7],
+    [73, 4, 1, 8], [73, 21, 2, 9], [69, 28, 1, 10], [41, 28, 1, 11], [5, 36, 2, 12], [13, 42, 1, 13], [21, 35, 1, 14],
+    [28, 40, 3, 15], [33, 45, 1, 16], [43, 38, 1, 17], [52, 35, 2, 18], [58, 44, 1, 19], [66, 38, 1, 20], [71, 43, 2, 21],
+    [47, 45, 1, 22]
+  ];
+  // City lights on the far hills at night: [x, y, seed] inside the window
+  const WINDOW_LIGHTS = [[8, 53, 1], [17, 56, 2], [16, 46, 3], [26, 51, 4], [38, 47, 5], [44, 55, 6], [53, 52, 7], [57, 46, 8], [61, 57, 9], [70, 54, 10]];
+
+  function windowSkySlot(now) {
+    const t = now.getHours() + now.getMinutes() / 60;
+    if (t >= 5 && t < 6) return "dawn";
+    if (t >= 6 && t < 16) return "day";
+    if (t >= 16 && t < 17.5) return "golden";
+    if (t >= 17.5 && t < 19) return "dusk";
+    if (t >= 19 && t < 20) return "twilight";
+    return "night";
+  }
+
+  // The sun's path through the window from 6:00 (rising behind the hills on the right) to 19:00 (setting behind them).
+  function windowSunPos(now, wx, wy) {
+    const u = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 13));
+    return { x: wx + 70 - Math.round(26 * u), y: wy + 50 - Math.round(42 * Math.sin(Math.PI * u)) };
+  }
+
+  function drawWindowSky(slot, isRaining, wx, wy, ww) {
+    const clip = { x0: wx, y0: wy, x1: wx + ww, y1: wy + 50 };
+    const calm = calmMotion();
+    const f = calm ? 0 : frame;
+    const nightish = slot === "night" || slot === "twilight" || slot === "dawn";
+    const skyKey = isRaining ? (nightish ? "rainNight" : slot === "day" ? "rainDay" : "rainDusk") : slot;
+    PixelSprites.drawSkyBands(ctx, wx, wy, ww, 50, WINDOW_SKY[skyKey]);
+    const now = new Date();
+    if (!isRaining) {
+      if (nightish) {
+        // the faint ones only once the sky is fully dark
+        const stars = slot === "night" ? WINDOW_STARS : WINDOW_STARS.filter((st) => st[2] >= 2);
+        PixelSprites.drawStars(ctx, stars, frame, calm, wx, wy);
+        if (slot !== "dawn") PixelSprites.drawMoon(ctx, wx + 61, wy + 13, 5, moonPhaseNow());
+      } else {
+        const sun = windowSunPos(now, wx, wy);
+        const pal = slot === "day"
+          ? { core: "#FFFDF0", rim: "#FFF0B8", glow: "255, 246, 200" }
+          : slot === "golden"
+            ? { core: "#FFF3C4", rim: "#FFD77A", glow: "255, 214, 140" }
+            : { core: "#FFE08A", rim: "#FFB15E", glow: "255, 170, 110" };
+        PixelSprites.drawSun(ctx, sun.x, sun.y, slot === "dusk" ? 5 : 4, pal, slot === "day" ? 4 : 5, clip);
+      }
+    }
+    // Clouds drift slowly to the right (one window width in about 2.5 min; faster in the rain) and come back round
+    const cx = (start, speed, w) => PixelSprites.cloudX(start, speed, f, wx, wx + ww, w);
+    if (isRaining) {
+      const pal = WINDOW_CLOUDS[nightish ? "rainNight" : "rain"];
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 4, 1 / 40, 27), wy + 4, "puffy", pal, clip);
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 44, 1 / 40, 27), wy + 10, "puffy", pal, clip);
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 26, 1 / 55, 17), wy + 20, "small", pal, clip);
+    } else if (slot === "day" || slot === "golden") {
+      const pal = WINDOW_CLOUDS[slot];
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 6, 1 / 110, 27), wy + 7, "puffy", pal, clip);
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 48, 1 / 150, 17), wy + 24, "small", pal, clip);
+    } else if (slot === "night") {
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 20, 1 / 160, 17), wy + 30, "small", WINDOW_CLOUDS.night, clip);
+    } else {
+      const pal = WINDOW_CLOUDS[slot];
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 2, 1 / 140, 34), wy + 14, "streak", pal, clip);
+      PixelSprites.drawSoftCloud(ctx, cx(wx + 40, 1 / 180, 34), wy + 30, "streak", pal, clip);
+    }
+  }
+
   function drawWindow(tod) {
     const px = PixelSprites.px;
     const wx = 82, wy = 24, ww = 76, wh = 62;
     const weather = window.WeatherEngine ? WeatherEngine.getWeather() : null;
     const isRaining = weather && weather.isRaining;
+    const slot = windowSkySlot(new Date());
+    const dark = slot === "night" || slot === "twilight" || slot === "dawn";
 
-    // 1. Sky background inside window
-    if (isRaining) {
-      px(ctx, wx, wy, ww, wh, "#9BB5C9");
-      px(ctx, wx, wy + 28, ww, 34, "#B8CBD8");
-      // Overcast rain clouds
-      px(ctx, wx + 6, wy + 8, 30, 8, "#7E9AA8");
-      px(ctx, wx + 14, wy + 5, 20, 6, "#6B8594");
-      px(ctx, wx + 40, wy + 12, 28, 7, "#7E9AA8");
-    } else if (tod === "morning") {
-      px(ctx, wx, wy, ww, wh, "#9FD7F9");
-      px(ctx, wx, wy + 32, ww, 30, "#CDECFF");
-      // Fluffy white clouds
-      px(ctx, wx + 8, wy + 10, 22, 6, "#FFFFFF");
-      px(ctx, wx + 13, wy + 6, 12, 5, "#FFFFFF");
-      px(ctx, wx + 48, wy + 16, 18, 5, "#FFFFFF");
-    } else if (tod === "sunset") {
-      px(ctx, wx, wy, ww, 22, "#F7A399");
-      px(ctx, wx, wy + 22, ww, 20, "#F4ACB7");
-      px(ctx, wx, wy + 42, ww, 20, "#FFE5B4");
-      // Warm glowing sunset sun
-      px(ctx, wx + 48, wy + 24, 12, 12, "#FFE066");
-      px(ctx, wx + 49, wy + 25, 10, 10, "#FFF3B0");
-    } else {
-      px(ctx, wx, wy, ww, wh, "#1E2243");
-      px(ctx, wx, wy + 34, ww, 28, "#2B3058");
-      // Twinkling stars
-      const twinkle = Math.floor(frame / 22) % 2 === 0;
-      px(ctx, wx + 10, wy + 8, 2, 2, twinkle ? "#FFF8C9" : "#8E99CC");
-      px(ctx, wx + 34, wy + 14, 2, 2, !twinkle ? "#FFF8C9" : "#8E99CC");
-      px(ctx, wx + 47, wy + 5, 2, 2, "#FFF8C9");
-      px(ctx, wx + 20, wy + 22, 1, 1, "#FFF8C9");
-      // Tonight's moon: its real phase from the lunar calendar, shaded, with a soft halo (top-right pane)
-      PixelSprites.drawMoon(ctx, wx + 61, wy + 13, 5, moonPhaseNow());
-    }
+    // 1. Sky: dithered gradient, sun on its daily path or tonight's moon and stars, soft drifting clouds
+    drawWindowSky(slot, isRaining, wx, wy, ww);
 
     drawSkySights(tod, isRaining);
 
-    // 2. Distant Hải Phòng City skyline / gentle green hills
-    px(ctx, wx, wy + 48, ww, 14, "#7EA172");
-    px(ctx, wx, wy + 52, ww, 10, "#5A7D54");
+    // 2. Distant Hải Phòng City skyline / gentle green hills (dark at night, with a few city lights)
+    const hill = dark ? "#2F4636" : slot === "dusk" ? "#6A8560" : "#7EA172";
+    const hillDk = dark ? "#22362A" : slot === "dusk" ? "#4C6747" : "#5A7D54";
+    px(ctx, wx, wy + 48, ww, 14, hill);
+    px(ctx, wx, wy + 52, ww, 10, hillDk);
     // Tiny distant silhouette trees / rooftops
-    px(ctx, wx + 14, wy + 45, 6, 4, "#5A7D54");
-    px(ctx, wx + 36, wy + 46, 5, 3, "#5A7D54");
-    px(ctx, wx + 54, wy + 44, 8, 5, "#5A7D54");
+    px(ctx, wx + 14, wy + 45, 6, 4, hillDk);
+    px(ctx, wx + 36, wy + 46, 5, 3, hillDk);
+    px(ctx, wx + 54, wy + 44, 8, 5, hillDk);
+    if (dark) {
+      const calm = calmMotion();
+      WINDOW_LIGHTS.forEach(([lx, ly, seed]) => {
+        const period = 240 + seed * 29;
+        const off = !calm && (frame + seed * 71) % period < 40 && seed % 3 === 0; // a few go out now and then
+        if (!off) px(ctx, wx + lx, wy + ly, 1, 1, seed % 2 ? "#FFD98A" : "#FFE9B8");
+      });
+    }
 
     // 3. Iconic Hải Phòng Flamboyant Tree Branch (Cành Hoa Phượng Đỏ)
     // Curved branch extending naturally from left upper corner

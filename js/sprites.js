@@ -2305,6 +2305,202 @@ window.PixelSprites = (() => {
     for (const [dx, dy, len, col] of runs) px(ctx, cx + dx, cy + dy, len, 1, col);
   }
 
+  // ---------- Sky kit: gradient, stars, clouds, sun ----------
+  // Every piece below draws only (no state, no Math.random); anything that moves takes the caller's fixed-step frame.
+
+  // One row with every `every`-th pixel in col (ordered dither).
+  function ditherRow(ctx, x, y, w, col, every, offset) {
+    for (let i = offset % every; i < w; i += every) px(ctx, x + i, y, 1, 1, col);
+  }
+
+  // A pixel-art gradient: equal bands top → bottom; each boundary is softened by four dither rows (25 / 50 / 50 / 25 %,
+  // the two middle rows making one checkerboard). Bands under 6 px keep only the checkerboard.
+  function paintBands(ctx, x, y, w, h, colors, dither = true) {
+    const n = colors.length;
+    const edges = [];
+    for (let k = 0; k <= n; k++) edges.push(Math.round((h * k) / n));
+    for (let k = 0; k < n; k++) px(ctx, x, y + edges[k], w, edges[k + 1] - edges[k], colors[k]);
+    for (let k = 1; dither && k < n; k++) {
+      const above = edges[k] - edges[k - 1];
+      const below = edges[k + 1] - edges[k];
+      if (above < 2 || below < 2) continue;
+      const b = y + edges[k];
+      const wide = above >= 6 && below >= 6;
+      if (wide) ditherRow(ctx, x, b - 2, w, colors[k], 4, 0);
+      ditherRow(ctx, x, b - 1, w, colors[k], 2, 1);
+      ditherRow(ctx, x, b, w, colors[k - 1], 2, 0);
+      if (wide) ditherRow(ctx, x, b + 1, w, colors[k - 1], 4, 3);
+    }
+  }
+
+  // The same gradient, painted once into an offscreen canvas when the page has one and copied from then on. Without one
+  // (headless tests) only the plain bands are painted: the dither rows are hundreds of 1-px rects per frame.
+  const bandCache = new Map();
+  function drawSkyBands(ctx, x, y, w, h, colors) {
+    const key = `${w}x${h}|${colors.join(",")}`;
+    let off = bandCache.get(key);
+    if (off === undefined) {
+      off = null;
+      try {
+        if (typeof document !== "undefined" && typeof document.createElement === "function") {
+          off = document.createElement("canvas");
+          off.width = w;
+          off.height = h;
+          const octx = off.getContext && off.getContext("2d");
+          if (octx) paintBands(octx, 0, 0, w, h, colors);
+          else off = null;
+        }
+      } catch (e) {
+        off = null;
+      }
+      if (bandCache.size > 40) bandCache.clear();
+      bandCache.set(key, off);
+    }
+    if (off) ctx.drawImage(off, Math.round(x), Math.round(y));
+    else paintBands(ctx, x, y, w, h, colors, false);
+  }
+
+  // Stars: [x, y, size, seed] (size 1 faint, 2 bright, 3 bright with a cross glint). Each dims for a moment on its own
+  // beat (period 2.5–4.3 s); calm (prefers-reduced-motion) = no twinkle. (ox, oy) shifts the whole list.
+  function drawStars(ctx, stars, frame, calm, ox = 0, oy = 0) {
+    for (const [sx, sy, size, seed] of stars) {
+      const x = ox + sx;
+      const y = oy + sy;
+      const period = 150 + ((seed * 37) % 110);
+      const t = calm ? period - 1 : (frame + seed * 53) % period;
+      const dim = t < 16;
+      if (size >= 3) {
+        px(ctx, x, y, 1, 1, dim ? "#DDE3FF" : "#FFFFFF");
+        if (!dim) {
+          const arm = t % 90 < 45 || calm ? "rgba(255, 248, 225, 0.6)" : "rgba(255, 248, 225, 0.35)";
+          px(ctx, x - 1, y, 1, 1, arm);
+          px(ctx, x + 1, y, 1, 1, arm);
+          px(ctx, x, y - 1, 1, 1, arm);
+          px(ctx, x, y + 1, 1, 1, arm);
+        }
+      } else if (size === 2) {
+        px(ctx, x, y, 1, 1, dim ? "#AEB8E6" : "#FFF8E1");
+      } else {
+        px(ctx, x, y, 1, 1, dim ? "#565F92" : "#8F9AD0");
+      }
+    }
+  }
+
+  // Soft clouds: puffs [cx, cy, r] and ellipses [cx, cy, rx, ry] on a flat base [x0, y0, x1, y1], in px. Drawn as runs per
+  // row: half-transparent edge pixels, a lit top, the body and a shaded underside. pal = { edgeTop, top, body, under,
+  // edgeUnder }. "streak" is a long thin sunset / dawn cloud (its underside is the edgeUnder colour).
+  const CLOUD_SHAPES = {
+    puffy: { w: 27, h: 11, puffs: [[7, 6.5, 4.2], [13.5, 5, 5], [19.5, 6.6, 3.9], [3.6, 8, 2.8], [23.2, 8.2, 2.7]], base: [2, 7.5, 25, 10] },
+    small: { w: 17, h: 8, puffs: [[5, 4.6, 3.1], [9.6, 3.6, 3.5], [13, 5, 2.5]], base: [1.6, 5, 15.4, 7] },
+    streak: { w: 34, h: 5, puffs: [], ellipses: [[17, 3, 16.5, 1.7], [12, 1.9, 7.5, 1.4], [23.5, 2.2, 5, 1.2]] }
+  };
+  const cloudCache = new Map();
+  function cloudRuns(name) {
+    if (cloudCache.has(name)) return cloudCache.get(name);
+    const sh = CLOUD_SHAPES[name] || CLOUD_SHAPES.puffy;
+    const inside = (i, j) => {
+      if (i < 0 || j < 0 || i >= sh.w || j >= sh.h) return false;
+      const cx = i + 0.5;
+      const cy = j + 0.5;
+      if (sh.base) {
+        const [x0, y0, x1, y1] = sh.base;
+        if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) return true;
+      }
+      if ((sh.ellipses || []).some(([ex, ey, rx, ry]) => ((cx - ex) / rx) ** 2 + ((cy - ey) / ry) ** 2 <= 1)) return true;
+      return sh.puffs.some(([px0, py0, r]) => (cx - px0) ** 2 + (cy - py0) ** 2 <= r * r);
+    };
+    const runs = [];
+    for (let j = 0; j < sh.h; j++) {
+      let run = null;
+      for (let i = 0; i < sh.w; i++) {
+        let cls = null;
+        if (inside(i, j)) {
+          let top = j;
+          while (inside(i, top - 1)) top--;
+          let bot = j;
+          while (inside(i, bot + 1)) bot++;
+          const edge = !inside(i - 1, j) || !inside(i + 1, j) || !inside(i, j - 1) || !inside(i, j + 1);
+          if (edge) cls = j - top <= bot - j ? "edgeTop" : "edgeUnder";
+          else if (j - top <= 1) cls = "top";
+          else if (bot - j <= 1) cls = "under";
+          else cls = "body";
+        }
+        if (cls && run && run[3] === cls && run[0] + run[2] === i) run[2]++;
+        else if (cls) { run = [i, j, 1, cls]; runs.push(run); }
+        else run = null;
+      }
+    }
+    cloudCache.set(name, runs);
+    return runs;
+  }
+
+  // clip = { x0, y0, x1, y1 } (x1 / y1 exclusive): nothing is painted outside it (a window, the sky above a roof).
+  function drawSoftCloud(ctx, x, y, name, pal, clip) {
+    const X = Math.round(x);
+    const Y = Math.round(y);
+    for (const [i, j, len, cls] of cloudRuns(name)) {
+      let x0 = X + i;
+      let x1 = x0 + len;
+      const yy = Y + j;
+      if (clip) {
+        if (yy < clip.y0 || yy >= clip.y1) continue;
+        x0 = Math.max(x0, clip.x0);
+        x1 = Math.min(x1, clip.x1);
+        if (x1 <= x0) continue;
+      }
+      px(ctx, x0, yy, x1 - x0, 1, pal[cls]);
+    }
+  }
+
+  // Where a drifting cloud is now: from `start`, `speed` px per step, wrapping so it re-enters on the left after leaving
+  // on the right of [left, right).
+  function cloudX(start, speed, frame, left, right, w) {
+    const span = right - left + w;
+    return left - w + ((((start - left + w + frame * speed) % span) + span) % span);
+  }
+
+  // A sun: core, rim and a banded glow. pal = { core, rim, glow: "r, g, b", strength }.
+  const SUN_GLOW = [0.32, 0.2, 0.12, 0.07, 0.04, 0.02];
+  const sunCache = new Map();
+  function sunRuns(r, g) {
+    const key = `${r}|${g}`;
+    if (sunCache.has(key)) return sunCache.get(key);
+    const rr = r + 0.5;
+    const runs = [];
+    for (let j = -r - g; j <= r + g; j++) {
+      let run = null;
+      for (let i = -r - g; i <= r + g; i++) {
+        const d = Math.sqrt(i * i + j * j);
+        let cls = null;
+        if (d <= rr - 1.2) cls = "core";
+        else if (d <= rr) cls = "rim";
+        else if (Math.ceil(d - rr) <= g) cls = Math.ceil(d - rr);
+        if (cls !== null && run && run[3] === cls && run[0] + run[2] === i) run[2]++;
+        else if (cls !== null) { run = [i, j, 1, cls]; runs.push(run); }
+        else run = null;
+      }
+    }
+    sunCache.set(key, runs);
+    return runs;
+  }
+
+  function drawSun(ctx, cx, cy, r, pal, glow = 4, clip) {
+    const k = pal.strength == null ? 1 : pal.strength;
+    for (const [i, j, len, cls] of sunRuns(Math.round(r), glow)) {
+      let x0 = Math.round(cx) + i;
+      let x1 = x0 + len;
+      const yy = Math.round(cy) + j;
+      if (clip) {
+        if (yy < clip.y0 || yy >= clip.y1) continue;
+        x0 = Math.max(x0, clip.x0);
+        x1 = Math.min(x1, clip.x1);
+        if (x1 <= x0) continue;
+      }
+      const col = cls === "core" ? pal.core : cls === "rim" ? pal.rim : `rgba(${pal.glow}, ${(SUN_GLOW[cls - 1] * k).toFixed(3)})`;
+      px(ctx, x0, yy, x1 - x0, 1, col);
+    }
+  }
+
   return {
     drawKhanh,
     OUTFIT_IDS: Object.keys(OUTFITS),
@@ -2329,6 +2525,11 @@ window.PixelSprites = (() => {
     drawDecor,
     drawCatchItem,
     drawMoon,
+    drawSkyBands,
+    drawStars,
+    drawSoftCloud,
+    cloudX,
+    drawSun,
     px
   };
 })();

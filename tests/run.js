@@ -1484,6 +1484,7 @@ const roomHarness = (() => {
     wrap("drawMirrorReflection", () => "reflection");
     wrap("drawKhanhLaptop", () => "laptop");
     wrap("drawCardboardBox", () => "box");
+    [["drawSkyBands", "bands"], ["drawStars", "stars"], ["drawSoftCloud", "cloud"], ["drawSun", "sun"], ["drawMoon", "moon"]].forEach(([n, k]) => wrap(n, () => `sky:${k}`));
     vm.runInContext(roomSrc, sb);
     const R = sb.RoomScene;
     const state = {
@@ -2412,6 +2413,77 @@ check("Bông gestures: hold = slow blink, drag = picked up and dropped (bed nap,
   return out;
 })());
 
+check("window sky: real-clock slots, sun on its path, moon and stars at night, soft clouds drift in steps (60 Hz = 120 Hz), calm when asked", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  // the slot and the sun's path, from the real functions
+  const slotFn = Function(`${extractFunction(room, "windowSkySlot")}; return windowSkySlot;`)();
+  const at = (h, m) => ({ getHours: () => h, getMinutes: () => m });
+  const want = [[4, 59, "night"], [5, 30, "dawn"], [6, 0, "day"], [15, 59, "day"], [16, 0, "golden"], [17, 29, "golden"], [17, 30, "dusk"],
+    [18, 59, "dusk"], [19, 0, "twilight"], [19, 59, "twilight"], [20, 0, "night"], [23, 30, "night"]];
+  want.forEach(([h, m, k]) => { if (slotFn(at(h, m)) !== k) out.push(`${h}:${m} is "${slotFn(at(h, m))}", want ${k}`); });
+  const sunFn = Function(`${extractFunction(room, "windowSunPos")}; return windowSunPos;`)();
+  const wx = 82, wy = 24;
+  const rise = sunFn(at(6, 0), wx, wy), noon = sunFn(at(12, 30), wx, wy), set = sunFn(at(19, 0), wx, wy);
+  if (rise.y < wy + 48 || set.y < wy + 48) out.push(`the sun is not behind the hills at 6:00 (${rise.y}) / 19:00 (${set.y})`);
+  if (noon.y > wy + 12) out.push(`the noon sun is low (y ${noon.y})`);
+  for (let h = 6; h <= 19; h++) {
+    const p = sunFn(at(h, 0), wx, wy);
+    if (p.x < wx + 40 || p.x > wx + 72) out.push(`at ${h}:00 the sun leaves the right-hand panes (x ${p.x})`);
+  }
+  // the real render: what each slot draws, all of it inside the window above the hills
+  const inWindow = (set) => [...set].every((c) => { const x = c % 240, y = Math.floor(c / 240); return x >= 82 && x < 158 && y >= 24 && y < 74; });
+  const frameAt = (h, m, opts = {}) => {
+    const g = make(Object.assign({ at: [h, m] }, opts));
+    g.run(500);
+    g.cells.clear();
+    g.record();
+    return g;
+  };
+  [[12, 30, {}, ["bands", "sun", "cloud"], ["moon", "stars"]], [18, 15, {}, ["bands", "sun", "cloud"], ["moon"]],
+    [22, 30, {}, ["bands", "moon", "stars", "cloud"], ["sun"]], [19, 30, {}, ["moon", "stars"], ["sun"]], [5, 30, {}, ["stars"], ["sun", "moon"]],
+    [10, 0, { weather: { isRaining: true, code: 61 } }, ["bands", "cloud"], ["sun", "moon", "stars"]]].forEach(([h, m, opts, has, hasNot]) => {
+    const g = frameAt(h, m, opts);
+    has.forEach((k) => { if (!g.cells.get(`sky:${k}`)) out.push(`${h}:${m}${opts.weather ? " (rain)" : ""} draws no ${k}`); });
+    hasNot.forEach((k) => { if (g.cells.get(`sky:${k}`)) out.push(`${h}:${m}${opts.weather ? " (rain)" : ""} draws a ${k}`); });
+    g.cells.forEach((set, k) => { if (k.startsWith("sky:") && !inWindow(set)) out.push(`${h}:${m}: ${k} paints outside the window sky`); });
+  });
+  // clouds drift with the fixed step: the same place after 20 s at 60 and 120 Hz, moved from the start; still when calm
+  const cloudsAfter = (ms, hz, opts = {}) => {
+    const g = make(Object.assign({ at: [12, 30] }, opts));
+    g.run(ms, hz);
+    g.cells.clear();
+    g.record();
+    return [...(g.cells.get("sky:cloud") || [])].sort().join();
+  };
+  const c0 = cloudsAfter(100, 60), c60 = cloudsAfter(20000, 60), c120 = cloudsAfter(20000, 120);
+  if (c60 === c0) out.push("the window clouds do not drift");
+  if (c60 !== c120) out.push("the clouds drift at a different speed at 120 Hz");
+  if (cloudsAfter(100, 60, { reduceMotion: true }) !== cloudsAfter(20000, 60, { reduceMotion: true })) out.push("the clouds drift although reduced motion is asked for");
+  const starsAt = (ms, opts) => { const g = make(Object.assign({ at: [22, 30] }, opts)); g.run(ms); g.cells.clear(); g.record(); return [...(g.cells.get("sky:stars") || [])].sort().join(); };
+  const calmStars = new Set([0, 1, 2, 3, 4, 5].map((i) => starsAt(500 + i * 700, { reduceMotion: true })));
+  if (calmStars.size !== 1) out.push("the stars twinkle although reduced motion is asked for");
+  const liveStars = new Set([0, 1, 2, 3, 4, 5].map((i) => starsAt(500 + i * 700, {})));
+  if (liveStars.size < 2) out.push("the stars never twinkle");
+  // the gradient: dithered when the page can make an offscreen canvas (painted once, then copied), plain bands otherwise
+  const sb = { window: {} };
+  sb.window = sb;
+  let painted = 0, offRects = 0;
+  sb.document = { createElement: () => ({ getContext: () => { painted++; return { fillStyle: "", fillRect: (x, y, w, h) => { if (w === 1 && h === 1) offRects++; } }; } }) };
+  // eslint-disable-next-line no-new-func
+  Function("window", "document", read("js/sprites.js"))(sb, sb.document);
+  let copies = 0;
+  const target = { fillRect() {}, drawImage() { copies++; } };
+  const bands = ["#000011", "#111122", "#222233", "#333344", "#444455", "#555566"];
+  sb.PixelSprites.drawSkyBands(target, 82, 24, 76, 50, bands);
+  sb.PixelSprites.drawSkyBands(target, 82, 24, 76, 50, bands);
+  if (painted !== 1 || copies !== 2) out.push(`the gradient was painted ${painted}× and copied ${copies}× (want painted once, copied each frame)`);
+  if (offRects < 76 * 5) out.push(`the gradient has ${offRects} dither pixels (want the band edges dithered)`);
+  const skySrc = extractFunction(room, "drawWindowSky");
+  if (/Math\.random/.test(skySrc) || /Math\.random/.test(extractFunction(sprites, "drawStars")) || /Math\.random/.test(extractFunction(sprites, "cloudRuns"))) out.push("the sky uses Math.random");
+  if (!/calmMotion\(\)/.test(skySrc)) out.push("the window sky ignores reduced motion");
+  return [...new Set(out)];
+})());
 check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stares), butterfly; rare, timed in steps, nothing pays", (() => {
   const { make } = roomHarness;
   const out = [];
