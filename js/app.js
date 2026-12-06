@@ -1654,13 +1654,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Per-game payout limits (see handleArcadeGameOver). HUD mirrors the cap so players are not promised more than they get.
-  const ARCADE_MAX_CANDY = 6;
+  const ARCADE_MAX_CANDY = 12;
   const ARCADE_MIN_SCORE_FOR_REWARD = 10;
   // Candy from mini-games per local day (saved in dailyInteractions, so reloading can't reset it). XP keeps flowing.
-  const ARCADE_DAILY_CANDY = 80;
+  const ARCADE_DAILY_CANDY = 150;
   // First rewarded run (score ≥ ARCADE_MIN_SCORE_FOR_REWARD) of each game each day pays this on top, outside the daily cap:
-  // up to 6 × 3 = 18 a day, and it nudges the player to try different games.
-  const ARCADE_FIRST_RUN_BONUS = 3;
+  // up to 5 × 5 = 25 a day, and it nudges the player to try different games.
+  const ARCADE_FIRST_RUN_BONUS = 5;
   // Quán Bánh Mì is outside the mini-game balance above (owner, 2026-12-03): no ARCADE_DAILY_CANDY, no first-run bonus.
   // Its own door: candy earned in the run (1 per 4 orders, +1 per Khánh order, +3 for the daily special) capped per run,
   // its own daily cap, and a one-off payment when a neighbour becomes khách quen (6 neighbours, 60 in total).

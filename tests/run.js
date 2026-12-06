@@ -395,7 +395,7 @@ check("economy: decor affordable in ~2–3 months, mini-game candy capped per da
   const out = [];
   const prices = data.decorItems.map((d) => d.price);
   const total = prices.reduce((a, b) => a + b, 0);
-  if (total < 4000 || total > 10000) out.push(`decor costs ${total} in total; at ~90–105 candy/day it should be 4,000–10,000 (≈ 1.5–3.5 months)`);
+  if (total < 4000 || total > 10000) out.push(`decor costs ${total} in total; at ~160–210 candy/day it should be 4,000–10,000 (≈ 1.5–2 months)`);
   prices.forEach((p, i) => { if (i && p < prices[i - 1]) out.push(`${data.decorItems[i].id} (${p}) is cheaper than the item before it`); });
   // Run the real handleArcadeGameOver + arcadeCandyLeft against stub state/DOM
   const el = () => {
@@ -430,9 +430,9 @@ return handleArcadeGameOver;`)(doc, st, (xp, c) => { paid += c; });
   const perRun = num("ARCADE_MAX_CANDY");
   const bonus = num("ARCADE_FIRST_RUN_BONUS");
   const quest = num("QUEST_CANDY");
-  if (!(cap >= 40 && cap <= 100)) out.push(`ARCADE_DAILY_CANDY = ${cap}, keep it 40–100 (decor pacing)`);
-  if (!(perRun >= 3 && perRun <= 8)) out.push(`ARCADE_MAX_CANDY = ${perRun}, keep it 3–8`);
-  if (!(bonus >= 1 && bonus <= 5)) out.push(`ARCADE_FIRST_RUN_BONUS = ${bonus}, keep it 1–5`);
+  if (!(cap >= 80 && cap <= 180)) out.push(`ARCADE_DAILY_CANDY = ${cap}, keep it 80–180 (decor pacing)`);
+  if (!(perRun >= 6 && perRun <= 16)) out.push(`ARCADE_MAX_CANDY = ${perRun}, keep it 6–16`);
+  if (!(bonus >= 2 && bonus <= 8)) out.push(`ARCADE_FIRST_RUN_BONUS = ${bonus}, keep it 2–8`);
   if (!(quest >= 15 && quest <= 50)) out.push(`QUEST_CANDY = ${quest}, keep it 15–50`);
   // A tiny first run pays nothing and does not use up the first-run bonus
   run("catch", { score: 5, candies: 9 });
