@@ -135,7 +135,7 @@ window.MemoryGame = (() => {
         pairsFound++;
         streak++;
         score += 20 + Math.min(25, streak * 5);
-        if (pairsFound % 3 === 0 && candies < 3) candies++;
+        candies++;
 
         spawnSparkles(c1.x, c1.y, "#67B374");
         spawnSparkles(c2.x, c2.y, "#67B374");
@@ -190,7 +190,8 @@ window.MemoryGame = (() => {
   function handleVictory() {
     running = false;
     // Never pay less than what the HUD already showed (pair-based candies), so the promise matches the payout.
-    const finalCandies = Math.max(candies, turnsLeft >= 5 ? 3 : (turnsLeft >= 2 ? 2 : 1));
+    const clearBonus = turnsLeft >= 5 ? 4 : (turnsLeft >= 2 ? 3 : 2);
+    const finalCandies = candies + clearBonus;
     const finalScore = score + turnsLeft * 12;
     if (window.AudioManager) AudioManager.playCelebration();
 

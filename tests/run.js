@@ -816,6 +816,81 @@ check("every arcade game is wired: meta, best score, pause list, exit list, init
   return out;
 })());
 
+check("Ghép Cặp Kỷ Niệm: pays candy per pair and full victory bonus (not capped at 3)", (() => {
+  const vm = require("vm");
+  const out = [];
+  const src = read("js/game_memory.js");
+  const listeners = {};
+  const texts = [];
+  let rafCb = null;
+  let nextTimerId = 1;
+  let timers = [];
+  const ctxStub = new Proxy({
+    fillText(txt, x, y) { texts.push({ txt, x, y }); },
+    measureText: () => ({ width: 30 })
+  }, {
+    get: (t, k) => (k in t ? t[k] : () => {}),
+    set: (t, k, v) => { t[k] = v; return true; }
+  });
+  const canvas = {
+    width: 240,
+    height: 280,
+    getContext: () => ctxStub,
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    removeEventListener: (type, fn) => { if (listeners[type] === fn) delete listeners[type]; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 280 })
+  };
+  const sb = {
+    window: { AudioManager: new Proxy({}, { get: () => () => {} }) },
+    AudioManager: new Proxy({}, { get: () => () => {} }),
+    PixelSprites: { px() {} },
+    requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
+    cancelAnimationFrame: () => { rafCb = null; },
+    setTimeout: (fn, ms) => { const id = nextTimerId++; timers.push({ id, fn, ms }); return id; },
+    clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); },
+    console
+  };
+  vm.createContext(sb);
+  vm.runInContext(src, sb);
+  const M = sb.window.MemoryGame;
+  const hud = [];
+  const overs = [];
+  M.init(canvas, { onHudUpdate: (h) => hud.push(h), onGameOver: (r) => overs.push(r) });
+  M.start();
+  let now = 1000;
+  const step = (ms) => {
+    for (let e = 0; e < ms; e += 1000 / 60) {
+      now += 1000 / 60;
+      const cb = rafCb;
+      rafCb = null;
+      if (cb) cb(now);
+    }
+  };
+  texts.length = 0;
+  step(20);
+  // Capture the 16 card coordinates by their emoji (row y+20 = 64, 120, 176, 232)
+  const byIcon = {};
+  texts.filter((t) => t.y >= 60 && t.y <= 236 && (Math.round(t.y) - 64) % 56 === 0).forEach((t) => {
+    const k = `${Math.round(t.x)},${Math.round(t.y)}`;
+    if (!byIcon[t.txt]) byIcon[t.txt] = [];
+    if (!byIcon[t.txt].some((p) => p.k === k)) byIcon[t.txt].push({ k, x: t.x, y: t.y });
+  });
+  const pairs = Object.values(byIcon).filter((pts) => pts.length === 2);
+  if (pairs.length !== 8) return [`captured ${pairs.length} pairs during peek, want 8`];
+  step(2000); // end 2s peek
+  const tap = (p) => listeners.pointerdown({ clientX: p.x, clientY: p.y, preventDefault() {} });
+  pairs.forEach(([a, b]) => { tap(a); tap(b); });
+  while (timers.length) { const t = timers.shift(); t.fn(); }
+  if (overs.length !== 1) out.push(`perfect run called onGameOver ${overs.length} times`);
+  else {
+    const r = overs[0];
+    if (r.candies < 10) out.push(`perfect clear paid ${r.candies} candy (still capped low; want >= 10)`);
+    const maxHud = Math.max(...hud.map((h) => h.candies));
+    if (r.candies < maxHud) out.push(`victory paid ${r.candies} < HUD max ${maxHud}`);
+  }
+  return out;
+})());
+
 // Quán Bánh Mì Cay: run the real game headless (stub canvas/audio/sprites, manual requestAnimationFrame).
 const banhMiHarness = (() => {
   const vm = require("vm");
