@@ -196,6 +196,45 @@ window.GAME_DATA = {
   // Khánh reacts in the room to what Ngọc just did in the app (2026-12-06): study = finished a study round (a high five),
   // banhmi = a good Quán Bánh Mì run (he brings two bánh mì), answer = answered today's question (reads it on his phone).
   // Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
+  // Sổ khoảnh khắc (Thành Tựu window, second tab): the first time each of these is seen in the room it is written in the
+  // book; unseen ones show "???" with the hint. app.js momentOf() maps the room's events to these ids. Only the
+  // moments_20 achievement pays (once); seeing a moment pays nothing.
+  moments: [
+    { id: "hug", group: "Hai đứa", emoji: "🤗", name: "Cái ôm", hint: "Bấm “Ôm anh”" },
+    { id: "smother", group: "Hai đứa", emoji: "😵", name: "Ngộp vì được ôm", hint: "Ôm anh liền mấy lần thật nhanh" },
+    { id: "shy", group: "Hai đứa", emoji: "🙈", name: "Ngọc ngại ngùng", hint: "Chạm vào Ngọc ba lần thật nhanh" },
+    { id: "readWait", group: "Hai đứa", emoji: "📖", name: "Đợi em đọc nốt trang", hint: "Chạm vào Ngọc lúc Ngọc đang đọc sách" },
+    { id: "stroll", group: "Hai đứa", emoji: "👫", name: "Dạo bước tay trong tay", hint: "Ghé phòng ban ngày và đợi một lát" },
+    { id: "tea", group: "Hai đứa", emoji: "🍵", name: "Trà chiều", hint: "Có bàn trà, ghé phòng lúc 14–17 giờ" },
+    { id: "beanbag", group: "Hai đứa", emoji: "🛋️", name: "Ngồi ghế lười cùng nhau", hint: "Đặt một chiếc ghế lười trong phòng" },
+    { id: "photo", group: "Hai đứa", emoji: "📸", name: "Chụp ảnh cho em", hint: "Ghé phòng ban ngày và đợi một lát" },
+    { id: "mirror", group: "Hai đứa", emoji: "🪞", name: "Ngắm đồ mới trong gương", hint: "Mặc một bộ đồ mới trong tủ quần áo" },
+    { id: "dance", group: "Hai đứa", emoji: "🎵", name: "Nhảy theo đĩa than", hint: "Bật đĩa than trong phòng" },
+    { id: "thunder", group: "Hai đứa", emoji: "⛈️", name: "Sợ sấm", hint: "Một hôm trời có giông" },
+    { id: "welcome", group: "Hai đứa", emoji: "🏃‍♀️", name: "Mừng em về", hint: "Vắng nhà vài hôm rồi quay lại" },
+    { id: "stretch", group: "Hai đứa", emoji: "🙆", name: "Vươn vai buổi sáng", hint: "Mở app thật sớm, trước 9 giờ sáng" },
+    { id: "sleepyPoke", group: "Hai đứa", emoji: "😴", name: "Chọc người đang ngủ", hint: "Ghé phòng sau 22 giờ" },
+    { id: "bedHug", group: "Hai đứa", emoji: "🛏️", name: "Ôm nhau ngủ", hint: "Bấm “Ôm anh” lúc hai đứa đã đi ngủ" },
+    { id: "c_five", group: "Cử chỉ thân mật", emoji: "🙌", name: "Đập tay", hint: "Giữ tay lên anh Khánh (cấp 1)" },
+    { id: "c_pat", group: "Cử chỉ thân mật", emoji: "🤲", name: "Xoa đầu", hint: "Giữ tay lên anh Khánh (cấp 3)" },
+    { id: "c_kiss", group: "Cử chỉ thân mật", emoji: "💋", name: "Thơm má", hint: "Giữ tay lên anh Khánh (cấp 5)" },
+    { id: "c_slowdance", group: "Cử chỉ thân mật", emoji: "💃", name: "Nhảy chậm", hint: "Giữ tay lên anh Khánh (cấp 8)" },
+    { id: "c_backhug", group: "Cử chỉ thân mật", emoji: "🫂", name: "Ôm từ phía sau", hint: "Giữ tay lên anh Khánh (cấp 12)" },
+    { id: "c_piggy", group: "Cử chỉ thân mật", emoji: "🎒", name: "Cõng em", hint: "Giữ tay lên anh Khánh (cấp 16)" },
+    { id: "water", group: "Mỗi ngày", emoji: "🌱", name: "Tưới cây buổi sáng", hint: "Ghé phòng buổi sáng" },
+    { id: "laptop", group: "Mỗi ngày", emoji: "☕", name: "Trà cho anh lúc làm việc", hint: "Ghé phòng buổi chiều" },
+    { id: "r_study", group: "Mỗi ngày", emoji: "📚", name: "Học xong đập tay", hint: "Học xong một lượt ngoại ngữ" },
+    { id: "r_banhmi", group: "Mỗi ngày", emoji: "🥖", name: "Bánh mì ăn chung", hint: "Bán đắt hàng ở Quán Bánh Mì" },
+    { id: "r_answer", group: "Mỗi ngày", emoji: "📱", name: "Anh đọc câu trả lời", hint: "Trả lời “Câu hỏi hôm nay”" },
+    { id: "blink", group: "Bé Bông", emoji: "😽", name: "Bông chớp mắt chậm", hint: "Giữ tay lên Bông một lúc" },
+    { id: "pickup", group: "Bé Bông", emoji: "🐈", name: "Bế Bông lên", hint: "Kéo Bông đi chỗ khác" },
+    { id: "zoom", group: "Bé Bông", emoji: "💨", name: "Bông chạy loạn buổi tối", hint: "Ghé phòng buổi tối" },
+    { id: "box", group: "Bé Bông", emoji: "📦", name: "Bông trốn trong hộp", hint: "Buổi tối, chạm vào chiếc hộp các-tông" },
+    { id: "star", group: "Ngoài cửa sổ", emoji: "🌠", name: "Ước sao băng", hint: "Ngắm trời đêm thật kỹ" },
+    { id: "rainbow", group: "Ngoài cửa sổ", emoji: "🌈", name: "Cầu vồng sau mưa", hint: "Đợi một cơn mưa tạnh" },
+    { id: "sparrow", group: "Ngoài cửa sổ", emoji: "🐦", name: "Chim sẻ ghé thăm", hint: "Thỉnh thoảng nhìn bậu cửa sổ" },
+    { id: "butterfly", group: "Ngoài cửa sổ", emoji: "🦋", name: "Bướm đậu chậu cây", hint: "Có một vị khách nhỏ hay ghé chậu cây" }
+  ],
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
   // afternoon; Bông's evening zoomies and cardboard box): lines only, they pay nothing
   routineLines: {
@@ -832,7 +871,8 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
     { id: "perfect_cloze", name: "Điền đâu trúng đó", desc: "Đúng 5/5 câu trắc nghiệm Điền từ", reward: 30, emoji: "✏️" },
     { id: "perfect_listen", name: "Tai thính", desc: "Đúng 5/5 câu trắc nghiệm Nghe", reward: 30, emoji: "🎧" },
     { id: "perfect_tone", name: "Bắt trúng thanh điệu", desc: "Đúng 5/5 câu trắc nghiệm Thanh điệu tiếng Trung", reward: 30, emoji: "🎵" },
-    { id: "review_clear", name: "Ôn sạch bách", desc: "Ôn hết mọi từ cần ôn trong tab Ôn hôm nay", reward: 40, emoji: "🔁" }
+    { id: "review_clear", name: "Ôn sạch bách", desc: "Ôn hết mọi từ cần ôn trong tab Ôn hôm nay", reward: 40, emoji: "🔁" },
+    { id: "moments_20", name: "Cuốn sổ dày dần", desc: "Thấy 20 khoảnh khắc trong Sổ khoảnh khắc", reward: 60, emoji: "📔" }
   ],
 
   // "Câu hỏi hôm nay" in the jar modal: one per day, same for the whole day. Agent-written: the owner should proofread.

@@ -1552,6 +1552,80 @@ body {
   background: var(--gold-soft);
 }
 
+/* Sổ khoảnh khắc (second tab of the achievements window) */
+.moment-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.moment-count {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.moment-group {
+  margin: 6px 0 4px;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pink-accent);
+}
+
+.moment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.moment-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 7px;
+  background: #fffdf9;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.moment-card.unseen {
+  background: var(--cream-soft);
+  border-style: dashed;
+  border-color: var(--ink-soft);
+}
+
+.moment-emoji {
+  font-size: 17px;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+.moment-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.moment-name {
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.moment-card.unseen .moment-name {
+  color: var(--ink-soft);
+  letter-spacing: 1px;
+}
+
+.moment-hint {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
 /* Settings */
 .settings-body {
   display: flex;

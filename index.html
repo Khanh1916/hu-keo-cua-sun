@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=108" />
+  <link rel="stylesheet" href="css/style.css?v=109" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -444,8 +444,16 @@
         <h2>🏆 Kỷ Niệm & Thành Tựu</h2>
         <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalAchieve">✕</button>
       </div>
-      <p class="modal-subtitle">Mỗi cột mốc nhỏ đều có kẹo thưởng dành cho "trẻ hiểu chuyện" đó!</p>
+      <div class="shop-tabs" role="tablist">
+        <button class="shop-tab pixel-btn btn-cream btn-sm active" data-achieve-tab="achieve">🏆 Thành tựu</button>
+        <button class="shop-tab pixel-btn btn-cream btn-sm" data-achieve-tab="moments">📔 Sổ khoảnh khắc</button>
+      </div>
+      <p class="modal-subtitle" id="achieveSubtitle">Mỗi cột mốc nhỏ đều có kẹo thưởng dành cho "trẻ hiểu chuyện" đó!</p>
       <div class="achieve-list" id="achieveList"></div>
+      <div class="moment-panel hidden" id="momentPanel">
+        <p class="moment-count" id="momentCount"></p>
+        <div id="momentList"></div>
+      </div>
     </div>
   </div>
 
@@ -581,21 +589,21 @@
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=108"></script>
-  <script defer src="js/lunar.js?v=108"></script>
-  <script defer src="js/weather.js?v=108"></script>
-  <script defer src="js/audio.js?v=108"></script>
-  <script defer src="js/sprites.js?v=108"></script>
-  <script defer src="js/room.js?v=108"></script>
-  <script defer src="js/minigame.js?v=108"></script>
-  <script defer src="js/game_crossing.js?v=108"></script>
-  <script defer src="js/game_flappy.js?v=108"></script>
-  <script defer src="js/game_nonla.js?v=108"></script>
-  <script defer src="js/game_memory.js?v=108"></script>
-  <script defer src="js/game_banhmi.js?v=108"></script>
-  <script defer src="js/chinese.js?v=108"></script>
-  <script defer src="js/english.js?v=108"></script>
-  <script defer src="js/photos.js?v=108"></script>
-  <script defer src="js/app.js?v=108"></script>
+  <script defer src="js/data.js?v=109"></script>
+  <script defer src="js/lunar.js?v=109"></script>
+  <script defer src="js/weather.js?v=109"></script>
+  <script defer src="js/audio.js?v=109"></script>
+  <script defer src="js/sprites.js?v=109"></script>
+  <script defer src="js/room.js?v=109"></script>
+  <script defer src="js/minigame.js?v=109"></script>
+  <script defer src="js/game_crossing.js?v=109"></script>
+  <script defer src="js/game_flappy.js?v=109"></script>
+  <script defer src="js/game_nonla.js?v=109"></script>
+  <script defer src="js/game_memory.js?v=109"></script>
+  <script defer src="js/game_banhmi.js?v=109"></script>
+  <script defer src="js/chinese.js?v=109"></script>
+  <script defer src="js/english.js?v=109"></script>
+  <script defer src="js/photos.js?v=109"></script>
+  <script defer src="js/app.js?v=109"></script>
 </body>
 </html>

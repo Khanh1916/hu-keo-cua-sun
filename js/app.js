@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
     nextMeetDate: "", // "YYYY-MM-DD" of the next time they meet (set in Cài đặt); drives the wall calendar
     meetGreetedDate: "", // meeting day whose greeting was already shown
     coupleTipSeen: false, // the one-time "giữ tay lên anh Khánh" tip for the couple gestures was shown
+    seenMoments: [], // ids of GAME_DATA.moments seen in the room (Sổ khoảnh khắc)
     dailyAnswers: {}, // "YYYY-MM-DD" -> { q: question index, text } for "Câu hỏi hôm nay" (last 90 days kept)
     moodLog: {}, // "YYYY-MM-DD" -> last mood jar opened that day (miss | tired | sad | playful)
     dailyInteractions: {
@@ -72,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Max rewarded quiz/match rounds per day across Chinese + English (daily 5-words lessons have their own once-a-day flag).
   const STUDY_DAILY_LIMIT = 4;
-  const ARRAY_KEYS = ["ownedDecor", "placedDecor", "ownedOutfits", "studyFeats", "unlockedAchieve", "readLetters", "foodsFed", "claimedBirthdays"];
+  const ARRAY_KEYS = ["ownedDecor", "placedDecor", "ownedOutfits", "studyFeats", "unlockedAchieve", "readLetters", "foodsFed", "claimedBirthdays", "seenMoments"];
   const NESTED_KEYS = ["dailyInteractions", "dailyQuests", "dailyStudy", "dailyAnswers", "moodLog", "wornOutfits", "banhMiRegulars"];
 
   // DEFAULT_STATE holds nested arrays/objects, so a shallow spread would share (and later mutate) them. Always deep-copy.
@@ -302,6 +303,40 @@ document.addEventListener("DOMContentLoaded", () => {
     notice.classList.remove("hidden");
   }
 
+  // ---------- Sổ khoảnh khắc: the first time a room moment is seen it goes in the book (pays nothing itself) ----------
+  function seenMomentCount() {
+    return (DATA.moments || []).filter((m) => state.seenMoments.includes(m.id)).length;
+  }
+
+  // The room's events (RoomScene.init callback) → a moment id ("" = not one)
+  function momentOf(who, d = {}) {
+    if ((who === "khanh" || who === "ngoc") && d.asleep) return "sleepyPoke";
+    if (who === "ngoc" && d.shy) return "shy";
+    if (who === "ngoc" && d.reading) return "readWait";
+    if (who === "together") return d.kind;
+    if (who === "mirror" || who === "thunder") return who;
+    if (who === "mck_vinyl") return "dance";
+    if (who === "couple") return "c_" + d.kind;
+    if (who === "react") return "r_" + d.kind;
+    if (who === "routine") return d.kind === "tea" ? "laptop" : d.kind;
+    if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
+    if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
+    if (who === "moment") return d.id || "";
+    return "";
+  }
+
+  // Only what happens while the room is in view counts (a window over it = she did not see it)
+  function markMoment(id) {
+    const m = id && (DATA.moments || []).find((x) => x.id === id);
+    if (!m || state.seenMoments.includes(id)) return;
+    if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
+    state.seenMoments.push(id);
+    saveState();
+    const n = seenMomentCount();
+    setTimeout(() => showToast(`📔 Khoảnh khắc mới: ${m.emoji} ${m.name} (${n}/${DATA.moments.length})`), 900);
+    checkAchievements(); // moments_20
+  }
+
   function checkAchievements() {
     const mastered = masteredStudyWords();
     const checks = {
@@ -335,7 +370,8 @@ document.addEventListener("DOMContentLoaded", () => {
       perfect_cloze: state.studyFeats.includes("perfect_cloze"),
       perfect_listen: state.studyFeats.includes("perfect_listen"),
       perfect_tone: state.studyFeats.includes("perfect_tone"),
-      review_clear: state.studyFeats.includes("review_clear")
+      review_clear: state.studyFeats.includes("review_clear"),
+      moments_20: seenMomentCount() >= 20
     };
 
     let newlyUnlocked = false;
@@ -435,6 +471,7 @@ document.addEventListener("DOMContentLoaded", () => {
     pendingWelcomeDays = 0;
     const night = Boolean(RoomScene.isBedtime && RoomScene.isBedtime());
     if (RoomScene.welcomeBack) RoomScene.welcomeBack(days);
+    markMoment("welcome");
     const lines = (DATA.welcomeLines && DATA.welcomeLines[night ? "night" : tier]) || [];
     if (lines.length) showSpeech(night ? "Anh Khánh 😴" : "Anh Khánh 🥰", pickRandom(lines).item.replace("{days}", String(days)));
   }
@@ -976,6 +1013,58 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Sổ khoảnh khắc tab: seen ones by name, unseen as "???" with their hint (textContent only)
+  function renderMoments() {
+    const list = document.getElementById("momentList");
+    list.textContent = "";
+    const all = DATA.moments || [];
+    document.getElementById("momentCount").textContent = `📔 Đã thấy ${seenMomentCount()} / ${all.length} khoảnh khắc`;
+    let grid = null;
+    let group = "";
+    all.forEach((m) => {
+      if (m.group !== group) {
+        group = m.group;
+        const h = document.createElement("h3");
+        h.className = "moment-group";
+        h.textContent = group;
+        grid = document.createElement("div");
+        grid.className = "moment-grid";
+        list.append(h, grid);
+      }
+      const seen = state.seenMoments.includes(m.id);
+      const card = document.createElement("div");
+      card.className = "moment-card" + (seen ? "" : " unseen");
+      const icon = document.createElement("span");
+      icon.className = "moment-emoji";
+      icon.textContent = seen ? m.emoji : "❓";
+      const meta = document.createElement("div");
+      meta.className = "moment-meta";
+      const name = document.createElement("span");
+      name.className = "moment-name";
+      name.textContent = seen ? m.name : "???";
+      meta.append(name);
+      if (!seen) {
+        const hint = document.createElement("span");
+        hint.className = "moment-hint";
+        hint.textContent = `Gợi ý: ${m.hint}`;
+        meta.append(hint);
+      }
+      card.append(icon, meta);
+      grid.appendChild(card);
+    });
+  }
+
+  function showAchieveTab(tab) {
+    document.querySelectorAll("[data-achieve-tab]").forEach((b) => b.classList.toggle("active", b.dataset.achieveTab === tab));
+    document.getElementById("achieveList").classList.toggle("hidden", tab !== "achieve");
+    document.getElementById("momentPanel").classList.toggle("hidden", tab !== "moments");
+    document.getElementById("achieveSubtitle").textContent = tab === "moments"
+      ? "Những khoảnh khắc em đã thấy trong phòng. Ô ❓ là chưa thấy, có gợi ý nhỏ cho em đấy."
+      : "Mỗi cột mốc nhỏ đều có kẹo thưởng dành cho \"trẻ hiểu chuyện\" đó!";
+    if (tab === "moments") renderMoments();
+    else renderAchievements();
+  }
+
   // Mood Jars
   function drawNoteFromJar(jarKey) {
     currentJarKey = jarKey;
@@ -1149,6 +1238,11 @@ document.addEventListener("DOMContentLoaded", () => {
     RoomScene.triggerKhanhHappy("happy");
     const hug = RoomScene.triggerHug ? RoomScene.triggerHug() : null; // Ngọc runs over and hugs Khánh
     state.hugCount++;
+    if (RoomScene.isBedtime && RoomScene.isBedtime()) markMoment("bedHug");
+    else {
+      markMoment("hug");
+      if (hug && hug.smothered) markMoment("smother");
+    }
 
     syncDailyReset();
 
@@ -1343,6 +1437,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("roomCanvas"),
     () => state,
     (who, detail = {}) => {
+      markMoment(momentOf(who, detail));
       if ((who === "khanh" || who === "ngoc") && detail.asleep) {
         speakSleepyPoke(who, detail.level);
       } else if (who === "khanh") {
@@ -2062,8 +2157,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("letterNotice").classList.add("hidden");
   });
   document.getElementById("navAchieve").addEventListener("click", () => {
-    renderAchievements();
+    showAchieveTab("achieve");
     openModal("modalAchieve");
+  });
+  document.querySelectorAll("[data-achieve-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      AudioManager.playClick();
+      showAchieveTab(btn.dataset.achieveTab);
+    });
   });
   document.getElementById("navQuests").addEventListener("click", () => {
     renderQuestsModal();

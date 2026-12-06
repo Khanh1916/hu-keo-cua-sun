@@ -582,6 +582,82 @@ check("new-feature achievements are re-checked on paths that pay no rewards", ((
   if (!/GameState\.checkAchievements\(\)/.test(extractFunction(read("js/photos.js"), "refresh"))) out.push("photos.js does not re-check achievements after the wall changes");
   return out;
 })());
+check("Sổ khoảnh khắc: every moment can happen, each is written once and only in view, safe rendering, one achievement", (() => {
+  const out = [];
+  const moments = data.moments || [];
+  const ids = moments.map((m) => m.id);
+  if (moments.length < 30) out.push(`only ${moments.length} moments`);
+  if (new Set(ids).size !== ids.length) out.push("duplicate moment ids");
+  moments.forEach((m) => { if (!m.emoji || !m.name || !m.hint || !m.group) out.push(`moment ${m.id} lacks emoji / name / hint / group`); });
+  const groups = moments.map((m) => m.group).filter((g, i, a) => i === 0 || a[i - 1] !== g);
+  if (new Set(groups).size !== groups.length) out.push(`moment groups are not contiguous: ${groups}`);
+  (data.coupleActions || []).forEach((a) => {
+    const m = moments.find((x) => x.id === `c_${a.id}`);
+    if (!m) out.push(`no moment for the ${a.id} gesture`);
+    else if (m.name !== a.name || m.emoji !== a.emoji || !m.hint.includes(`cấp ${a.level}`)) out.push(`moment c_${a.id} does not match its gesture (name / emoji / level ${a.level})`);
+  });
+  // run the real momentOf / markMoment / seenMomentCount
+  const toasts = [];
+  let modal = false;
+  let saves = 0;
+  let checks = 0;
+  const sb = {
+    DATA: data,
+    state: { seenMoments: [] },
+    document: { querySelector: () => (modal ? {} : null) },
+    saveState: () => { saves++; },
+    showToast: (t) => toasts.push(t),
+    setTimeout: (fn) => fn(),
+    checkAchievements: () => { checks++; }
+  };
+  require("vm").createContext(sb);
+  require("vm").runInContext(["seenMomentCount", "momentOf", "markMoment"].map((n) => extractFunction(app, n)).join("\n") +
+    "\nthis.momentOf = momentOf; this.markMoment = markMoment; this.seenMomentCount = seenMomentCount;", sb);
+  const events = [
+    [["khanh", { asleep: true, level: 1 }], "sleepyPoke"], [["ngoc", { asleep: true, level: 2 }], "sleepyPoke"],
+    [["ngoc", { shy: true }], "shy"], [["ngoc", { reading: true }], "readWait"], [["ngoc", {}], ""], [["khanh", {}], ""],
+    ...["stroll", "tea", "beanbag", "photo"].map((k) => [["together", { kind: k }], k]),
+    [["mirror", { person: "bong" }], "mirror"], [["thunder", { asleep: false }], "thunder"], [["mck_vinyl", {}], "dance"],
+    ...(data.coupleActions || []).map((a) => [["couple", { kind: a.id }], `c_${a.id}`]),
+    ...["study", "banhmi", "answer"].map((k) => [["react", { kind: k }], `r_${k}`]),
+    [["routine", { kind: "water" }], "water"], [["routine", { kind: "tea" }], "laptop"], [["routine", { kind: "zoom" }], "zoom"], [["routine", { kind: "box" }], "box"],
+    [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
+    [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
+    [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""]
+  ];
+  const reached = new Set();
+  events.forEach(([[who, d], want]) => {
+    const got = sb.momentOf(who, d);
+    if (got !== want) out.push(`momentOf(${who}, ${JSON.stringify(d)}) = "${got}", want "${want}"`);
+    if (got) reached.add(got);
+  });
+  ["hug", "smother", "bedHug", "welcome"].forEach((id) => { if (app.includes(`markMoment("${id}")`)) reached.add(id); else out.push(`nothing marks the "${id}" moment`); });
+  ids.filter((id) => !reached.has(id)).forEach((id) => out.push(`moment "${id}" can never be seen`));
+  if (!/onInteractFn\("moment", \{ id: "stretch" \}\)/.test(extractFunction(read("js/room.js"), "startNgocStretch"))) out.push("the morning stretch does not report its moment");
+  // written once, never under a window, unknown ids ignored
+  sb.markMoment("hug");
+  sb.markMoment("hug");
+  sb.markMoment("nope");
+  sb.markMoment("");
+  modal = true;
+  sb.markMoment("tea");
+  modal = false;
+  if (sb.state.seenMoments.join() !== "hug") out.push(`seen after hug ×2, nope, "", tea under a window: ${sb.state.seenMoments}`);
+  if (toasts.length !== 1 || !toasts[0].includes("Cái ôm") || !toasts[0].includes(`1/${moments.length}`)) out.push(`toasts: ${JSON.stringify(toasts)}`);
+  if (saves !== 1 || checks !== 1) out.push(`a new moment saved ${saves}× / re-checked achievements ${checks}× (want 1 / 1)`);
+  ids.slice(0, 20).forEach((id) => sb.markMoment(id));
+  if (sb.seenMomentCount() !== 20) out.push(`seenMomentCount = ${sb.seenMomentCount()} after 20 moments`);
+  // saved, the achievement, wiring, no innerHTML
+  if (!/seenMoments: \[\]/.test(app) || !/const ARRAY_KEYS = \[[^\]]*"seenMoments"/.test(app)) out.push("seenMoments is not a saved array (DEFAULT_STATE + ARRAY_KEYS)");
+  const ach = data.achievements.find((a) => a.id === "moments_20");
+  if (!ach || ach.reward > 100) out.push("moments_20 achievement missing or too generous");
+  if (!/moments_20: seenMomentCount\(\) >= 20/.test(extractFunction(app, "checkAchievements"))) out.push("checkAchievements does not check moments_20");
+  if (!/\(who, detail = \{\}\) => \{\s*markMoment\(momentOf\(who, detail\)\);/.test(app)) out.push("the room's events are not written in the book");
+  const render = extractFunction(app, "renderMoments");
+  if (/innerHTML/.test(render) || !/textContent = seen \? m\.name : "\?\?\?"/.test(render)) out.push("renderMoments must use textContent and hide unseen names");
+  ['data-achieve-tab="moments"', 'id="momentPanel"', 'id="momentList"', 'id="momentCount"', 'id="achieveSubtitle"'].forEach((a) => { if (!html.includes(a)) out.push(`index.html missing ${a}`); });
+  return out;
+})());
 check("letters only require decor counts that exist",
   data.secretLetters.filter((l) => (l.reqDecor || 0) > data.decorItems.length).map((l) => l.id));
 check("check-in letter is unlocked from day 1 and app notifies unread letters on entry", (() => {

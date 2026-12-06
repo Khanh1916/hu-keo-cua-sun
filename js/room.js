@@ -316,6 +316,7 @@ window.RoomScene = (() => {
     ngoc.dir = 1;
     ngoc.modeTimer = 150;
     ngoc.fade = 0;
+    if (onInteractFn) onInteractFn("moment", { id: "stretch" }); // app.js: Sổ khoảnh khắc (no line, pays nothing)
   }
 
   function startKhanhStretch() {

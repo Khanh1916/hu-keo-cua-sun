@@ -501,6 +501,39 @@
       return problems;
     });
 
+    await test("Sổ khoảnh khắc: a hug is written in the book once; the tab shows it by name, the rest as ??? with a hint", async () => {
+      const problems = [];
+      [...doc.querySelectorAll(".modal-backdrop:not(.hidden)")].forEach((m) => click(m.querySelector("[aria-label='Đóng']")));
+      await sleep(100);
+      w.GameState.get().seenMoments.length = 0;
+      const want = w.RoomScene.isBedtime() ? "bedHug" : "hug";
+      const m = w.GAME_DATA.moments.find((x) => x.id === want);
+      click($("btnHug"));
+      click($("btnHug"));
+      await sleep(150);
+      const seen = w.GameState.get().seenMoments.filter((id) => id !== "smother");
+      if (seen.join() !== want) problems.push(`after two hugs the book holds ${seen} (want ${want})`);
+      click($("navAchieve"));
+      await sleep(150);
+      click(doc.querySelector('[data-achieve-tab="moments"]'));
+      await sleep(100);
+      if (!visible($("momentPanel")) || visible($("achieveList"))) problems.push("the Sổ khoảnh khắc tab did not show its panel");
+      const cards = [...doc.querySelectorAll("#momentList .moment-card")];
+      if (cards.length !== w.GAME_DATA.moments.length) problems.push(`${cards.length} cards for ${w.GAME_DATA.moments.length} moments`);
+      const shown = cards.filter((c) => !c.classList.contains("unseen")).map((c) => c.textContent);
+      if (!shown.some((t) => t.includes(m.name))) problems.push(`the seen card does not show "${m.name}": ${shown}`);
+      const hidden = cards.filter((c) => c.classList.contains("unseen"));
+      if (hidden.some((c) => !c.textContent.includes("???") || !c.textContent.includes("Gợi ý"))) problems.push("an unseen card shows its name or lacks a hint");
+      if (hidden.some((c) => w.GAME_DATA.moments.some((x) => c.textContent.includes(x.name) && x.name.length > 6))) problems.push("an unseen card gives its name away");
+      if (!/Đã thấy [12] \//.test($("momentCount").textContent)) problems.push(`count line "${$("momentCount").textContent}"`);
+      click(doc.querySelector('[data-achieve-tab="achieve"]'));
+      await sleep(50);
+      if (!visible($("achieveList")) || visible($("momentPanel"))) problems.push("back to the achievements tab failed");
+      click(doc.querySelector("#modalAchieve [aria-label='Đóng']"));
+      await sleep(50);
+      return problems;
+    });
+
     await test("no uncaught errors in the app", () => errors.map((e) => e));
 
     // ---- finish: drop the app frame (it saves on pagehide), then put the real save back ----
