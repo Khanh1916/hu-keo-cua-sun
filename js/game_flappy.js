@@ -137,7 +137,7 @@ window.FlappyGame = (() => {
       topH,
       gap,
       passed: false,
-      pickup: Math.random() < 0.65 ? (Math.random() < 0.35 ? "heart" : "candy") : null,
+      pickup: Math.random() < 0.8 ? (Math.random() < 0.35 ? "heart" : "candy") : null,
       candyTaken: false
     });
   }
@@ -196,7 +196,7 @@ window.FlappyGame = (() => {
         const distBot = p.topH + p.gap - (birdY + 4);
         const nearMiss = Math.min(distTop, distBot) < 10;
         score += nearMiss ? 15 : 10;
-        if (pipesPassed % 5 === 0) candies += 1;
+        if (pipesPassed % 4 === 0) candies += 1;
         AudioManager.playCombo(Math.floor(score / 10));
         popups.push({
           x: birdX,
@@ -210,15 +210,15 @@ window.FlappyGame = (() => {
           milestonesHit.add(160);
           milestonesHit.add(100);
           milestonesHit.add(50);
-          candies += 2;
-          bannerText = "⭐ Bay xuyên đêm luôn! +2 🍬";
+          candies += 3;
+          bannerText = "⭐ Bay xuyên đêm luôn! +3 🍬";
           bannerTimer = 100;
           AudioManager.playPowerup();
         } else if (score >= 100 && !milestonesHit.has(100)) {
           milestonesHit.add(100);
           milestonesHit.add(50);
-          candies += 1;
-          bannerText = "🌙 Hoàng hôn tới rồi! +1 🍬";
+          candies += 2;
+          bannerText = "🌙 Hoàng hôn tới rồi! +2 🍬";
           bannerTimer = 100;
           AudioManager.playPowerup();
         } else if (score >= 50 && !milestonesHit.has(50)) {
