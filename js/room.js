@@ -250,6 +250,11 @@ window.RoomScene = (() => {
     return "night";
   }
 
+  // Tonight's moon phase (0 new → 0.5 full) from the lunar calendar; a waxing half moon if lunar.js is missing.
+  function moonPhaseNow() {
+    return window.Amlich && window.Amlich.moonAge ? window.Amlich.moonAge(new Date()).phase : 0.3;
+  }
+
   function isBedtime() {
     const h = new Date().getHours();
     return h >= BEDTIME_HOUR || h < WAKE_HOUR;
@@ -2326,15 +2331,14 @@ window.RoomScene = (() => {
     } else {
       px(ctx, wx, wy, ww, wh, "#1E2243");
       px(ctx, wx, wy + 34, ww, 28, "#2B3058");
-      // Twinkling stars & crescent moon
+      // Twinkling stars
       const twinkle = Math.floor(frame / 22) % 2 === 0;
       px(ctx, wx + 10, wy + 8, 2, 2, twinkle ? "#FFF8C9" : "#8E99CC");
       px(ctx, wx + 34, wy + 14, 2, 2, !twinkle ? "#FFF8C9" : "#8E99CC");
-      px(ctx, wx + 62, wy + 6, 2, 2, "#FFF8C9");
+      px(ctx, wx + 47, wy + 5, 2, 2, "#FFF8C9");
       px(ctx, wx + 20, wy + 22, 1, 1, "#FFF8C9");
-      // Crescent Moon
-      px(ctx, wx + 50, wy + 10, 9, 9, "#FFE994");
-      px(ctx, wx + 53, wy + 10, 7, 7, "#1E2243");
+      // Tonight's moon: its real phase from the lunar calendar, shaded, with a soft halo (top-right pane)
+      PixelSprites.drawMoon(ctx, wx + 61, wy + 13, 5, moonPhaseNow());
     }
 
     drawSkySights(tod, isRaining);

@@ -83,6 +83,20 @@ window.Amlich = (() => {
     return INT(newMoon(k) + 0.5 + timeZone / 24);
   }
 
+  // The moon tonight (room window, Flappy's night sky): days since the last new moon at this instant, from the same
+  // new-moon formula as the calendar (good to a few hours). phase 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last
+  // quarter; lit = illuminated fraction of the disc (0–1).
+  const SYNODIC = 29.530588853;
+  function moonAge(date = new Date()) {
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    let k = INT((jd - 2415021.076998695) / SYNODIC);
+    while (newMoon(k) > jd) k--;
+    while (newMoon(k + 1) <= jd) k++;
+    const age = jd - newMoon(k);
+    const phase = Math.min(0.9999, age / (newMoon(k + 1) - newMoon(k))); // lunations run 29.3–29.8 days
+    return { age, phase, lit: (1 - Math.cos(2 * PI * phase)) / 2 };
+  }
+
   function getLunarMonth11(yy, timeZone) {
     const off = jdFromDate(31, 12, yy) - 2415021;
     const k = INT(off / 29.530588853);
@@ -201,6 +215,7 @@ window.Amlich = (() => {
   return {
     convertSolar2Lunar,
     getTetInfo,
+    moonAge,
     jdFromDate,
     jdToDate
   };

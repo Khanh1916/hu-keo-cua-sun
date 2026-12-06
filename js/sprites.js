@@ -2222,6 +2222,89 @@ window.PixelSprites = (() => {
     px(ctx, x + 1, y - 10, 2, 5, "#4A302C"); // straw
   }
 
+  // ---------- Sky kit: the moon ----------
+  // A shaded pixel sphere lit from the sun's side: phase 0 = new, 0.25 = first quarter (lit on the right), 0.5 = full,
+  // 0.75 = last quarter (lit on the left); as seen from Vietnam the lit side also leans a little downward. Dark seas
+  // (maria) where they are on the real face, Tycho and Copernicus as bright specks, a faint earthshine on the dark side and
+  // a banded halo that grows with the lit part. r = disc radius in px (5 → 11 px wide). Near new moon a thin rim is kept
+  // so there is always a moon to see. Cells are worked out once per (r, phase step) and cached as runs of one colour.
+  const MOON_SEAS = [
+    // [x, y, rx, ry, depth] in disc units (x right, y down)
+    [-0.3, -0.38, 0.3, 0.26, 2], // Mare Imbrium
+    [0.16, -0.36, 0.19, 0.17, 2], // Serenitatis
+    [0.32, -0.06, 0.23, 0.2, 2], // Tranquillitatis
+    [0.66, -0.26, 0.13, 0.12, 2], // Crisium
+    [-0.58, 0.02, 0.24, 0.46, 1], // Oceanus Procellarum
+    [-0.16, 0.36, 0.2, 0.15, 1], // Nubium
+    [0.55, 0.18, 0.14, 0.15, 1], // Fecunditatis
+    [0.36, 0.38, 0.1, 0.09, 1], // Nectaris
+    [-0.05, -0.68, 0.38, 0.08, 1], // Frigoris
+    [-0.46, 0.44, 0.1, 0.09, 1] // Humorum
+  ];
+  const MOON_CRATERS = [[-0.12, 0.7], [-0.32, -0.1]];
+  const MOON_LIT = ["#FFF8DE", "#F1E6C2", "#D8CA9E", "#C2B48A"]; // bright highland, highland / limb, sea, deep sea
+  const MOON_TERMINATOR = ["#CFC29B", "#C2B590", "#B0A381", "#A29574"];
+  const MOON_EARTHSHINE = "rgba(178, 192, 236, 0.2)";
+  const MOON_HALO = [0.24, 0.15, 0.09, 0.05];
+  const MOON_STEPS = 120;
+  const moonCache = new Map();
+
+  function moonRuns(r, phase, halo) {
+    const step = ((Math.round((Number(phase) || 0) * MOON_STEPS) % MOON_STEPS) + MOON_STEPS) % MOON_STEPS;
+    const key = `${r}|${step}|${halo ? 1 : 0}`;
+    if (moonCache.has(key)) return moonCache.get(key);
+    const rr = r + 0.5;
+    const minLit = Math.min(0.3, 0.75 / rr); // about a 1.5 px rim at the thinnest
+    const thetaMin = Math.acos(1 - 2 * minLit);
+    let theta = (step / MOON_STEPS) * Math.PI * 2;
+    if (theta < thetaMin) theta = thetaMin;
+    if (theta > Math.PI * 2 - thetaMin) theta = Math.PI * 2 - thetaMin;
+    const lit = (1 - Math.cos(theta)) / 2;
+    const lean = 0.35;
+    const s = Math.sin(theta);
+    const L = [s * Math.cos(lean), Math.abs(s) * Math.sin(lean), -Math.cos(theta)];
+    const H = halo ? (lit > 0.5 ? 4 : 3) : 0;
+    const haloK = 0.35 + 0.65 * lit;
+    const runs = [];
+    for (let j = -r - H; j <= r + H; j++) {
+      let run = null;
+      for (let i = -r - H; i <= r + H; i++) {
+        const x = i / rr;
+        const y = j / rr;
+        const d2 = x * x + y * y;
+        let col = null;
+        if (d2 <= 1) {
+          const z = Math.sqrt(1 - d2);
+          let depth = 0;
+          MOON_SEAS.forEach(([sx, sy, rx, ry, dp]) => {
+            const e = ((x - sx) / rx) ** 2 + ((y - sy) / ry) ** 2;
+            if (e <= 1 && dp > depth) depth = dp;
+          });
+          let idx = depth === 2 ? 3 : depth === 1 ? 2 : z > 0.5 ? 0 : 1;
+          if (MOON_CRATERS.some(([cx, cy]) => Math.abs(x - cx) * rr < 0.55 && Math.abs(y - cy) * rr < 0.55)) idx = 0;
+          const dot = x * L[0] + y * L[1] + z * L[2];
+          col = dot > 0.16 ? MOON_LIT[idx] : dot > -0.05 ? MOON_TERMINATOR[idx] : MOON_EARTHSHINE;
+        } else if (H) {
+          const beyond = Math.sqrt(d2) * rr - rr;
+          const band = Math.ceil(beyond);
+          if (band >= 1 && band <= H) col = `rgba(255, 244, 206, ${(MOON_HALO[band - 1] * haloK).toFixed(3)})`;
+        }
+        if (col && run && run[3] === col && run[0] + run[2] === i) run[2]++;
+        else if (col) { run = [i, j, 1, col]; runs.push(run); }
+        else run = null;
+      }
+    }
+    if (moonCache.size > 48) moonCache.clear();
+    moonCache.set(key, runs);
+    return runs;
+  }
+
+  // (cx, cy) = the centre pixel. opts.halo = false leaves the glow out.
+  function drawMoon(ctx, cx, cy, r, phase, opts = {}) {
+    const runs = moonRuns(Math.max(2, Math.round(r)), phase, opts.halo !== false);
+    for (const [dx, dy, len, col] of runs) px(ctx, cx + dx, cy + dy, len, 1, col);
+  }
+
   return {
     drawKhanh,
     OUTFIT_IDS: Object.keys(OUTFITS),
@@ -2245,6 +2328,7 @@ window.PixelSprites = (() => {
     drawBong,
     drawDecor,
     drawCatchItem,
+    drawMoon,
     px
   };
 })();

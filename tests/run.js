@@ -343,6 +343,67 @@ check("special days: one shared calendar, right dates, data and decor for each",
   });
   return out;
 })());
+check("moon: real phase from the lunar calendar, shaded sprite lit on the right side", (() => {
+  const out = [];
+  const win = {};
+  // eslint-disable-next-line no-new-func
+  Function("window", read("js/lunar.js"))(win);
+  const A = win.Amlich;
+  if (typeof A.moonAge !== "function") return ["Amlich.moonAge is missing"];
+  const at = (iso) => A.moonAge(new Date(iso));
+  const near = (iso, want, tol) => {
+    const p = at(iso).phase;
+    const d = Math.min(Math.abs(p - want), 1 - Math.abs(p - want));
+    if (!(d <= tol)) out.push(`${iso}: phase ${p.toFixed(3)}, want ${want} ± ${tol}`);
+  };
+  near("2026-12-24T01:28:00Z", 0.5, 0.03); // full moon
+  near("2026-12-16T12:00:00Z", 0.25, 0.04); // about a week after the new moon of 9/12: first quarter
+  near("2026-12-31T12:00:00Z", 0.75, 0.04); // about a week after the full moon: last quarter
+  near("2026-02-17T14:00:00Z", 0, 0.03); // the new moon of Tết 2026 (an annular eclipse)
+  if (!(at("2026-09-25T13:00:00Z").lit > 0.95)) out.push("Trung thu 2026 evening is not (nearly) full");
+  for (let d = 0; d < 60; d++) {
+    const m = at(new Date(Date.UTC(2026, 0, 1 + d, 12)).toISOString());
+    if (!(m.phase >= 0 && m.phase < 1) || !(m.age >= 0 && m.age < 30)) { out.push(`day ${d}: age ${m.age}, phase ${m.phase}`); break; }
+  }
+  // the sprite, drawn into a recording canvas: opaque cells are the lit moon, rgba cells halo / earthshine
+  const sb = { window: {} };
+  sb.window = sb;
+  // eslint-disable-next-line no-new-func
+  Function("window", read("js/sprites.js"))(sb);
+  const draw = (phase, r = 6) => {
+    const cells = new Map();
+    const ctx = { fillStyle: "", fillRect(x, y, w, h) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) cells.set(`${x + i},${y + j}`, this.fillStyle); } };
+    sb.PixelSprites.drawMoon(ctx, 50, 50, r, phase);
+    return cells;
+  };
+  const litSide = (cells) => {
+    let left = 0, right = 0, n = 0;
+    cells.forEach((col, k) => {
+      if (!col.startsWith("#")) return;
+      n++;
+      const x = Number(k.split(",")[0]);
+      if (x < 50) left++;
+      if (x > 50) right++;
+    });
+    return { left, right, n };
+  };
+  const q1 = litSide(draw(0.25)), full = litSide(draw(0.5)), q3 = litSide(draw(0.75)), thin = litSide(draw(0.01));
+  if (!(q1.right > q1.left * 3)) out.push(`first quarter is not lit on the right (${q1.left} left, ${q1.right} right)`);
+  if (!(q3.left > q3.right * 3)) out.push(`last quarter is not lit on the left (${q3.left} left, ${q3.right} right)`);
+  if (!(full.n > q1.n && q1.n > thin.n)) out.push(`lit cells do not grow with the phase (${thin.n} < ${q1.n} < ${full.n})`);
+  if (!(thin.n >= 4)) out.push(`near new moon only ${thin.n} lit cells: the thin rim is gone`);
+  const fullCols = new Set([...draw(0.5).values()].filter((c) => c.startsWith("#")));
+  if (fullCols.size < 3) out.push("the full moon has no seas (one flat colour)");
+  [0.1, 0.5, 0.9].forEach((ph) => {
+    const a = draw(ph), b = draw(ph);
+    if (a.size !== b.size || [...a].some(([k, v]) => b.get(k) !== v)) out.push(`drawMoon(${ph}) is not the same twice`);
+    a.forEach((_, k) => { const [x, y] = k.split(",").map(Number); if (Math.abs(x - 50) > 10 || Math.abs(y - 50) > 10) out.push(`drawMoon(${ph}) paints ${k}, outside r + halo`); });
+  });
+  if (/Math\.random/.test(extractFunction(sprites, "moonRuns"))) out.push("the moon uses Math.random");
+  if (!/PixelSprites\.drawMoon\(ctx, [^)]*moonPhaseNow\(\)\)/.test(room)) out.push("the room window does not draw tonight's moon");
+  if (!/Amlich\.moonAge\(new Date\(\)\)\.phase/.test(extractFunction(room, "moonPhaseNow"))) out.push("moonPhaseNow does not use the lunar calendar");
+  return [...new Set(out)];
+})());
 check("meeting countdown: day maths, wall calendar, no candy door", (() => {
   const win = {};
   // eslint-disable-next-line no-new-func
