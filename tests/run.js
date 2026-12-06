@@ -685,7 +685,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
-    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
+    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -3614,6 +3614,133 @@ check("Ngọc sợ ma at 22:00: on most nights she won't get in until Khánh has
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
   });
   if (!/clear: "bedCheck"/.test(app)) out.push("the all clear does not mark the bedCheck moment");
+  return out;
+})());
+
+check("Ngọc sợ ma, the ghost at the window: at night three quick taps on the glass send a white bag fluttering onto the branch; awake she screams and holds on to Khánh, his torch shows a plastic bag, she covers her cheeks; asleep she hides under the blanket and he cuddles her; once a night, nothing pays (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const ghostKinds = (g) => g.taps.filter((x) => x.who === "ghost").map((x) => x.kind);
+  const glass = { x: 100, y: 60 };
+  const freeNow = (s) => !s.scene.kind && s.ngoc.mode === "wander" && !["happy", "shy"].includes(s.ngoc.state) && s.khanh.mode === "free" && s.khanh.state === "idle";
+  const tripleTap = (g, gap = 400, hz = 60) => { g.tap(glass); g.run(gap, hz); g.tap(glass); g.run(gap, hz); g.tap(glass); };
+  const inGlass = (b) => !b.phase || (b.x >= 82 && b.x + 8 <= 158 && b.y + 10 <= 86);
+
+  // 1) Awake at 20:30, at 60 and 120 Hz
+  const revealAt = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [20, 30], seed: 4 });
+    if (!g.until(freeNow, 60000, hz)) { out.push(`${hz} Hz: never both free at 20:30`); continue; }
+    g.tap(glass);
+    g.run(400, hz);
+    g.tap(glass);
+    if (snap(g).scene.kind || snap(g).bag.phase) out.push(`${hz} Hz: two taps on the window already did something`);
+    g.run(400, hz);
+    const t0 = g.clock.now;
+    g.tap(glass);
+    let s = snap(g);
+    if (s.scene.kind !== "fright" || s.bag.phase !== "fly") { out.push(`${hz} Hz: three quick taps on the window: scene ${s.scene.kind}, bag ${s.bag.phase} (want fright, flying)`); continue; }
+    let outside = false;
+    g.hook = (x) => { if (!inGlass(x.bag)) outside = true; };
+    if (!g.until((x) => x.look.ngoc[0] === "startle", 3000, hz)) out.push(`${hz} Hz: she never jumped`);
+    if (!ghostKinds(g).includes("scream")) out.push(`${hz} Hz: she did not scream`);
+    if (!g.until((x) => x.scene.phase === "light", 15000, hz)) { out.push(`${hz} Hz: she never got to Khánh`); continue; }
+    s = snap(g);
+    if (Math.abs(Math.round(s.ngoc.x - s.khanh.x)) !== 12 || s.look.ngoc[0] !== "cling") out.push(`${hz} Hz: holding on, Ngọc ${Math.round(s.ngoc.x - s.khanh.x)} px from him, ${JSON.stringify(s.look.ngoc)} (want 12, cling)`);
+    if ((s.ngoc.x - s.khanh.x > 0) !== (s.khanh.x >= 120)) out.push(`${hz} Hz: she hides on the window side of him (Ngọc x ${s.ngoc.x}, Khánh x ${s.khanh.x})`);
+    if (!s.ghost.torch || s.ghost.aim !== "at") out.push(`${hz} Hz: no torch on the bag`);
+    let revealed = null;
+    let bagAtReveal = "";
+    g.hook = (x, now) => {
+      if (!inGlass(x.bag)) outside = true;
+      if (revealed === null && ghostKinds(g).includes("reveal")) { revealed = now; bagAtReveal = x.bag.phase; }
+    };
+    if (!g.until((x) => x.scene.phase === "pout", 10000, hz)) { out.push(`${hz} Hz: no pout after the reveal`); continue; }
+    if (bagAtReveal !== "caught") out.push(`${hz} Hz: when he says it's a bag, the bag is ${bagAtReveal || "gone"} (want caught on the branch)`);
+    s = snap(g);
+    if (s.look.ngoc[0] !== "shy" || s.look.khanh[0] !== "happy") out.push(`${hz} Hz: after the reveal ${s.look.ngoc[0]} / ${s.look.khanh[0]} (want shy / happy)`);
+    if (!g.until((x) => !x.scene.kind, 10000, hz)) { out.push(`${hz} Hz: the fright never ended`); continue; }
+    if (!g.until((x) => !x.bag.phase, 10000, hz)) out.push(`${hz} Hz: the bag never blew away`);
+    g.hook = null;
+    if (outside) out.push(`${hz} Hz: the bag left the window glass`);
+    s = snap(g);
+    if (s.ngoc.mode !== "wander" || s.khanh.mode !== "free") out.push(`${hz} Hz: after the fright ${s.ngoc.mode}/${s.khanh.mode}`);
+    if (ghostKinds(g).join() !== "scream,reveal,pout") out.push(`${hz} Hz: lines ${ghostKinds(g).join()} (want scream,reveal,pout)`);
+    if (revealed !== null) revealAt[hz] = revealed - t0;
+    // once a night
+    if (g.until(freeNow, 60000, hz)) {
+      tripleTap(g, 400, hz);
+      if (snap(g).scene.kind === "fright" || snap(g).bag.phase) out.push(`${hz} Hz: a second ghost at the window the same night`);
+    }
+  }
+  if (revealAt[60] && revealAt[120] && Math.abs(revealAt[60] - revealAt[120]) > 100) out.push(`the reveal ${revealAt[60]} vs ${revealAt[120]} ms after the taps at 60 / 120 Hz`);
+
+  // 2) Not by day, not with slow taps, and the fish bowl on the sill stays its own tap
+  let g = make({ at: [15, 0], seed: 4 });
+  g.until(freeNow, 60000);
+  tripleTap(g);
+  if (snap(g).bag.phase) out.push("a ghost at the window by day");
+  g = make({ at: [20, 30], seed: 4 });
+  g.until(freeNow, 60000);
+  tripleTap(g, 3000);
+  if (snap(g).bag.phase) out.push("three slow taps (3 s apart) on the window started the ghost");
+  g = make({ at: [20, 30], seed: 4, placed: ["fish_bowl"] });
+  g.until(freeNow, 60000);
+  const bowl = snap(g).tap.bowl;
+  g.tap(bowl);
+  g.run(300);
+  g.tap(bowl);
+  g.run(300);
+  g.tap(bowl);
+  if (snap(g).bag.phase) out.push("three taps on the fish bowl started the ghost at the window");
+  if (!(snap(g).fishScare > 0)) out.push("a tap on the fish bowl no longer scares the goldfish");
+
+  // 3) Asleep at 23:30: she hides under the blanket (eyes peeking), then he cuddles her; nobody gets up
+  for (const hz of [60, 120]) {
+    g = make({ at: [23, 30], seed: 4 });
+    g.run(300, hz);
+    tripleTap(g, 400, hz);
+    let s = snap(g);
+    if (s.scene.kind !== "fright" || s.bag.phase !== "fly") { out.push(`${hz} Hz asleep: three taps on the window: scene ${s.scene.kind}, bag ${s.bag.phase}`); continue; }
+    g.run(1200, hz);
+    s = snap(g);
+    if (s.ngoc.face !== "hide") out.push(`${hz} Hz asleep: Ngọc's face is ${s.ngoc.face} (want hide)`);
+    if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") out.push(`${hz} Hz asleep: someone got up (${s.ngoc.mode}/${s.khanh.mode})`);
+    if (!g.until((x) => x.bedHug.timer > 0, 5000, hz)) out.push(`${hz} Hz asleep: he never cuddled her`);
+    s = snap(g);
+    if (s.scene.kind) out.push(`${hz} Hz asleep: the fright did not end with the cuddle`);
+    if (ghostKinds(g).join() !== "hideAsleep") out.push(`${hz} Hz asleep: lines ${ghostKinds(g).join()} (want hideAsleep)`);
+    if (s.ngoc.face === "hide") out.push(`${hz} Hz asleep: still hiding during the cuddle`);
+  }
+
+  // 4) Taps on them during the fright change nothing; reduced motion: no shiver
+  g = make({ at: [20, 30], seed: 4 });
+  g.until(freeNow, 60000);
+  tripleTap(g);
+  if (g.until((x) => x.scene.phase === "light", 15000)) {
+    const before = g.taps.length;
+    g.tapWho("ngoc");
+    g.tapWho("khanh");
+    if (g.taps.length !== before) out.push(`taps on them during the fright reported ${JSON.stringify(g.taps.slice(before))}`);
+  } else out.push("never reached the torch (taps check)");
+  for (const calm of [false, true]) {
+    const h = make({ at: [20, 30], seed: 4, reduceMotion: calm });
+    h.until(freeNow, 60000);
+    tripleTap(h);
+    if (!h.until((x) => x.scene.phase === "light", 15000)) continue;
+    if (Boolean(snap(h).look.ngoc[1].tremble) === calm) out.push(`reduced motion ${calm}: shiver during the fright ${snap(h).look.ngoc[1].tremble}`);
+  }
+
+  // 5) Lines, speakers, the moment; drawBag only draws (no state change in it)
+  ["scream", "reveal", "pout", "hideAsleep"].forEach((k) => {
+    const lines = (data.ghostLines || {})[k] || [];
+    if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
+    if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
+  });
+  if (!/reveal: "fright"/.test(app) || !/hideAsleep: "fright"/.test(app)) out.push("the reveal / the cuddle do not mark the fright moment");
+  const drawBag = extractFunction(room, "drawBag");
+  if (/bag\.(phase|timer|x|y)\s*[+\-]?=(?!=)|\+\+|--/.test(drawBag)) out.push("drawBag changes state (render must be side-effect free)");
   return out;
 })());
 

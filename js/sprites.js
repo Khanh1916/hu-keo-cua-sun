@@ -1316,7 +1316,8 @@ window.PixelSprites = (() => {
   // left on the headboard), the collar of what they wear, and a body-shaped bump under the blanket (x cx-7..cx+7).
   // face: sleep | smile (a hug, or smiling in a dream) | drowsy (1st poke: one eye half open, a yawn) | grumpy (2nd poke:
   // squeezed eyes, pout, anger mark) | away (3rd poke: turned over, back of the head, blanket pulled up to the ears) |
-  // scared (Ngọc sợ ma, woken in the night: eyes wide open glancing about, a worried mouth, a drop of cold sweat).
+  // scared (Ngọc sợ ma, woken in the night: eyes wide open glancing about, a worried mouth, a drop of cold sweat) |
+  // hide (something white at the window: the blanket pulled up to her eyes, which peek out wide).
   // opts.teddy = Ngọc cuddles the teddy (when it is placed, room.js stops drawing it on the bed). For a cuddle Khánh
   // scoots over and drawBedHugArm puts his arm under her neck.
   const BED_HEAD_Y = 118;
@@ -1451,6 +1452,16 @@ window.PixelSprites = (() => {
       px(ctx, x + 5, mouthY, 2, 1, MOUTH);
       px(ctx, x + 7, mouthY + 1, 1, 1, MOUTH);
       px(ctx, x + 11, y + 3, 1, 2, "#9AD0F5");
+    } else if (face === "hide") {
+      // wide eyes peeking over the blanket, pulled up over her nose and mouth (and the collar)
+      [lx, rx].forEach((ex) => {
+        px(ctx, ex, eyeY - 1, 3, 2, "#FFFFFF");
+        px(ctx, ex + 1, eyeY - 1, 1, 2, EYE);
+      });
+      px(ctx, cx - 7, y + 7, 15, 5, BL_LT);
+      px(ctx, cx - 7, y + 12, 15, 1, BL);
+      px(ctx, cx - 5, y + 7, 2, 1, BL_DK); // her fingers clutching the edge
+      px(ctx, cx + 3, y + 7, 2, 1, BL_DK);
     } else if (face === "grumpy") {
       // eyes squeezed shut (> <), a pout and an anger mark
       px(ctx, lx, eyeY - 1, 1, 1, EYE);
@@ -1486,7 +1497,7 @@ window.PixelSprites = (() => {
       px(ctx, cx + 6, 130, 2, 3, ARM);
       px(ctx, cx + 4, 133, 3, 2, SKIN);
     }
-    if (isNgoc) braid();
+    if (isNgoc && face !== "hide") braid(); // hiding: the braid is under the blanket too
   }
 
   // Cuddle in bed ("gối tay"): Khánh's arm goes under Ngọc's neck and his hand rests on her far shoulder. Drawn BEFORE

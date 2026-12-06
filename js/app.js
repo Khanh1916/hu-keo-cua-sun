@@ -322,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
     if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
     if (who === "moment") return d.id || "";
-    if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip", clear: "bedCheck" }[d.kind] || "";
+    if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip", clear: "bedCheck", reveal: "fright", hideAsleep: "fright" }[d.kind] || "";
     return "";
   }
 
@@ -1396,7 +1396,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const GHOST_SPEAKERS = {
     ask: "Ngọc 🥺", call: "Ngọc 😨", thanks: "Ngọc 🥰", answer: "Anh Khánh 🔦", hum: "Anh Khánh 🎶",
     wake: "Ngọc 🥺", rise: "Anh Khánh 😪", callNight: "Ngọc 😨", answerNight: "Anh Khánh 🔦", home: "Anh Khánh 😴",
-    check: "Ngọc 🥺", clear: "Anh Khánh 🔦"
+    check: "Ngọc 🥺", clear: "Anh Khánh 🔦",
+    scream: "Ngọc 😱", reveal: "Anh Khánh 🔦", pout: "Ngọc 😤", hideAsleep: "Anh Khánh 😴"
   };
   const GHOST_QUIET = ["thanks", "home"];
   function speakRoomMoment(who, detail) {

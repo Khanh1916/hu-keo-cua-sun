@@ -203,8 +203,12 @@ window.RoomScene = (() => {
   //   bedcheck = at 22:00, on most nights (60 %, rolled once a night while the room is in view): on the way to bed Ngọc
   //            stops behind Khánh and won't get in until he has checked; he shines the torch under the bed (sweeping it
   //            about), then at the window, says it's all clear, and they get in.
+  //   fright = at night, three quick taps on the window glass (less than 2.5 s apart; once a night): something white
+  //            flutters past and catches on the flame-tree branch. Awake (19:00–22:00) Ngọc jumps and screams, runs to
+  //            Khánh and holds on; he shines the torch at it: a plastic bag. He laughs, she covers her cheeks. Asleep
+  //            (22:00–06:00) she pulls the blanket up to her eyes, and he pulls her in for a cuddle without waking.
   // Only starts while the room is in view (a hidden moment nobody saw would be wasted). Runs as an activity (scene
-  // "escort" / "night" / "bedcheck"), so "Ôm anh", thunder and 22:00 end the evening one like any other; the night trip
+  // "escort" / "night" / "bedcheck" / "fright"), so "Ôm anh", thunder and 22:00 end the evening one like any other; the night trip
   // and the bed check are the only activities bedtime does not end (they end in bed), and anything that ends them early
   // sends them to bed the plain way.
   const DOOR_X = 258; // she walks out past the right edge of the room
@@ -215,8 +219,14 @@ window.RoomScene = (() => {
   // answers at 230 and she is back at 330. Rolls: once both have slept 1 min in view, every 10 s a 15 % chance.
   const NIGHT = { open: 30, nudge: 70, wake: 150, torch: 20, call: 170, answer: 230, wait: 330, calm: 3600, roll: 600, chance: 0.15 };
   const CHECK = { under: 170, window: 140, clear: 90, chance: 0.6 }; // bed check (steps)
-  const BEDTIME_SCENES = ["night", "bedcheck"]; // activities that run at bedtime (they end in bed)
-  const ghost = { eveningDay: "", nightKey: "", checkKey: "", hum: 0, startle: 0, dark: 0, calm: 0 };
+  const BEDTIME_SCENES = ["night", "bedcheck", "fright"]; // activities that run at bedtime (they end in bed)
+  const ghost = { eveningDay: "", nightKey: "", checkKey: "", frightKey: "", hum: 0, startle: 0, dark: 0, calm: 0 };
+  // the "ghost" at the window: a white plastic bag (phase fly → caught on the branch → away); fright scene steps
+  const FRIGHT = { fly: 90, jump: 30, startle: 25, reveal: 50, light: 220, pout: 20, end: 130, hide: 50, cuddle: 170 };
+  const WIN_GLASS = { x0: 84, x1: 156, y0: 26, y1: 76 }; // the panes above the sill (the fish bowl and plants stay tappable)
+  const BAG_CAUGHT = { x: 106, y: 36 };
+  const bag = { phase: "", timer: 0, x: 0, y: 0 };
+  const winTaps = { count: 0, memory: 0 };
   const pendingOutfits = []; // who changed clothes: goes to the mirror once no modal covers the room
   // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
   const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
@@ -406,6 +416,8 @@ window.RoomScene = (() => {
       if (p === ngoc) return scene.timer < NIGHT.open ? "sleep" : "scared";
       if (p === khanh) return scene.timer < NIGHT.nudge ? "sleep" : "drowsy";
     }
+    // the ghost at the window, asleep: she pulls the blanket up to her eyes until he cuddles her
+    if (scene.kind === "fright" && scene.phase === "hide" && p === ngoc && scene.timer >= FRIGHT.hide) return "hide";
     if (p.poke.show > 0) return ["drowsy", "grumpy", "away"][p.poke.level - 1];
     if (bedHug.t > 0.5 || p.smile > 0) return "smile";
     return "sleep";
@@ -584,9 +596,13 @@ window.RoomScene = (() => {
     // A sleeper's head + body in the bed
     const inBed = (headX) => Math.abs(cx - headX) <= 8 && cy >= 115 && cy <= 142;
 
-    // Up in the night / checking under the bed (Ngọc sợ ma): a tap on them changes nothing, except on Khánh dozing at the
-    // door at night: he sings out loud
-    if (scene.kind === "night" || scene.kind === "bedcheck") {
+    // Three quick taps on the window glass at night: something white flutters past (Ngọc sợ ma). The first two taps
+    // fall through (nothing else is on the glass).
+    if (cx >= WIN_GLASS.x0 && cx <= WIN_GLASS.x1 && cy >= WIN_GLASS.y0 && cy <= WIN_GLASS.y1 && registerWindowTap()) return;
+
+    // Up in the night / checking under the bed / the ghost at the window (Ngọc sợ ma): a tap on them changes nothing,
+    // except on Khánh dozing at the door at night: he sings out loud
+    if (scene.kind === "night" || scene.kind === "bedcheck" || scene.kind === "fright") {
       const onNgoc = ngoc.mode === "sleep" ? inBed(BED.ngocX) : Math.abs(cx - ngoc.x) <= 12 && cy >= ngoc.y - 32 && cy <= ngoc.y + 4;
       const onKhanh = khanh.mode === "sleep" ? inBed(khanhBedX()) : Math.abs(cx - khanh.x) <= 16 && cy >= khanh.y - 36 && cy <= khanh.y + 6;
       if (onKhanh && scene.kind === "night" && scene.phase === "wait") {
@@ -1132,6 +1148,8 @@ window.RoomScene = (() => {
       updateNight();
     } else if (scene.kind === "bedcheck") {
       updateBedCheck();
+    } else if (scene.kind === "fright") {
+      updateFright();
     }
   }
 
@@ -1684,6 +1702,113 @@ window.RoomScene = (() => {
     }
   }
 
+  // ---- Ngọc sợ ma: the ghost at the window (a plastic bag), after three quick taps on the glass at night ----
+  // Returns true when this was the third quick tap and the fright started
+  function registerWindowTap() {
+    winTaps.count = winTaps.memory > 0 ? winTaps.count + 1 : 1;
+    winTaps.memory = 150;
+    if (winTaps.count < 3) return false;
+    winTaps.count = 0;
+    winTaps.memory = 0;
+    return startFright();
+  }
+
+  function canFright() {
+    if (getActiveTimeOfDay() !== "night" || ghost.frightKey === nightKey() || scene.kind || bag.phase) return "";
+    if (!isBedtime() && ngocFree() && khanhFree()) return "awake";
+    if (isBedtime() && ngoc.mode === "sleep" && khanh.mode === "sleep" && ngoc.fade === 0 && khanh.fade === 0) return "asleep";
+    return "";
+  }
+
+  function startFright() {
+    const how = canFright();
+    if (!how) return false;
+    ghost.frightKey = nightKey();
+    bag.phase = "fly";
+    bag.timer = 0;
+    bag.x = 150;
+    bag.y = 30;
+    if (how === "awake") {
+      startScene("fright");
+      scene.phase = "notice";
+      scene.side = khanh.x < 120 ? -1 : 1; // she hides on his side away from the window
+    } else {
+      // both stay asleep in bed; she hides under the blanket, he cuddles her
+      scene.kind = "fright";
+      scene.phase = "hide";
+      scene.timer = 0;
+      scene.who = "asleep";
+      scene.lap = false;
+      scene.reason = "";
+    }
+    return true;
+  }
+
+  // The bag: flutters across the glass to the flame-tree branch, hangs there, then the wind takes it up and away
+  function updateBag() {
+    if (winTaps.memory > 0 && --winTaps.memory === 0) winTaps.count = 0;
+    if (!bag.phase) return;
+    bag.timer++;
+    if (bag.phase === "fly") {
+      const t = Math.min(1, bag.timer / FRIGHT.fly);
+      bag.x = 150 + (BAG_CAUGHT.x - 150) * t;
+      bag.y = 30 + (BAG_CAUGHT.y - 30) * t + (calmMotion() ? 0 : Math.sin(bag.timer * 0.2) * 4 * (1 - t));
+      if (bag.timer >= FRIGHT.fly) {
+        bag.phase = "caught";
+        bag.x = BAG_CAUGHT.x;
+        bag.y = BAG_CAUGHT.y;
+      }
+    } else if (bag.phase === "away") {
+      bag.x += 0.5;
+      bag.y -= 0.35;
+      if (bag.y < WIN_GLASS.y0 - 12 || bag.x > WIN_GLASS.x1) bag.phase = "";
+    }
+  }
+
+  function updateFright() {
+    const t = scene.timer;
+    const next = (phase) => {
+      scene.phase = phase;
+      scene.timer = 0;
+    };
+    if (scene.phase === "hide") {
+      // asleep: if they are not both in bed any more (a poke is fine), it is over
+      if (ngoc.mode !== "sleep" || khanh.mode !== "sleep") {
+        if (bag.phase) bag.phase = "away";
+        endScene(false);
+        return;
+      }
+      if (t >= FRIGHT.cuddle) {
+        startBedHug(); // he pulls her in without waking up
+        ghostSay("hideAsleep");
+        bag.phase = "away";
+        endScene(false);
+      }
+    } else if (scene.phase === "notice") {
+      // she sees it, jumps and screams
+      if (t === FRIGHT.jump) {
+        spawnBang(ngoc.x + 1, ngoc.y - 40);
+        ghostSay("scream");
+      }
+      if (t >= FRIGHT.jump + FRIGHT.startle) next("run");
+    } else if (scene.phase === "run") {
+      if (ngocArrive(khanh.x + scene.side * CLING_GAP, 1.2)) {
+        ngoc.dir = -scene.side;
+        next("light");
+      }
+    } else if (scene.phase === "light") {
+      // the torch on the thing in the tree: a plastic bag
+      if (t === FRIGHT.reveal) ghostSay("reveal");
+      if (t >= FRIGHT.light) {
+        bag.phase = "away";
+        next("pout");
+      }
+    } else if (scene.phase === "pout") {
+      if (t === FRIGHT.pout) ghostSay("pout");
+      if (t >= FRIGHT.end) endScene(true);
+    }
+  }
+
   // Once a night, after both have slept a minute in view: every 10 s a chance she wakes up (updateCharacters)
   function rollNightTrip() {
     ghost.calm = bothSoundAsleep() && !isCoveredByModal() && !scene.kind ? ghost.calm + 1 : 0;
@@ -1695,6 +1820,7 @@ window.RoomScene = (() => {
     if (kind === "escort" && canEscort()) startEscort();
     else if (kind === "night" && canNightTrip()) startNight();
     else if (kind === "bedcheck" && canBedCheck()) startBedCheck();
+    else if (kind === "fright") return startFright();
     else return false;
     return true;
   }
@@ -2246,6 +2372,7 @@ window.RoomScene = (() => {
     const bedtime = isBedtime();
     const khanhX0 = khanh.x;
     if (bedtime && scene.kind && !BEDTIME_SCENES.includes(scene.kind)) endScene(false); // 22:00: off to bed, whatever they were doing
+    updateBag();
     if (bedtime && !scene.kind) maybeBedCheck();
     if (bedtime && !scene.kind) rollNightTrip();
     else ghost.calm = 0;
@@ -2806,6 +2933,8 @@ window.RoomScene = (() => {
       px(ctx, f.x, f.y + 1, 2, 2, "#FFE066");
     });
 
+    drawBag();
+
     // 4. Weather Effect on Window
     if (isRaining) {
       // Gentle raindrops trickling on glass
@@ -2837,6 +2966,39 @@ window.RoomScene = (() => {
     // Bottom window sill
     px(ctx, wx - 4, wy + wh, ww + 8, 5, "#B87E59");
     px(ctx, wx - 3, wy + wh + 4, ww + 6, 2, "#8D5B4C");
+  }
+
+  // The "ghost" at the window: a white plastic bag with its two handles up, a wavy hem fluttering. In the dark two creases
+  // look like eyes; once Khánh's torch is on it, it is plainly a shopping bag (bright, a red stripe). Clipped to the glass.
+  function drawBag() {
+    if (!bag.phase) return;
+    const clip = (x, y, w, h, c) => {
+      const x0 = Math.max(x, 82);
+      const y0 = Math.max(y, 24);
+      const x1 = Math.min(x + w, 158);
+      const y1 = Math.min(y + h, 86);
+      if (x1 > x0 && y1 > y0) PixelSprites.px(ctx, x0, y0, x1 - x0, y1 - y0, c);
+    };
+    const x = Math.round(bag.x);
+    const y = Math.round(bag.y);
+    const lit = scene.kind === "fright" && scene.phase === "light";
+    const wob = calmMotion() ? 0 : frame % 20 < 10 ? 0 : 1;
+    const body = lit ? "#FFFFFF" : "rgba(238, 240, 250, 0.9)";
+    const shade = lit ? "#DCDFEA" : "rgba(196, 200, 220, 0.9)";
+    clip(x + 1, y, 2, 2, body); // handles
+    clip(x + 5, y, 2, 2, body);
+    clip(x + 1, y + 2, 6, 1, body);
+    clip(x, y + 3, 8, 5, body);
+    clip(x + 6, y + 3, 2, 5, shade);
+    clip(x, y + 8, 2, 1 + wob, body); // wavy hem
+    clip(x + 3, y + 8, 2, 2 - wob, body);
+    clip(x + 6, y + 8, 2, 1 + wob, shade);
+    if (lit) {
+      clip(x + 1, y + 5, 5, 1, "#E63946"); // a red shop stripe: just a bag
+    } else {
+      clip(x + 2, y + 4, 1, 1, "#7C8299"); // creases that look like eyes in the dark
+      clip(x + 5, y + 4, 1, 1, "#7C8299");
+    }
   }
 
   function drawBaseRoom(state, tod) {
@@ -3540,6 +3702,7 @@ window.RoomScene = (() => {
       pendingOutfits: [...pendingOutfits],
       pendingReacts: [...pendingReacts],
       ghost: { ...ghost, torch: Boolean(khanhLook()[1].torch), aim: (khanhLook()[1].torch || {}).aim || "" },
+      bag: { ...bag },
       routine: { ...routine, boxOut: boxOut(), laptop: laptopSeated(), mugDown: scene.kind === "laptop" && scene.lap },
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
@@ -3616,6 +3779,11 @@ window.RoomScene = (() => {
         }
         return ["idle", extra];
       }
+      if (scene.kind === "fright") {
+        // the torch on the thing in the tree, then he laughs
+        if (ph === "light") return ["idle", { torch: { dir: bag.x >= khanh.x ? 1 : -1, aim: "at", tx: Math.round(bag.x + 4), ty: Math.round(bag.y + 4) } }];
+        if (ph === "pout") return ["happy", {}];
+      }
       if (scene.kind === "bedcheck") {
         // the torch under the bed (sweeping about), then at the window; all clear: he smiles
         if (ph === "under") return ["idle", { torch: { dir: -1, aim: "under" } }];
@@ -3678,6 +3846,12 @@ window.RoomScene = (() => {
         if (ph === "rise" && ngoc.state !== "walk") return ["cling", { side: 0, tremble: !calmMotion() }];
         if (ph === "go") return ["cling", { side: 1, walk: khanh.walking }];
         if (ph === "home") return ["cling", { side: -1, walk: khanh.walking }];
+      }
+      if (scene.kind === "fright") {
+        // jumps at the sight, runs to him and holds on while he looks, then covers her cheeks
+        if (ph === "notice" && scene.timer >= FRIGHT.jump) return ["startle", {}];
+        if (ph === "light") return ["cling", { side: -scene.side, tremble: !calmMotion() }];
+        if (ph === "pout") return ["shy", {}];
       }
       if (scene.kind === "bedcheck") {
         // behind him while he checks (peeking round his arm), happy once it's all clear
@@ -4068,6 +4242,7 @@ window.RoomScene = (() => {
       const sweep = Math.round(Math.sin(scene.timer * 0.06) * 7); // checking: the light moves about
       if (aim === "under") drawTorchBeam(lens.x, lens.y, lens.x - 30 + sweep, lens.y + 9, 0.32); // into the dark under the bed
       else if (aim === "up") drawTorchBeam(lens.x, lens.y, 120 + sweep * 2, 58, 0.22); // up at the window
+      else if (aim === "at") drawTorchBeam(lens.x, lens.y, kExtra.torch.tx, kExtra.torch.ty, 0.2); // on the bag in the tree
       else if (aim === "down") drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 34, lens.y + 20, 0.36);
       else drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 46, lens.y + 10);
     }

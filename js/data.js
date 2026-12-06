@@ -237,14 +237,17 @@ window.GAME_DATA = {
     { id: "escort", group: "Ngọc sợ ma", emoji: "🔦", name: "Anh canh cửa cho em", hint: "Buổi tối, ghé phòng và đợi một lát" },
     { id: "hum", group: "Ngọc sợ ma", emoji: "🎶", name: "Hát cho em đỡ sợ", hint: "Chạm vào anh Khánh lúc anh đang đứng canh cửa" },
     { id: "nightTrip", group: "Ngọc sợ ma", emoji: "🌙", name: "Nửa đêm có anh dậy cùng", hint: "Quá nửa đêm, để hai đứa ngủ yên một lúc trong phòng" },
-    { id: "bedCheck", group: "Ngọc sợ ma", emoji: "🛏️", name: "Soi gầm giường", hint: "Ghé phòng lúc 10 giờ tối, khi hai đứa đi ngủ" }
+    { id: "bedCheck", group: "Ngọc sợ ma", emoji: "🛏️", name: "Soi gầm giường", hint: "Ghé phòng lúc 10 giờ tối, khi hai đứa đi ngủ" },
+    { id: "fright", group: "Ngọc sợ ma", emoji: "👻", name: "Con ma túi ni lông", hint: "Buổi tối, gõ khẽ vào cửa sổ ba lần liền" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
   // thanks = she runs back and hugs him. The night trip (after 23:00): wake = she wakes him, rise = he gets up half
   // asleep, callNight = she calls from outside, answerNight = he jumps awake and answers, home = back in bed, he cuddles
   // her. The bed check at 22:00: check = she won't get in until he has looked, clear = he has looked under the bed and
-  // at the window. Agent-written (section 22 of noi-dung-can-duyet.md).
+  // at the window. The ghost at the window (three quick taps on the glass at night): scream = she sees it, reveal = his
+  // torch shows a plastic bag, pout = she is embarrassed; hideAsleep = asleep, she hides under the blanket and he cuddles
+  // her. Agent-written (section 22 of noi-dung-can-duyet.md).
   ghostLines: {
     ask: [
       "Anh ơi… đi ra ngoài với em tí được không? Tối om thế này em sợ ma lắm 🥺",
@@ -305,6 +308,26 @@ window.GAME_DATA = {
       "Gầm giường trống trơn, cửa sổ cũng chẳng có ai. Lên giường đi em 🔦",
       "Chẳng có ma nào cả, chỉ có mỗi chiếc tất anh đánh rơi thôi 😆",
       "Anh soi kỹ rồi, an toàn tuyệt đối. Ngủ thôi, anh nằm ngoài cho 💪"
+    ],
+    scream: [
+      "Áaa! Anh ơi, có cái gì trắng trắng bay qua cửa sổ kìa!! 😱",
+      "Anh ơi… ngoài cửa sổ có… có cái gì trắng toát vừa bay qua 😱",
+      "Ma! Ma kìa anh!! Nó bay lơ lửng ngoài cửa sổ ấy 😱"
+    ],
+    reveal: [
+      "Haha, cái túi ni lông mắc trên cành phượng thôi mà em 😆🔦",
+      "Ma đâu mà ma, túi ni lông bị gió thổi bay thôi, nhìn này 😆",
+      "Đấy, anh soi rồi nhé: túi ni lông đi chợ nhà ai bay lên đấy 😆"
+    ],
+    pout: [
+      "Ai bảo nó trắng trắng bay bay… em giật cả mình 😤",
+      "Không được cười em! Tối thế ai mà chẳng tưởng là ma 😤",
+      "Thôi… lần này em tha cho cái túi đấy 😳"
+    ],
+    hideAsleep: [
+      "Ừm… lại đây anh ôm… không có gì đâu, ngủ đi em… 😴",
+      "Gió thổi thôi mà… có anh đây rồi 😴",
+      "Chui vào chăn rồi à… lại đây, anh ôm cho hết sợ 😴"
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
