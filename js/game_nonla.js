@@ -195,18 +195,17 @@ window.NonLaGame = (() => {
     obstacleCleared = true;
     if (obstacleX > 115) obstacleX = 115;
     streak++;
-    const givesCandy = (streak % 2 === 0);
-    const bonusCandy = givesCandy ? 1 : 0;
+    const bonusCandy = streak % 3 === 0 ? 2 : 1;
     score += 15 + Math.min(15, (streak - 1) * 3);
     candies += bonusCandy;
 
     const silentAudioLock = isIOS && mode === "voice";
     if (streak >= 3) {
       if (!silentAudioLock && window.AudioManager) AudioManager.playCombo(streak);
-      statusBanner = `🔥 Chuỗi chuẩn x${streak}! ${bonusCandy > 0 ? "+1 🍬" : "✨"}`;
+      statusBanner = `🔥 Chuỗi chuẩn x${streak}! +${bonusCandy} 🍬`;
     } else {
       if (!silentAudioLock && window.AudioManager) AudioManager.playCandy();
-      statusBanner = msg || `Chuẩn L-N! 👒 ${bonusCandy > 0 ? "+1 🍬" : "✨"}`;
+      statusBanner = `${msg || "Chuẩn L-N! 👒"} +${bonusCandy} 🍬`;
     }
     statusTimer = 55;
     if (callbacks.onHudUpdate) {
