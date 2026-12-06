@@ -2109,6 +2109,171 @@ check("Bông gestures: hold = slow blink, drag = picked up and dropped (bed nap,
   return out;
 })());
 
+check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stares), butterfly; rare, timed in steps, nothing pays", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const skyTaps = (g) => g.taps.filter((x) => x.who === "sky");
+
+  // When each one may happen
+  const fits = (at, kind, weather) => { const g = make({ at, weather }); g.run(50); return g.R.startSky(kind); };
+  if (!fits([20, 30], "star") || !fits([23, 30], "star")) out.push("no shooting star at 20:30 / 23:30");
+  if (fits([10, 0], "star")) out.push("a shooting star at 10:00");
+  if (fits([20, 30], "star", { isRaining: true, temp: 25, weatherCode: 61 })) out.push("a shooting star in the rain");
+  if (!fits([10, 0], "sparrow") || !fits([17, 0], "butterfly")) out.push("no sparrow / butterfly in the day");
+  if (fits([20, 30], "sparrow") || fits([23, 30], "butterfly")) out.push("a sparrow / butterfly at night");
+
+  // Shooting star: a tap on the window while it flies (or within 1 s after) is a wish, once; later taps are not
+  for (const [at, asleep] of [[[20, 30], false], [[23, 30], true]]) {
+    const g = make({ at });
+    g.run(300);
+    g.R.startSky("star");
+    g.run(800);
+    g.tap({ x: 120, y: 50 });
+    g.tap({ x: 120, y: 50 });
+    const w = skyTaps(g);
+    if (w.length !== 1 || w[0].kind !== "wish" || w[0].asleep !== asleep) out.push(`star at ${at.join(":")}: taps reported ${JSON.stringify(w)} (want one wish, asleep ${asleep})`);
+    if (!snap(g).sky.wished) out.push("the wish is not marked");
+  }
+  {
+    const g = make({ at: [20, 30] });
+    g.run(300);
+    g.R.startSky("star");
+    g.run(2700);
+    g.tap({ x: 120, y: 50 });
+    if (skyTaps(g).length) out.push("a tap 2.7 s after the shooting star appeared (1.2 s after it crossed) still made a wish");
+    const grace = make({ at: [20, 30] });
+    grace.run(300);
+    grace.R.startSky("star");
+    grace.run(2200);
+    grace.tap({ x: 120, y: 50 });
+    if (!skyTaps(grace).some((x) => x.kind === "wish")) out.push("a tap 0.7 s after the star crossed the window was not a wish (want a 1 s grace)");
+    const late = make({ at: [20, 30] });
+    late.run(300);
+    late.R.startSky("star");
+    late.run(2600);
+    if (snap(late).sky.kind) out.push("the shooting star is still around after 2.6 s");
+  }
+  // star flight takes as long at 120 Hz
+  const starEnd = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [20, 30] });
+    g.run(300, hz);
+    g.R.startSky("star");
+    const t0 = g.clock.now;
+    let end = null;
+    g.hook = (x, now) => { if (end === null && !x.sky.kind) end = now; };
+    g.run(4000, hz);
+    starEnd[hz] = end === null ? null : end - t0;
+  }
+  if (!starEnd[60] || Math.abs(starEnd[60] - 2500) > 60) out.push(`a shooting star lasts ${starEnd[60]} ms (want 2.5 s incl. the wish grace)`);
+  if (starEnd[60] && starEnd[120] && Math.abs(starEnd[60] - starEnd[120]) > 40) out.push(`shooting star ${starEnd[60]} vs ${starEnd[120]} ms at 60 / 120 Hz`);
+
+  // Rainbow: 70 s of rain that stops in the day → a rainbow, Ngọc goes to look; 10 s of rain → none; at night → none
+  {
+    const weather = { isRaining: true, temp: 26, weatherCode: 61 };
+    const g = make({ at: [10, 0], weather, seed: 9 });
+    g.run(70000);
+    weather.isRaining = false;
+    weather.weatherCode = 2;
+    g.run(100);
+    const z = snap(g);
+    if (z.sky.kind !== "rainbow") out.push(`70 s of rain stopped at 10:01 → sky "${z.sky.kind}" (want a rainbow)`);
+    if (!skyTaps(g).some((x) => x.kind === "rainbow")) out.push("the rainbow arrived without its line");
+    let watched = false;
+    g.hook = (x) => { if (x.ngoc.mode === "watch" && x.sky.kind === "rainbow") watched = true; };
+    g.run(15000);
+    if (!watched) out.push("Ngọc never went to look at the rainbow");
+    g.hook = null;
+    g.run(30000);
+    if (snap(g).sky.kind === "rainbow") out.push("the rainbow never fades (still there after 45 s)");
+  }
+  {
+    const weather = { isRaining: true, temp: 26, weatherCode: 61 };
+    const g = make({ at: [10, 0], weather });
+    g.run(10000);
+    weather.isRaining = false;
+    g.run(100);
+    if (snap(g).sky.kind === "rainbow") out.push("a rainbow after only 10 s of rain");
+    const night = { isRaining: true, temp: 26, weatherCode: 61 };
+    const h = make({ at: [20, 30], weather: night });
+    h.run(70000);
+    night.isRaining = false;
+    h.run(100);
+    if (snap(h).sky.kind === "rainbow") out.push("a rainbow at night");
+  }
+
+  // Sparrow: lands on the sill (clear of the goldfish bowl), Bông trots over and stares; a tap shoos it, Bông gives up
+  {
+    const g = make({ at: [10, 0], seed: 4, placed: ["fish_bowl"] });
+    g.run(300);
+    g.until((x) => x.bong.mode === "free" && x.bong.state === "idle", 20000);
+    g.R.startSky("sparrow");
+    g.run(4000);
+    let z = snap(g);
+    if (Math.round(z.sky.y) !== 85 || z.sky.x < 90 || z.sky.x > 120) out.push(`the sparrow sits at (${z.sky.x.toFixed(1)}, ${z.sky.y}) — want on the sill, x 90–120 (the bowl is at 129–141)`);
+    if (z.bong.mode !== "toy" || z.bong.toy !== "bird") out.push(`Bông did not come to stare at the sparrow (${z.bong.mode}/${z.bong.toy})`);
+    g.run(3000);
+    z = snap(g);
+    if (!["lookUp", "reach"].includes(z.bong.state)) out.push(`Bông watching the sparrow is "${z.bong.state}" (want lookUp / reach)`);
+    g.tap({ x: z.sky.x, y: z.sky.y - 2 });
+    if (!skyTaps(g).some((x) => x.kind === "sparrowShoo")) out.push("tapping the sparrow did not shoo it");
+    g.run(3000);
+    z = snap(g);
+    if (z.sky.kind) out.push("the shooed sparrow is still there after 3 s");
+    if (z.bong.toy === "bird") out.push("Bông still stares after the sparrow flew off");
+    // left alone it flies off by itself after ~12 s
+    const h = make({ at: [10, 0], seed: 4 });
+    h.run(300);
+    h.R.startSky("sparrow");
+    h.run(16000);
+    if (snap(h).sky.kind) out.push("a sparrow left alone never flies off");
+  }
+
+  // Butterfly: flutters about, rests on the plant pot, flies out; a tap sends it out at once
+  {
+    const g = make({ at: [10, 0], seed: 6 });
+    g.run(300);
+    g.R.startSky("butterfly");
+    let rested = false, maxX = 0, minX = 999, minY = 999, maxY = 0;
+    g.hook = (x) => {
+      if (x.sky.kind !== "butterfly") return;
+      if (x.sky.phase === "rest") rested = true;
+      maxX = Math.max(maxX, x.sky.x); minX = Math.min(minX, x.sky.x); minY = Math.min(minY, x.sky.y); maxY = Math.max(maxY, x.sky.y);
+    };
+    g.run(40000);
+    if (!rested) out.push("the butterfly never rested on the plant pot");
+    if (snap(g).sky.kind) out.push("the butterfly is still in the room after 40 s");
+    if (minX < 0 || maxX > 240 || minY < 20 || maxY > 190) out.push(`the butterfly left the room box (${minX.toFixed(0)}–${maxX.toFixed(0)}, ${minY.toFixed(0)}–${maxY.toFixed(0)})`);
+    const h = make({ at: [10, 0], seed: 6 });
+    h.run(300);
+    h.R.startSky("butterfly");
+    h.run(3000);
+    const b = snap(h).sky;
+    h.tap({ x: b.x, y: b.y });
+    if (!skyTaps(h).some((x) => x.kind === "butterflyShoo")) out.push("tapping the butterfly did not shoo it");
+    h.run(4000);
+    if (snap(h).sky.kind) out.push("the shooed butterfly is still in the room after 4 s");
+  }
+
+  // Rare: by themselves, 20 min at night gives 2–7 shooting stars; 20 min by day 2–7 sparrows / butterflies; none at once
+  for (const at of [[19, 30], [10, 0]]) {
+    const g = make({ at, seed: 21 });
+    let n = 0, prev = "";
+    g.hook = (x) => { if (x.sky.kind && x.sky.kind !== prev) n++; prev = x.sky.kind; };
+    g.run(20 * 60000);
+    if (n < 2 || n > 7) out.push(`${at.join(":")}: ${n} rare sights in 20 min (want 2–7)`);
+  }
+
+  // Wiring, lines, nothing pays
+  if (!/const ROOM_MOMENTS = \[[^\]]*"sky"/.test(app)) out.push("rare sights are not routed to speakRoomMoment");
+  const moment = extractFunction(app, "speakRoomMoment");
+  if (!/who === "sky" && !\["wish", "sparrowShoo", "butterflyShoo"\]\.includes\(detail\.kind\) && busy\) return/.test(moment)) out.push("an arriving rainbow / sparrow / butterfly can talk over another line");
+  const sl = data.skyLines || {};
+  ["wish", "wishAsleep", "rainbow", "sparrow", "sparrowShoo", "butterfly", "butterflyShoo"].forEach((k) => { if (!(sl[k] || []).length) out.push(`skyLines.${k} missing`); });
+  return out;
+})());
+
 // Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
 async function weatherCachingProblems() {
   const vm = require("vm");

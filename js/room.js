@@ -140,6 +140,17 @@ window.RoomScene = (() => {
   // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
   const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
   let fishScare = 0;
+
+  // ---------- Rare sights at the window (nothing pays) ----------
+  // star = a shooting star at night (tap the window while it flies, or just after: a wish); rainbow = in the day, after a
+  // rain of 1+ min stops (Ngọc goes to look); sparrow = lands on the sill and hops about (Bông trots over to stare);
+  // butterfly = flies in, flutters round the room, rests on the shared plant's pot and flies out. One at a time; a roll
+  // 2–4 min after opening, then 3–6 min after each one (the rainbow comes from the weather instead).
+  const SKY_LEN = { star: 150, rainbow: 2400, sparrow: 720 };
+  const STAR_FLIGHT = 90; // the star crosses the window in 1.5 s; a tap up to 1 s later still counts as a wish
+  const SKY_RETRY = 1800;
+  const skyGap = (min, max) => min + Math.floor(Math.random() * (max - min));
+  const sky = { kind: "", phase: "", timer: 0, x: 0, y: 0, tx: 0, ty: 0, leaving: false, wished: false, next: skyGap(7200, 14400), rainSteps: 0 };
   const reduceMotion = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   // Ambient falling hoa phượng petals outside window
@@ -421,6 +432,26 @@ window.RoomScene = (() => {
       return;
     }
     const { x: cx, y: cy } = canvasPoint(e);
+
+    // Rare sights first: a shooting star (tap the window in time: a wish), the sparrow, the butterfly
+    if (sky.kind === "star" && !sky.wished && cx >= 82 && cx <= 158 && cy >= 24 && cy <= 86) {
+      sky.wished = true;
+      for (let i = 0; i < 5; i++) spawnSparkle(Math.max(86, Math.min(154, sky.x)) + (i - 2) * 4, Math.max(28, Math.min(80, sky.y)) + (i % 2) * 3, "#FFF8C9");
+      if (onInteractFn) onInteractFn("sky", { kind: "wish", asleep: khanh.mode === "sleep" });
+      return;
+    }
+    if (sky.kind === "sparrow" && !sky.leaving && Math.abs(cx - sky.x) <= 7 && Math.abs(cy - (sky.y - 2)) <= 6) {
+      sky.leaving = true;
+      if (onInteractFn) onInteractFn("sky", { kind: "sparrowShoo" });
+      return;
+    }
+    if (sky.kind === "butterfly" && sky.phase !== "out" && Math.abs(cx - sky.x) <= 8 && Math.abs(cy - sky.y) <= 7) {
+      sky.phase = "out";
+      sky.tx = 120;
+      sky.ty = 38;
+      if (onInteractFn) onInteractFn("sky", { kind: "butterflyShoo" });
+      return;
+    }
 
     // Check Bé Bông hitbox first (since smaller); asleep she is curled up at their feet or in her own bed, or napping on
     // the cat tree / on Ngọc's lap
@@ -1034,6 +1065,21 @@ window.RoomScene = (() => {
     bong.timer++;
     if (bong.purr > 0) bong.purr--;
     const t = bong.toy;
+    if (t === "bird") {
+      // the sparrow on the sill: she trots under it and stares, then stands up pawing at the wall
+      if (sky.kind !== "sparrow" || sky.leaving) {
+        endBongToy(false);
+      } else if (bong.phase === "walk") {
+        if (bongWalkTo(Math.max(94, Math.min(118, Math.round(sky.tx))))) {
+          bong.phase = "watch";
+          bong.timer = 0;
+          spawnBang(bong.x, bong.y - 24);
+        }
+      } else if (bong.stateTimer === 0) {
+        bong.state = bong.timer % 100 >= 60 ? "reach" : "lookUp";
+      }
+      return;
+    }
     if (t === "bed") {
       // dropped on the bed: a nap on their feet (~8 s), then a hop down to the floor
       if (bong.phase === "nap") {
@@ -1114,6 +1160,123 @@ window.RoomScene = (() => {
           scene.lap = true;
         }
       }
+    }
+  }
+
+  // ---- Rare sights at the window ----
+  function canSky(kind) {
+    if (sky.kind) return false;
+    const tod = getActiveTimeOfDay();
+    const raining = isRainingNow();
+    if (kind === "star") return tod === "night" && !raining;
+    if (kind === "rainbow") return tod !== "night" && !raining;
+    if (kind === "sparrow" || kind === "butterfly") return tod !== "night" && !raining;
+    return false;
+  }
+
+  // Starts a sight if it fits now (also used by tests); returns whether it started
+  function startSky(kind) {
+    if (!canSky(kind)) return false;
+    Object.assign(sky, { kind, phase: "in", timer: 0, leaving: false, wished: false });
+    if (kind === "star") {
+      sky.x = 154;
+      sky.y = 44 + Math.floor(Math.random() * 5); // under the moon, sinking behind the hills
+    } else if (kind === "sparrow") {
+      sky.x = 86;
+      sky.y = 36;
+      sky.tx = 98 + Math.floor(Math.random() * 14);
+      if (bong.mode === "free") startBongToy("bird");
+    } else if (kind === "butterfly") {
+      sky.x = 120;
+      sky.y = 50;
+      sky.phase = "fly";
+      sky.tx = 60 + Math.floor(Math.random() * 130);
+      sky.ty = 70 + Math.floor(Math.random() * 70);
+    } else if (kind === "rainbow" && ngoc.mode === "wander" && ngoc.state !== "shy" && !scene.kind) {
+      ngoc.mode = "toWindow"; // she goes to look at it
+    }
+    if (kind !== "star" && onInteractFn) onInteractFn("sky", { kind });
+    return true;
+  }
+
+  function endSky() {
+    sky.kind = "";
+    sky.phase = "";
+    sky.timer = 0;
+    sky.next = skyGap(10800, 21600);
+  }
+
+  function updateSky() {
+    const raining = isRainingNow();
+    if (raining) {
+      sky.rainSteps++;
+    } else {
+      if (sky.rainSteps >= 3600 && !sky.kind) startSky("rainbow");
+      sky.rainSteps = 0;
+    }
+    if (!sky.kind) {
+      if (--sky.next > 0) return;
+      const options = ["star", "sparrow", "butterfly"].filter(canSky);
+      if (options.length) startSky(options[Math.floor(Math.random() * options.length)]);
+      else sky.next = SKY_RETRY;
+      return;
+    }
+    sky.timer++;
+    if (sky.kind === "star") {
+      if (sky.timer <= STAR_FLIGHT) {
+        sky.x -= 0.62;
+        sky.y += 0.3;
+      }
+      if (sky.timer >= SKY_LEN.star) endSky();
+    } else if (sky.kind === "rainbow") {
+      if (sky.timer >= SKY_LEN.rainbow || raining) endSky();
+    } else if (sky.kind === "sparrow") {
+      if (sky.leaving) {
+        // off up and away through the top right of the window
+        sky.x += 1.1;
+        sky.y -= 1.2;
+        if (sky.y < 22) endSky();
+      } else if (sky.y < 85) {
+        // gliding down onto the sill
+        sky.x += (sky.tx - sky.x) * 0.06;
+        sky.y = Math.min(85, sky.y + 1.2);
+      } else {
+        // hops along the sill now and then, pecks in between
+        if (sky.timer % 100 === 50) sky.tx = Math.max(92, Math.min(118, sky.tx + (Math.random() < 0.5 ? -5 : 5)));
+        if (Math.abs(sky.tx - sky.x) > 0.3) sky.x += sky.tx > sky.x ? 0.5 : -0.5;
+        if (sky.timer >= SKY_LEN.sparrow) sky.leaving = true;
+      }
+    } else if (sky.kind === "butterfly") {
+      const speed = sky.phase === "out" && sky.leaving ? 1.4 : 0.55;
+      const dx = sky.tx - sky.x;
+      const dy = sky.ty - sky.y;
+      const dist = Math.hypot(dx, dy);
+      if (sky.phase === "rest") {
+        if (sky.timer >= 180) {
+          sky.phase = "out";
+          sky.tx = 120;
+          sky.ty = 38;
+        }
+      } else if (dist > speed) {
+        sky.x += (dx / dist) * speed;
+        sky.y += (dy / dist) * speed;
+      } else if (sky.phase === "fly") {
+        // a few random stops round the room, then the shared plant's pot
+        if (sky.timer < 540) {
+          sky.tx = 50 + Math.floor(Math.random() * 150);
+          sky.ty = 66 + Math.floor(Math.random() * 80);
+        } else {
+          sky.phase = "toPlant";
+          sky.tx = 11;
+          sky.ty = 176;
+        }
+      } else if (sky.phase === "toPlant") {
+        sky.phase = "rest";
+        sky.timer = 0;
+      } else {
+        endSky(); // out through the window
+      }
+      if (sky.phase === "out") sky.leaving = true;
     }
   }
 
@@ -1307,6 +1470,7 @@ window.RoomScene = (() => {
     if (ngoc.tapMemory > 0 && --ngoc.tapMemory === 0) ngoc.taps = 0;
     if (hugStreak.memory > 0 && --hugStreak.memory === 0) hugStreak.count = 0;
     updateStorm();
+    updateSky();
     // Update Khánh
     updateKhanh(bedtime);
 
@@ -1496,7 +1660,7 @@ window.RoomScene = (() => {
     } else if (ngoc.mode === "watch") {
       // Stands under the window and watches the rain; gives up early if the rain stops
       ngoc.modeTimer--;
-      if (ngoc.modeTimer <= 0 || !isRainingNow()) endNgocActivity(false);
+      if (ngoc.modeTimer <= 0 || (!isRainingNow() && sky.kind !== "rainbow")) endNgocActivity(false);
     } else if (ngoc.mode === "scene") {
       // moved by updateScene
     } else if (ngoc.mode === "startle") {
@@ -1572,6 +1736,82 @@ window.RoomScene = (() => {
     }
   }
 
+  // Shooting star / rainbow in the window sky (behind the hills and the branch)
+  function drawSkySights(tod, isRaining) {
+    const px = PixelSprites.px;
+    if (sky.kind === "star" && sky.timer <= STAR_FLIGHT && tod === "night" && !isRaining) {
+      const hx = Math.round(sky.x);
+      const hy = Math.round(sky.y);
+      for (let i = 6; i >= 1; i--) {
+        const tx = hx + i * 2;
+        const ty = hy - i;
+        if (tx <= 156 && ty >= 25) px(ctx, tx, ty, 2, 1, `rgba(255, 248, 201, ${(0.75 - i * 0.11).toFixed(2)})`);
+      }
+      if (hx >= 82 && hx <= 156 && hy >= 24) {
+        px(ctx, hx, hy, 2, 2, "#FFFFFF");
+        px(ctx, hx - 1, hy + 1, 1, 1, "#FFF8C9");
+      }
+    }
+    if (sky.kind === "rainbow" && !isRaining) {
+      const fade = Math.min(1, sky.timer / 120, (SKY_LEN.rainbow - sky.timer) / 120);
+      const bands = ["#FF6B6B", "#FFA94D", "#FFE066", "#8CE99A", "#74C0FC", "#B197FC"];
+      ctx.globalAlpha = Math.max(0, fade) * 0.75;
+      bands.forEach((col, i) => {
+        const r = 44 - i;
+        for (let x = 82; x < 158; x++) {
+          const d = r * r - (x - 120) * (x - 120);
+          if (d < 0) continue;
+          const y = Math.round(94 - Math.sqrt(d));
+          if (y >= 24) px(ctx, x, y, 1, 2, col);
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // The sparrow on the sill (drawn over the window, under the decor) — brown body, darker cap, white cheek, yellow beak
+  function drawSparrow() {
+    if (sky.kind !== "sparrow") return;
+    const px = PixelSprites.px;
+    const x = Math.round(sky.x);
+    const y = Math.round(sky.y); // feet
+    const flying = sky.leaving || y < 85;
+    const peck = !flying && sky.timer % 100 > 70 && sky.timer % 12 < 6 ? 1 : 0;
+    const dir = sky.leaving || sky.tx >= sky.x ? 1 : -1;
+    px(ctx, x - 2, y - 4, 5, 3, "#9A6B47"); // body
+    px(ctx, x - 1, y - 3, 3, 2, "#C9A27E"); // light breast
+    px(ctx, x - 2 - dir * 2, y - 4, 2, 1, "#6E4A33"); // tail
+    px(ctx, x + dir * 2 - 1, y - 6 + peck, 3, 2, "#6E4A33"); // head
+    px(ctx, x + dir * 2, y - 5 + peck, 1, 1, "#FFFFFF"); // cheek
+    px(ctx, x + dir * 4, y - 5 + peck, 1, 1, "#F2B33D"); // beak
+    if (flying) {
+      const up = Math.floor(frame / 4) % 2 === 0;
+      px(ctx, x - 1, up ? y - 7 : y - 3, 3, up ? 3 : 2, "#7E5638"); // flapping wing
+    } else {
+      px(ctx, x - 1, y - 1, 1, 1, "#6E4A33"); // feet
+      px(ctx, x + 1, y - 1, 1, 1, "#6E4A33");
+    }
+  }
+
+  // The butterfly (drawn over everyone): pink wings flapping, slower while it rests on the pot
+  function drawButterfly() {
+    if (sky.kind !== "butterfly") return;
+    const px = PixelSprites.px;
+    const x = Math.round(sky.x);
+    const y = Math.round(sky.y + (sky.phase === "rest" ? 0 : Math.sin(frame * 0.2) * 1.5));
+    const open = sky.phase === "rest" ? Math.floor(frame / 30) % 2 === 0 : Math.floor(frame / 5) % 2 === 0;
+    px(ctx, x, y - 1, 1, 3, "#4A302C"); // body
+    if (open) {
+      px(ctx, x - 3, y - 2, 3, 2, "#FF8FB1");
+      px(ctx, x + 1, y - 2, 3, 2, "#FF8FB1");
+      px(ctx, x - 2, y, 2, 1, "#FFD166");
+      px(ctx, x + 1, y, 2, 1, "#FFD166");
+    } else {
+      px(ctx, x - 1, y - 3, 1, 3, "#FF8FB1");
+      px(ctx, x + 1, y - 3, 1, 3, "#FF8FB1");
+    }
+  }
+
   function drawWindow(tod) {
     const px = PixelSprites.px;
     const wx = 82, wy = 24, ww = 76, wh = 62;
@@ -1613,6 +1853,8 @@ window.RoomScene = (() => {
       px(ctx, wx + 50, wy + 10, 9, 9, "#FFE994");
       px(ctx, wx + 53, wy + 10, 7, 7, "#1E2243");
     }
+
+    drawSkySights(tod, isRaining);
 
     // 2. Distant Hải Phòng City skyline / gentle green hills
     px(ctx, wx, wy + 48, ww, 14, "#7EA172");
@@ -2392,6 +2634,7 @@ window.RoomScene = (() => {
       fishScare,
       notNow: { hugStreak: hugStreak.count, puff: khanh.puff, wait: ngoc.wait, interrupted: ngoc.interrupted },
       welcome: { ...welcome },
+      sky: { kind: sky.kind, phase: sky.phase, timer: sky.timer, x: sky.x, y: sky.y, leaving: sky.leaving, wished: sky.wished, next: sky.next, rainSteps: sky.rainSteps },
       pendingOutfits: [...pendingOutfits],
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
@@ -2522,6 +2765,7 @@ window.RoomScene = (() => {
     // 1. Base Room
     drawBaseRoom(state, tod);
     drawLightning();
+    drawSparrow();
 
     // 2. Background & Wall Decor
     if (placed.includes("fairy_lights")) PixelSprites.drawDecor(ctx, "fairy_lights", frame, placed);
@@ -2633,6 +2877,7 @@ window.RoomScene = (() => {
     [...people, ...bongSprite]
       .sort((a, b) => a.y - b.y)
       .forEach((c) => c.draw());
+    drawButterfly();
 
     // Thought bubble with a raindrop while Ngọc watches the rain from under the window
     if (ngoc.mode === "watch") {
@@ -2643,9 +2888,18 @@ window.RoomScene = (() => {
       px(ctx, bx - 5, byy - 1, 10, 1, "#FFFFFF");
       px(ctx, bx - 5, byy + 8, 10, 1, "#FFFFFF");
       px(ctx, bx - 1, byy + 9, 2, 2, "#FFFFFF");
-      px(ctx, bx - 1, byy + 1, 2, 1, "#5B9BD5");
-      px(ctx, bx - 2, byy + 2, 4, 3, "#5B9BD5");
-      px(ctx, bx - 1, byy + 5, 2, 1, "#5B9BD5");
+      if (sky.kind === "rainbow") {
+        // a little rainbow in the bubble
+        ["#FF6B6B", "#FFE066", "#8CE99A", "#74C0FC"].forEach((col, i) => {
+          px(ctx, bx - 4 + i, byy + 1 + i, 8 - i * 2, 1, col);
+          px(ctx, bx - 4 + i, byy + 2 + i, 1, 5 - i, col);
+          px(ctx, bx + 3 - i, byy + 2 + i, 1, 5 - i, col);
+        });
+      } else {
+        px(ctx, bx - 1, byy + 1, 2, 1, "#5B9BD5");
+        px(ctx, bx - 2, byy + 2, 4, 3, "#5B9BD5");
+        px(ctx, bx - 1, byy + 5, 2, 1, "#5B9BD5");
+      }
     }
 
     // Ngọc's festive hat (birthdays & Noel), placed on top of her hair (not while she is in bed)
@@ -2795,6 +3049,7 @@ window.RoomScene = (() => {
     isBedtime,
     welcomeBack,
     snapshot,
+    startSky, // tests: a rare sight now, if it fits
     showOutfit,
     startActivity
   };

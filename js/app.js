@@ -1282,13 +1282,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc, Ngọc done
   // reading): lines only, never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
-  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture"];
+  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky"];
   // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book) never talk over a line
   // already showing, or while a window covers the room
   const AUTO_MOMENTS = ["together", "thunder", "readDone"];
   function speakRoomMoment(who, detail) {
     const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
     if (AUTO_MOMENTS.includes(who) && busy) return;
+    // rare sights: the rainbow / sparrow / butterfly arriving are automatic; a wish or shooing one away is a tap
+    if (who === "sky" && !["wish", "sparrowShoo", "butterflyShoo"].includes(detail.kind) && busy) return;
     if (who === "mirror") {
       const lines = (DATA.mirrorLines && DATA.mirrorLines[detail.person]) || [];
       if (!lines.length) return;
@@ -1307,6 +1309,11 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (who === "readDone") {
       const lines = (DATA.notNowLines && DATA.notNowLines.doneReading) || [];
       if (lines.length) showSpeech("Ngọc 😊", pickRandom(lines).item);
+    } else if (who === "sky") {
+      const key = detail.kind === "wish" && detail.asleep ? "wishAsleep" : detail.kind;
+      const lines = (DATA.skyLines && DATA.skyLines[key]) || [];
+      const speaker = { wish: "Anh Khánh 🌠", wishAsleep: "Anh Khánh 😴", rainbow: "Anh Khánh 🌈", sparrow: "Anh Khánh 🐦", sparrowShoo: "Bé Bông 🐱" }[key] || "Anh Khánh 🦋";
+      if (lines.length) showSpeech(speaker, pickRandom(lines).item);
     } else if (who === "bongGesture") {
       // a finger held on Bông (slow blink), Bông picked up, Bông dropped somewhere
       const g = DATA.bongGestureLines || {};

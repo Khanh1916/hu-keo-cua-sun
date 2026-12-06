@@ -108,6 +108,43 @@ window.GAME_DATA = {
       "Khuya rồi mà em vẫn ghé, ngoan thế… ngủ ngon nhé 😴"
     ]
   },
+  // Rare sights at the window (2026-12-06): wish = the window tapped while a shooting star flies (wishAsleep: at bedtime);
+  // rainbow / sparrow / butterfly = said when one arrives; sparrowShoo / butterflyShoo = it was tapped and flew off.
+  // Nothing pays. Agent-written (section 20 of noi-dung-can-duyet.md).
+  skyLines: {
+    wish: [
+      "Sao băng kìa! Em kịp ước chưa? Ước gì thế, kể anh nghe với ✨",
+      "Em vừa ước gì đấy? Thôi khỏi kể, anh đoán có anh trong đó 😏✨",
+      "Nhanh thế mà em vẫn kịp ước à? Mong điều ước của em thành thật nhé 🌠"
+    ],
+    wishAsleep: [
+      "Ưm… sao băng à… em ước cho cả hai đứa nhé… zzz 🌠",
+      "Ngủ đi em… điều ước của em… anh giữ cho… zzz 🌠"
+    ],
+    rainbow: [
+      "Tạnh mưa rồi, có cầu vồng kìa em! 🌈",
+      "Cầu vồng đẹp chưa! Ra cửa sổ ngắm với anh nào 🌈",
+      "Mưa xong là có cầu vồng, như anh có em ấy 🌈💕"
+    ],
+    sparrow: [
+      "Có chim sẻ đậu bậu cửa kìa em! Bông dán mắt nhìn không chớp luôn 😆🐦",
+      "Chim sẻ ghé chơi kìa, Bông sắp không ngồi yên được rồi 🐦",
+      "Suỵt… có chú chim sẻ đang nhảy lò cò ngoài bậu cửa 🐦"
+    ],
+    sparrowShoo: [
+      "(Chim sẻ giật mình vỗ cánh bay mất, Bông tiu nghỉu nhìn theo 🐦💨)",
+      "(Chim sẻ bay vút đi, Bông kêu \"meo\" một tiếng đầy tiếc nuối)"
+    ],
+    butterfly: [
+      "Ơ, có con bướm bay vào nhà kìa em! 🦋",
+      "Bướm vào nhà là sắp có tin vui đấy em 🦋✨",
+      "Con bướm xinh thế, chắc nó thích phòng mình 🦋"
+    ],
+    butterflyShoo: [
+      "Bướm bay ra cửa sổ mất rồi, lần sau lại ghé nhé 🦋",
+      "(Chú bướm giật mình chao một vòng rồi bay vụt ra ngoài 🦋💨)"
+    ]
+  },
   // Gestures on Bông (2026-12-06): hold a finger on her (blink = she slow-blinks back), pick her up (pickup), drop her
   // (drop.<where>: bed / tree = cat tree / fish = under the goldfish bowl / floor). Nothing pays. Agent-written (section 20).
   bongGestureLines: {
