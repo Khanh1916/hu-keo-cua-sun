@@ -138,6 +138,8 @@
         if (!mod.isPaused()) problems.push("not paused after pagehide");
         if (!visible($("mgOverlay"))) problems.push("no overlay after pagehide");
         else if (!/Tạm Dừng/.test($("mgOverlayTitle").textContent)) problems.push(`overlay title "${$("mgOverlayTitle").textContent}"`);
+        // Quán Bánh Mì runs on a 2.5-minute shift: the paused screen says how much of it is left
+        if (key === "banhmi" && !/ca còn 2:[0-5]\d/.test($("mgOverlayDesc").textContent)) problems.push(`paused text has no shift time: "${$("mgOverlayDesc").textContent}"`);
         click($("btnStartMiniGame"));
         await sleep(200);
         if (mod.isPaused() || !mod.isRunning()) problems.push("resume did not continue the run");

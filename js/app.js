@@ -1632,7 +1632,7 @@ document.addEventListener("DOMContentLoaded", () => {
     banhmi: {
       title: "🥖 Quán Bánh Mì Cay",
       overlayTitle: "Quán Bánh Mì Cay Của Sún 🥖",
-      overlayDesc: `Chạm <strong>Bánh mì</strong>, thêm đủ nhân trong <strong>bong bóng</strong> rồi <strong>chạm vào khách</strong> để giao. Bán càng nhiều càng mở thêm: trà đá, <strong>chảo trứng 🍳</strong> (chín thì chạm gắp, để lâu là cháy), nhân <strong>×2</strong>, <strong>món đặc biệt ✨</strong> mỗi ngày. <strong>Giờ tan học 🔔</strong> điểm ×1.5; phục vụ nhanh để hàng xóm thành <strong>khách quen ⭐</strong>.<br />Khách hết kiên nhẫn là bỏ về, 3 lần là đóng quán 😅`,
+      overlayDesc: `Chạm <strong>Bánh mì</strong>, thêm đủ nhân trong <strong>bong bóng</strong> rồi <strong>chạm vào khách</strong> để giao. Bán càng nhiều càng mở thêm: trà đá, <strong>chảo trứng 🍳</strong> (chín thì chạm gắp, để lâu là cháy), nhân <strong>×2</strong>, <strong>món đặc biệt ✨</strong> mỗi ngày. <strong>Giờ tan học 🔔</strong> điểm ×1.5; phục vụ nhanh để hàng xóm thành <strong>khách quen ⭐</strong>.<br />Mỗi ca bán <strong>2 phút rưỡi ⏱</strong>; khách hết kiên nhẫn là bỏ về, 3 lần là phải đóng quán sớm 😅`,
       hint: "Chạm nguyên liệu, chảo trứng rồi chạm khách • Máy tính: 1–7, 0 bỏ, R chảo trứng, Q/W/E giao trái/giữa/phải",
       bestKey: "bestBanhMi",
       defaultLives: "❤️❤️❤️",
@@ -1976,7 +1976,12 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("mgBest").textContent = state[meta.bestKey];
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = "⏸ Ván Đang Tạm Dừng";
-      document.getElementById("mgOverlayDesc").innerHTML = `Em đang tạm dừng ván này ở <strong>${mod.getHud().score} điểm</strong>.<br />Bấm nút dưới để chơi tiếp nhé!`;
+      const pausedHud = mod.getHud();
+      // Quán Bánh Mì runs on a shift clock (getHud().timeLeft, seconds): say how much of the shift is left
+      const shiftLeft = Number.isFinite(pausedHud.timeLeft)
+        ? ` (ca còn ${Math.floor(pausedHud.timeLeft / 60)}:${String(pausedHud.timeLeft % 60).padStart(2, "0")})`
+        : "";
+      document.getElementById("mgOverlayDesc").innerHTML = `Em đang tạm dừng ván này ở <strong>${pausedHud.score} điểm</strong>${shiftLeft}.<br />Bấm nút dưới để chơi tiếp nhé!`;
       document.getElementById("mgTouchHint").textContent = meta.hint;
       document.getElementById("btnStartMiniGame").textContent = "▶ Tiếp Tục Chơi";
       if (restartBtn) restartBtn.classList.remove("hidden");

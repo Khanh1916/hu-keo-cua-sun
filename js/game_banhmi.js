@@ -3,7 +3,8 @@
 // The run unlocks more as orders are served: trà đá, bánh mì + trà đá orders (delivered one item at a time), the egg stove
 // (trứng ốp la: fry, take it in time or it burns), ×2 fillings, and one "món đặc biệt hôm nay" customer.
 // "Giờ tan học" rushes come and go (more customers, points ×1.5). Named neighbours earn stars for quick service; at 5 stars
-// they become khách quen (app.js saves it through onRegularsChange). Three customers leaving angry closes the shop.
+// they become khách quen (app.js saves it through onRegularsChange). A run is one shift ("ca bán hàng") of 2.5 minutes:
+// the bell closes the shop (the customers still waiting just leave, no penalty); three customers leaving angry close it early.
 // Timing is fixed-step 60 Hz (patience, spawns, stove, rush, animations all count update() steps, never rAF frames).
 window.BanhMiGame = (() => {
   const W = 240;
@@ -41,6 +42,12 @@ window.BanhMiGame = (() => {
   const RUSH_CALM = 300;
   const RUSH_GAP = 2700;
   const RUSH_MULT = 1.5;
+
+  // One shift (Overcooked / Cook Serve Delicious style day): 2.5 min of update steps; pausing stops the clock
+  const SHIFT_STEPS = 150 * 60;
+  const SHIFT_WARN = 30 * 60; // "còn 30 giây" on the message line
+  const SHIFT_LAST = 10 * 60; // the clock turns red
+  const CLOSE_STEPS = 90; // after the bell: 1.5 s (customers frozen, taps ignored) before the result screen
 
   const MAX_LAYERS = 6;
   const REFILL_PER_ITEM = 0.3; // part of an order delivered: that much patience comes back (Cooking Fever style)
@@ -137,6 +144,8 @@ window.BanhMiGame = (() => {
   let tray = null; // null | { kind: "banh" | "tra", fillings: [] } (a filling may appear twice = ×2)
   let stove = { state: "empty", t: 0 }; // empty | cooking | ready | burnt
   let rush = { state: "wait", t: RUSH_FIRST, count: 0 }; // wait | warn | on | calm
+  let shiftLeft = SHIFT_STEPS; // update steps until the bell
+  let closedByTime = false; // the shift ended on the bell (not on three angry customers)
   let special = SPECIALS[0];
   let specialSpawned = false;
   let specialServed = false;
@@ -161,7 +170,11 @@ window.BanhMiGame = (() => {
   const doublesUnlocked = () => served >= DOUBLE_FROM;
   const rushOn = () => rush.state === "on";
   const reduceMotion = () => Boolean(motionQuery && motionQuery.matches);
-  const hud = () => ({ score, candies, lives });
+  const hud = () => ({ score, candies, lives, timeLeft: Math.ceil(shiftLeft / 60) });
+  const clockText = (steps) => {
+    const sec = Math.max(0, Math.ceil(steps / 60));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  };
   const pushHud = () => { if (callbacks.onHudUpdate) callbacks.onHudUpdate(hud()); };
 
   function say(text, color = "#4A302C") {
@@ -568,6 +581,9 @@ window.BanhMiGame = (() => {
   // Papa's style end-of-day report, shown under the score by app.js
   function buildSummary() {
     const lines = [];
+    lines.push(closedByTime
+      ? "🔔 Trụ trọn cả ca 2 phút rưỡi 💪"
+      : `😅 Quán đóng cửa sớm ở phút ${clockText(SHIFT_STEPS - shiftLeft)} (cả ca là 2:30)`);
     if (served > 0) {
       const sec = (fastest / 60).toFixed(1).replace(".", ",");
       lines.push(`⭐ ${perfect}/${served} món hoàn hảo · 🔥 chuỗi ${bestCombo} · ⚡ nhanh nhất ${sec} giây`);
@@ -588,10 +604,18 @@ window.BanhMiGame = (() => {
 
   function endGame() {
     running = false;
-    AudioManager.playBonk();
-    const reason = served === 0
-      ? "Chưa bán được chiếc nào mà khách đã bỏ về hết 😅 Thử lại nha!"
-      : `Hôm nay quán bán được ${served} món, khách khen ngon lắm! 🥖`;
+    if (closedByTime) AudioManager.playCandy();
+    else AudioManager.playBonk();
+    let reason;
+    if (closedByTime) {
+      reason = served === 0
+        ? "Hết ca rồi mà quán chưa bán được chiếc nào 😅 Thử lại nha!"
+        : `🔔 Hết ca! Hôm nay quán bán được ${served} món, khách khen ngon lắm! 🥖`;
+    } else {
+      reason = served === 0
+        ? "Chưa bán được chiếc nào mà khách đã bỏ về hết 😅 Thử lại nha!"
+        : `Khách bỏ về 3 lần nên quán đóng cửa sớm, vẫn bán được ${served} món nè! 🥖`;
+    }
     if (callbacks.onGameOver) callbacks.onGameOver({ score, candies, reason, served, khanhServed, summary: buildSummary() });
   }
 
@@ -643,7 +667,14 @@ window.BanhMiGame = (() => {
         endGame();
         return;
       }
+    } else if (--shiftLeft <= 0) {
+      // the bell: the shop closes; whoever is still waiting just leaves (patience freezes below, no life lost)
+      closedByTime = true;
+      endTimer = CLOSE_STEPS;
+      say("🔔 Hết ca rồi! Đóng cửa quán thôi", "#B26A00");
+      AudioManager.playPowerup();
     } else {
+      if (shiftLeft === SHIFT_WARN) say("⏱ Còn 30 giây nữa là hết ca!", "#D9480F");
       updateRush();
       spawnTimer--;
       if (spawnTimer <= 0) {
@@ -829,7 +860,13 @@ window.BanhMiGame = (() => {
     const on = rushOn();
     const stripe = on ? "#E8590C" : "#D94F4F";
     px(0, 0, W, 12, stripe);
-    text(on ? `🔔 GIỜ TAN HỌC · ĐIỂM ×${RUSH_MULT}` : "BÁNH MÌ CAY · SÚN", W / 2, 9, "#FFF4E2", 8, "center", W - 8);
+    const closing = closedByTime && endTimer > 0;
+    const title = closing ? "🔔 HẾT CA · ĐÓNG CỬA" : on ? `🔔 GIỜ TAN HỌC · ĐIỂM ×${RUSH_MULT}` : "BÁNH MÌ CAY · SÚN";
+    text(title, (W - 44) / 2, 9, "#FFF4E2", 8, "center", W - 54);
+    // shift clock (red in the last 10 s)
+    const last = shiftLeft <= SHIFT_LAST;
+    px(W - 43, 1, 41, 10, last ? "#FFF4E2" : "#4A302C");
+    text(`⏱ ${clockText(shiftLeft)}`, W - 22.5, 9, last ? "#C92A2A" : "#FFF4E2", 8, "center", 39);
     for (let sx = 0; sx < W; sx += 16) {
       px(sx, 12, 8, 8, stripe);
       px(sx + 8, 12, 8, 8, "#FFF4E2");
@@ -1280,6 +1317,8 @@ window.BanhMiGame = (() => {
     tray = null;
     stove = { state: "empty", t: 0 };
     rush = { state: "wait", t: RUSH_FIRST, count: 0 };
+    shiftLeft = SHIFT_STEPS;
+    closedByTime = false;
     special = todaySpecial();
     specialSpawned = false;
     specialServed = false;
@@ -1298,7 +1337,7 @@ window.BanhMiGame = (() => {
     acc = 0;
     running = true;
     isPaused = false;
-    say("Khách đến rồi! Xem bong bóng để biết món 🥖", "#E46B94");
+    say("Mở quán! Ca bán 2 phút rưỡi, xem bong bóng để biết món 🥖", "#E46B94");
     pushHud();
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
@@ -1354,6 +1393,8 @@ window.BanhMiGame = (() => {
       doublesUnlocked: doublesUnlocked(),
       stove: { ...stove },
       rush: { ...rush },
+      shiftLeft,
+      closed: closedByTime,
       special: { name: special.name, spawned: specialSpawned, served: specialServed },
       regulars: JSON.parse(JSON.stringify(regulars)),
       tray: tray ? { kind: tray.kind, fillings: tray.fillings.slice() } : null,

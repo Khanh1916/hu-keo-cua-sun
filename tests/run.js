@@ -1177,6 +1177,95 @@ check("Quán Bánh Mì Cay: unlocks, combo ×, egg stove, ×2 fillings, two-item
   return out;
 })());
 
+check("Quán Bánh Mì Cay: one 2.5-minute shift — the bell closes the shop once, nobody left waiting costs a life, the clock is fixed-step and stops while paused", (() => {
+  const { make, src } = banhMiHarness;
+  const out = [];
+
+  // 1) A careful player serves the whole shift: the bell rings at 2:30, the result comes 1.5 s later, exactly once
+  const g = make({ seed: 5 });
+  g.G.start();
+  if (g.G.getHud().timeLeft !== 150) out.push(`getHud().timeLeft is ${g.G.getHud().timeLeft} at the start, want 150`);
+  const t0 = g.now();
+  let bellAt = 0;
+  let bellSnap = null;
+  g.setStepHook((s, now) => { if (!bellAt && s.closed) { bellAt = now; bellSnap = s; } });
+  g.serveUntil((s) => s.shiftLeft <= 600, 170000); // serve until 10 s before the bell, then watch frame by frame
+  for (let i = 0; i < 1200 && g.G.isRunning() && !g.G.snapshot().closed; i++) g.run(1000 / 60);
+  g.setStepHook(null);
+  if (!bellAt) out.push(`the bell never rang (running ${g.G.isRunning()}, lives ${g.G.snapshot().lives}, served ${g.G.snapshot().served})`);
+  else {
+    if (Math.abs(bellAt - t0 - 150000) > 50) out.push(`the bell rang after ${Math.round(bellAt - t0)} ms, want 150000`);
+    if (bellSnap.lives <= 0) out.push("the careful player had already lost the run before the bell");
+    if (g.result.overs.length) out.push("the result came at the bell, before the 1.5 s close");
+    // after the bell: patience frozen, no life lost, nobody new comes, taps do nothing
+    const waiting = g.G.snapshot().customers.filter((c) => c.state === "wait");
+    const trayBefore = JSON.stringify(g.G.snapshot().tray);
+    const lastId = Math.max(0, ...g.G.snapshot().customers.map((c) => c.id));
+    g.tapIng(g.G.snapshot().tray ? "bo" : "banh");
+    if (JSON.stringify(g.G.snapshot().tray) !== trayBefore) out.push("a tap after the bell still changed the tray");
+    g.run(1000);
+    if (g.result.overs.length) out.push("the result came less than 1.5 s after the bell");
+    const mid = g.G.snapshot();
+    waiting.forEach((c) => {
+      const now = mid.customers.find((x) => x.id === c.id);
+      if (now && now.patience !== c.patience) out.push(`${c.kind}'s patience kept falling after the bell (${c.patience} → ${now.patience})`);
+    });
+    if (mid.lives !== bellSnap.lives) out.push(`lives ${bellSnap.lives} → ${mid.lives} after the bell`);
+    if (Math.max(0, ...mid.customers.map((c) => c.id)) > lastId) out.push("a customer walked in after the bell");
+    g.run(1000);
+    const overs = g.result.overs;
+    if (overs.length !== 1) out.push(`onGameOver called ${overs.length} times after the bell, want once ~1.5 s later`);
+    else {
+      if (!/Hết ca/.test(overs[0].reason)) out.push(`reason after the bell: "${overs[0].reason}"`);
+      if (!/trọn cả ca/.test(overs[0].summary[0] || "")) out.push(`first summary line after the bell: "${overs[0].summary[0]}"`);
+      if (overs[0].served !== bellSnap.served) out.push(`served ${overs[0].served} reported, ${bellSnap.served} at the bell`);
+    }
+    if (g.G.isRunning()) out.push("still running after the bell");
+  }
+
+  // 2) Three angry customers close the shop early: not the bell, says when
+  const e = make();
+  e.G.start();
+  e.run(140000);
+  const er = e.result.overs[0];
+  if (!er) out.push("an idle shift did not close early");
+  else {
+    if (e.G.snapshot().closed) out.push("an early close was reported as the bell");
+    if (!/đóng cửa sớm/.test(er.summary[0] || "") || !/phút \d:\d\d/.test(er.summary[0] || "")) out.push(`first summary line of an early close: "${er.summary[0]}"`);
+    if (/Hết ca/.test(er.reason)) out.push(`early close reason says the shift ended: "${er.reason}"`);
+  }
+
+  // 3) Fixed-step clock: 10 s at 60 Hz and at 120 Hz take the same 600 steps; suspended, it stops
+  const tick = (hz) => {
+    const h = make();
+    h.G.start();
+    h.run(10000, hz);
+    return h.G.snapshot().shiftLeft;
+  };
+  const l60 = tick(60);
+  const l120 = tick(120);
+  if (Math.abs(l60 - 8400) > 3 || Math.abs(l120 - 8400) > 3) out.push(`after 10 s the shift had ${l60} steps left at 60 Hz, ${l120} at 120 Hz (want 8400)`);
+  const p = make();
+  p.G.start();
+  p.run(2000);
+  const before = p.G.snapshot().shiftLeft;
+  p.G.suspend();
+  p.run(8000);
+  if (p.G.snapshot().shiftLeft !== before) out.push("the shift clock ran while the game was suspended");
+  if (p.G.getHud().timeLeft !== Math.ceil(before / 60)) out.push(`paused getHud().timeLeft ${p.G.getHud().timeLeft}, want ${Math.ceil(before / 60)}`);
+  p.G.resume();
+  p.run(1000);
+  if (p.G.snapshot().shiftLeft >= before) out.push("the shift clock did not go on after resume");
+
+  // 4) It shows: the clock on the awning, the shift in the card / start screen, the time left when paused
+  if (!/function drawBackground[\s\S]*?clockText\(shiftLeft\)/.test(src)) out.push("the awning does not draw the shift clock");
+  const meta = app.slice(app.indexOf("banhmi: {"), app.indexOf("banhmi: {") + 900);
+  if (!/2 phút rưỡi/.test(meta)) out.push("the Bánh Mì start screen does not mention the 2.5-minute shift");
+  if (!/data-game="banhmi"[\s\S]{0,300}2 phút rưỡi/.test(read("index.html"))) out.push("the Bánh Mì card does not mention the 2.5-minute shift");
+  if (!/pausedHud\.timeLeft/.test(app) || !/ca còn/.test(app)) out.push("the paused overlay does not say how much of the shift is left");
+  return out;
+})());
+
 // Room at bedtime: run the real room.js + sprites.js headless with a fake clock, a recording canvas and manual rAF.
 // Every fillRect is tagged with the sprite that drew it (decor id, "bed" for the sleepers, "bong" for curled-up Bông,
 // "stand:<who>" for the standing characters), so overlaps can be measured on the real render.
