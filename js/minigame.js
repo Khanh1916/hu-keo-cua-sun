@@ -142,14 +142,14 @@ window.MiniGame = (() => {
         kind = "matcha";
         pts = 35;
         candyVal = 1;
-      } else if (r < 0.65) {
+      } else if (r < 0.55) {
         kind = "heart";
         pts = 20;
         candyVal = 0;
       } else {
         kind = "candy";
         pts = 15;
-        candyVal = 1;
+        candyVal = Math.random() < 0.25 ? 2 : 1;
       }
     } else {
       const poopChance = Math.min(0.25, 0.14 + score / 2400);
@@ -161,22 +161,22 @@ window.MiniGame = (() => {
         kind = "poop";
         pts = 0;
         candyVal = 0;
-      } else if (r < 0.045 + poopChance + 0.14) {
+      } else if (r < 0.045 + poopChance + 0.15) {
         kind = "matcha";
         pts = 30;
         candyVal = 1;
-      } else if (r < 0.045 + poopChance + 0.32) {
+      } else if (r < 0.045 + poopChance + 0.30) {
         kind = "banhmi";
         pts = 20;
         candyVal = 0;
-      } else if (r < 0.045 + poopChance + 0.56) {
+      } else if (r < 0.045 + poopChance + 0.48) {
         kind = "heart";
         pts = 15;
         candyVal = 0;
       } else {
         kind = "candy";
         pts = 10;
-        candyVal = Math.random() < 0.4 ? 1 : 0;
+        candyVal = 1;
       }
     }
 
