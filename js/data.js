@@ -86,6 +86,28 @@ window.GAME_DATA = {
       "Ư… meo… (Bông kêu khe khẽ trong mơ, chắc đang mơ thấy cá 🐟)"
     ]
   },
+  // Welcome back (2026-12-06): the app is opened after 2–6 days away (short), 7+ days (long) or at night (night, they are
+  // in bed). Warm, never a guilt trip; pays nothing. {days} = days since the last visit. Agent-written (section 20 of
+  // noi-dung-can-duyet.md).
+  welcomeLines: {
+    short: [
+      "Em về rồi! Mấy hôm nay em bận gì thế? Kể anh nghe với 🥰",
+      "A, Ngọc đây rồi! Anh nhớ em ghê, ôm cái nào 🤗",
+      "Mấy hôm không thấy em, chắc bận lắm nhỉ. Nghỉ tay với anh tí nhé 💕",
+      "Em về đúng lúc anh đang nhớ em luôn 🥰"
+    ],
+    long: [
+      "Lâu lắm mới thấy em, anh vui quá 🥹 ôm anh lâu lâu tí nhé!",
+      "{days} ngày rồi đấy… anh với Bông nhớ em lắm 🥹 em về là tốt rồi.",
+      "Em về rồi! Bận thế nào cũng được, miễn em vẫn ổn là anh vui 🥹💕",
+      "Ôm cái thật lâu cho bù mấy hôm nay nào 🥹 Cây của hai đứa vẫn chờ em đấy."
+    ],
+    night: [
+      "Em về rồi à… ôm anh ngủ đi, mai kể anh nghe nhé 😴",
+      "Ưm… nhớ em quá, vào đây anh ôm tí nào 😴💕",
+      "Khuya rồi mà em vẫn ghé, ngoan thế… ngủ ngon nhé 😴"
+    ]
+  },
   // "Not now" moods (2026-12-05). Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
   // hugged = the 4th "Ôm anh" or more less than 20 s apart (Khánh, then he fans himself); reading = Ngọc tapped while she
   // reads (again = tapped once more before the page is done); doneReading = she closes the book and turns to him.

@@ -1855,6 +1855,108 @@ check("not now: hugs in a row smother Khánh (he fans himself), a tap while Ng�
   return out;
 })());
 
+check("welcome back: days away counted once, a hug by days away (long from 7, cuddle at night), nothing pays", (() => {
+  const vm = require("vm");
+  const out = [];
+  // the real syncDailyReset with the real SpecialDays day maths
+  const lsb = { window: {}, console };
+  lsb.window.window = lsb.window;
+  vm.createContext(lsb);
+  vm.runInContext(read("js/lunar.js"), lsb);
+  const SD = lsb.window.SpecialDays;
+  let sync;
+  try {
+    // eslint-disable-next-line no-new-func
+    sync = new Function("state", "window", "freshDefaults", "saveState", "checkAchievements", "updateQuestDot", "Date",
+      `let pendingWelcomeDays = 0; ${extractFunction(app, "syncDailyReset")} return { run: syncDailyReset, days: () => pendingWelcomeDays, reset: () => { pendingWelcomeDays = 0; } };`);
+  } catch (e) {
+    return [`cannot load syncDailyReset (${e.message})`];
+  }
+  const RealDate = Date;
+  const at = (y, m, d) => class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(y, m - 1, d, 21, 0); } };
+  const tryVisit = (last, today) => {
+    const st = { lastVisitDate: last, visitDays: 3 };
+    const D = at(...today);
+    const s = sync(st, { SpecialDays: { daysUntil: SD.daysUntil, localDateKey: () => SD.localDateKey(new D()) } }, () => ({ dailyInteractions: {} }), () => {}, () => {}, () => {}, D);
+    s.run();
+    const first = s.days();
+    s.reset();
+    s.run(); // same day again: nothing new
+    return { first, again: s.days(), st };
+  };
+  const cases = [["2026-11-28", [2026, 12, 3], 5], ["2026-12-02", [2026, 12, 3], 0], ["2026-12-01", [2026, 12, 3], 2], ["2026-11-01", [2026, 12, 3], 32], ["", [2026, 12, 3], 0], ["2026-12-31", [2027, 1, 7], 7]];
+  cases.forEach(([last, today, want]) => {
+    const r = tryVisit(last, today);
+    if (r.first !== want) out.push(`last visit ${last || "(none)"} → ${today.join("-")}: ${r.first} days away, want ${want}`);
+    if (r.again !== 0) out.push(`a second sync the same day set ${r.again} days away again`);
+    if (r.st.lastVisitDate !== `${today[0]}-${String(today[1]).padStart(2, "0")}-${String(today[2]).padStart(2, "0")}`) out.push(`lastVisitDate not updated (${r.st.lastVisitDate})`);
+  });
+  // tiers
+  let tier;
+  try {
+    // eslint-disable-next-line no-new-func
+    tier = new Function(`${extractFunction(app, "welcomeTier")} return welcomeTier;`)();
+  } catch (e) {
+    return [`cannot load welcomeTier (${e.message})`];
+  }
+  const tiers = [0, 1, 2, 6, 7, 40].map(tier).join();
+  if (tiers !== ",,short,short,long,long") out.push(`welcome tiers for 0,1,2,6,7,40 days: ${tiers}`);
+  // nothing pays; the greeting waits for a free bubble; lines exist
+  const greet = extractFunction(app, "greetWelcomeBack");
+  if (/addRewards|state\.candy|state\.xp|grant/.test(greet)) out.push("greetWelcomeBack pays a reward");
+  if (!/busy && tries < 6/.test(greet)) out.push("the welcome line can talk over a gift / meeting-day line");
+  if (!/if \(pendingWelcomeDays\) setTimeout\(\(\) => greetWelcomeBack\(\), \d+\)/.test(app)) out.push("greetWelcomeBack is never called after a new day");
+  const wl = data.welcomeLines || {};
+  ["short", "long", "night"].forEach((k) => { if ((wl[k] || []).length < 3) out.push(`welcomeLines.${k} needs ≥ 3 lines`); });
+
+  // the room: short hug ~2.5 s, long hug ~5.5 s (same at 60 / 120 Hz), at night a cuddle in bed
+  const { make } = roomHarness;
+  const hugLen = (days, hz) => {
+    const g = make({ at: [10, 0], seed: 3 });
+    g.run(300, hz);
+    g.R.welcomeBack(days);
+    let start = null, end = null, long = false;
+    g.hook = (s, now) => {
+      if (start === null && s.ngoc.mode === "hug") start = now;
+      if (s.ngoc.mode === "hug" && s.welcome.long) long = true;
+      if (start !== null && end === null && s.ngoc.mode !== "hug") end = now;
+    };
+    g.run(15000, hz);
+    const s = g.R.snapshot();
+    return { ms: start !== null && end !== null ? end - start : null, long, after: s.welcome };
+  };
+  const short = hugLen(3, 60);
+  const long60 = hugLen(9, 60);
+  const long120 = hugLen(9, 120);
+  if (short.ms === null || Math.abs(short.ms - 2500) > 150) out.push(`welcome hug after 3 days lasted ${short.ms} ms, want ~2.5 s`);
+  if (short.long) out.push("3 days away gave the long hug");
+  if (long60.ms === null || Math.abs(long60.ms - 5500) > 150) out.push(`welcome hug after 9 days lasted ${long60.ms} ms, want ~5.5 s`);
+  if (!long60.long) out.push("9 days away did not give the long hug");
+  if (long60.after.active || long60.after.long) out.push("the welcome flag stays on after the hug");
+  if (long60.ms && long120.ms && Math.abs(long60.ms - long120.ms) > 100) out.push(`long welcome hug ${long60.ms} vs ${long120.ms} ms at 60 / 120 Hz`);
+  // a normal "Ôm anh" afterwards is the short one again
+  {
+    const g = make({ at: [10, 0], seed: 3 });
+    g.run(300);
+    g.R.welcomeBack(9);
+    g.run(12000);
+    g.R.triggerHug();
+    let start = null, end = null;
+    g.hook = (s, now) => { if (start === null && s.ngoc.mode === "hug") start = now; if (start !== null && end === null && s.ngoc.mode !== "hug") end = now; };
+    g.run(10000);
+    if (start === null || end === null || end - start > 3000) out.push(`a plain hug after the welcome lasted ${start === null || end === null ? "?" : end - start} ms (want the short one)`);
+  }
+  {
+    const g = make({ at: [23, 30] });
+    g.run(200);
+    g.R.welcomeBack(10);
+    g.run(1000);
+    const s = g.R.snapshot();
+    if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep" || !(s.bedHug.timer > 0)) out.push(`welcome back at 23:30: ${s.ngoc.mode}/${s.khanh.mode}, cuddle timer ${s.bedHug.timer} (want a cuddle in bed)`);
+  }
+  return out;
+})());
+
 // Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
 async function weatherCachingProblems() {
   const vm = require("vm");

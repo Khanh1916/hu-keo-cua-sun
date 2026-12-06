@@ -95,6 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let state = loadState();
   let speechTimeout = null;
+  let pendingWelcomeDays = 0; // days away before this visit (≥ 2 → a welcome-back hug, see greetWelcomeBack)
   let toastTimeout = null;
   let currentJarKey = null;
   const lastNoteIdx = {};
@@ -407,6 +408,29 @@ document.addEventListener("DOMContentLoaded", () => {
     showSpeech("Anh Khánh 💕", DATA.meetLines.greeting);
   }
 
+  // Back after 2+ days away: Ngọc runs over to Khánh and hugs him (7+ days: a long hug, happy tears); at night a cuddle in
+  // bed. Warm, never a guilt trip, and it pays nothing (staying away must not become a reward door).
+  function welcomeTier(days) {
+    return days >= 7 ? "long" : days >= 2 ? "short" : "";
+  }
+
+  function greetWelcomeBack(tries = 0) {
+    const days = pendingWelcomeDays;
+    const tier = welcomeTier(days);
+    if (!tier) return;
+    // let a gift / meeting-day line finish first (and wait while a window covers the room), but not for ever
+    const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+    if (busy && tries < 6) {
+      setTimeout(() => greetWelcomeBack(tries + 1), 2500);
+      return;
+    }
+    pendingWelcomeDays = 0;
+    const night = Boolean(RoomScene.isBedtime && RoomScene.isBedtime());
+    if (RoomScene.welcomeBack) RoomScene.welcomeBack(days);
+    const lines = (DATA.welcomeLines && DATA.welcomeLines[night ? "night" : tier]) || [];
+    if (lines.length) showSpeech(night ? "Anh Khánh 😴" : "Anh Khánh 🥰", pickRandom(lines).item.replace("{days}", String(days)));
+  }
+
   // Shared plant: stage from visitDays (GAME_DATA.plantStages); Khánh says how far it is from the next stage.
   function speakPlant() {
     const stages = DATA.plantStages;
@@ -493,6 +517,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const visitKey = window.SpecialDays.localDateKey();
     const newVisit = state.lastVisitDate !== visitKey;
     if (newVisit) {
+      // How many days since the last visit (read before it is overwritten): 2+ days away → a welcome-back hug
+      const last = /^\d{4}-\d{2}-\d{2}$/.test(state.lastVisitDate || "") ? new Date(`${state.lastVisitDate}T12:00:00`) : null;
+      const away = last ? window.SpecialDays.daysUntil(visitKey, last) : null;
+      if (away >= 2) pendingWelcomeDays = away;
       state.lastVisitDate = visitKey;
       state.visitDays = (state.visitDays || 0) + 1;
       changed = true;
@@ -2321,6 +2349,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dateChanged) {
         if (checkSpecialDayEvent()) specialToastAtBoot = true;
         checkMeetDay();
+        if (pendingWelcomeDays) setTimeout(() => greetWelcomeBack(), 1200);
       }
       if (window.WeatherEngine) {
         WeatherEngine.tryAutoLocate();

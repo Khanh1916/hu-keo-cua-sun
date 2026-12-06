@@ -96,6 +96,10 @@ window.RoomScene = (() => {
   const READ_FINISH = 330;
   const hugStreak = { count: 0, memory: 0 };
 
+  // Welcome back (app.js greetWelcomeBack, 2+ days away): Ngọc runs over and hugs Khánh, Bông hops over too; from 7 days
+  // away the hug lasts ~5.5 s and happy tears fall. At bedtime it is a cuddle in bed. Pays nothing.
+  const welcome = { active: false, long: false };
+
   // Cuddle in bed ("Ôm anh" while both are asleep): Khánh scoots over (t 0 → 1) and lays his arm across her
   const bedHug = { timer: 0, t: 0, pending: false };
 
@@ -509,6 +513,32 @@ window.RoomScene = (() => {
     endScene(false); // tea, the bean bag, a stroll…: she gets up and hugs him
     ngoc.mode = "toKhanh";
     return { smothered };
+  }
+
+  function welcomeBack(days) {
+    const long = days >= 7;
+    if (isBedtime() || ngoc.mode === "sleep" || khanh.mode === "sleep") {
+      triggerHug(); // a cuddle in bed (whoever is still up hurries there first)
+      return;
+    }
+    endScene(false);
+    if (bong.mode === "toy") endBongToy(false);
+    welcome.active = true;
+    welcome.long = long;
+    ngoc.mode = "toKhanh";
+    ngoc.stateTimer = 0;
+    if (bong.mode === "free") {
+      // Bông hops, then trots over to Khánh's other side
+      bong.state = "happy";
+      bong.stateTimer = 50;
+      bong.targetX = Math.max(64, Math.min(178, khanh.x + (ngoc.x <= khanh.x ? 18 : -18)));
+      bong.pauseTimer = 0;
+    }
+  }
+
+  // A happy tear rolling down (welcome back after a long time)
+  function spawnTear(x, y) {
+    particles.push({ x, y, vy: 0.3, vx: 0, life: 36, maxLife: 36, kind: "sweat" });
   }
 
   function isRainingNow() {
@@ -1226,12 +1256,19 @@ window.RoomScene = (() => {
         ngoc.mode = "hug";
         ngoc.state = "hug";
         ngoc.dir = khanh.x > ngoc.x ? 1 : -1;
-        ngoc.hugTimer = 150;
+        ngoc.hugTimer = welcome.active && welcome.long ? 330 : 150;
       }
     } else if (ngoc.mode === "hug") {
       ngoc.hugTimer--;
       if (ngoc.hugTimer % 30 === 0) spawnHeart((ngoc.x + khanh.x) / 2, khanh.y - 36);
+      if (welcome.active && welcome.long && ngoc.hugTimer % 50 === 25) {
+        // happy tears from under both glasses (in the hug sprite each face looks towards the other)
+        spawnTear(khanh.x + (ngoc.x < khanh.x ? -5 : 5), khanh.y - 24);
+        spawnTear(ngoc.x + (ngoc.x < khanh.x ? 3 : -3), ngoc.y - 20);
+      }
       if (ngoc.hugTimer <= 0) {
+        welcome.active = false;
+        welcome.long = false;
         ngoc.mode = "wander";
         ngoc.state = "happy";
         ngoc.stateTimer = 45;
@@ -2194,6 +2231,7 @@ window.RoomScene = (() => {
       storm: { flash: storm.flash, next: storm.next },
       fishScare,
       notNow: { hugStreak: hugStreak.count, puff: khanh.puff, wait: ngoc.wait, interrupted: ngoc.interrupted },
+      welcome: { ...welcome },
       pendingOutfits: [...pendingOutfits],
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
@@ -2576,6 +2614,7 @@ window.RoomScene = (() => {
     triggerHug,
     spawnHeart,
     isBedtime,
+    welcomeBack,
     snapshot,
     showOutfit,
     startActivity
