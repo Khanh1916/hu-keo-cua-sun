@@ -1158,7 +1158,7 @@ const roomHarness = (() => {
       document: {
         visibilityState: "visible",
         addEventListener: (type, fn) => { docListeners[type] = fn; },
-        querySelector: () => null
+        querySelector: () => (opts.modal && opts.modal.open ? {} : null) // opts.modal = { open } fakes a modal over the room
       },
       GAME_DATA: data,
       SpecialDays: { getActive: () => null, daysUntil: () => null, localDateKey: () => "2026-12-03" },
@@ -2423,6 +2423,74 @@ check("couple gestures: a held finger on Khánh opens the list; each gesture pla
   if (!/id="modalCouple"/.test(html) || !/aria-label="Đóng" data-close="modalCouple"/.test(html) || !/id="coupleGrid"/.test(html)) out.push("index.html: #modalCouple with a labelled ✕ and #coupleGrid");
   ["drawPatHand", "drawBackHug", "drawPiggyback"].forEach((n) => { if (!room.includes(`PixelSprites.${n}(`)) out.push(`the room never draws ${n}`); });
   if (!/drag\.target === "khanh"/.test(room)) out.push("holding Khánh is not handled");
+  return out;
+})());
+
+check("reactions: a study round → high five, a good Bánh Mì run → bánh mì together, today's answer → his phone; after the modal closes, not at night; nothing pays", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const reacts = (g) => g.taps.filter((x) => x.who === "react").map((x) => x.kind);
+
+  // Queued while a modal covers the room; played once it is closed (one per kind)
+  for (const [kind, sceneKind] of [["study", "five"], ["banhmi", "banhmi"], ["answer", "phone"]]) {
+    const modal = { open: true };
+    const g = make({ at: [10, 0], seed: 8, modal });
+    g.run(300);
+    g.R.react(kind);
+    g.R.react(kind);
+    g.run(5000);
+    if (snap(g).scene.kind || reacts(g).length) out.push(`${kind}: played while the modal was still open`);
+    if (snap(g).pendingReacts.join() !== kind) out.push(`${kind}: queue is ${snap(g).pendingReacts} (want one ${kind})`);
+    modal.open = false;
+    if (!g.until((x) => x.scene.kind === sceneKind, 20000)) { out.push(`${kind}: never started after the modal closed`); continue; }
+    const looks = new Set();
+    const ngocModes = new Set();
+    g.hook = (x) => {
+      if (x.scene.kind !== sceneKind) return;
+      looks.add(`${x.look.khanh[0]}:${x.look.khanh[1].prop || ""}|${x.look.ngoc[0]}:${x.look.ngoc[1].prop || ""}`);
+      ngocModes.add(x.ngoc.mode);
+    };
+    if (!g.until((x) => !x.scene.kind, 15000)) out.push(`${kind}: never ended`);
+    g.hook = null;
+    g.run(20000);
+    if (reacts(g).join() !== kind) out.push(`${kind}: lines ${reacts(g)} (want one ${kind}, no repeat)`);
+    const L = [...looks];
+    if (kind === "study" && !L.some((l) => l.startsWith("five:|five:"))) out.push(`study: no high five (${L})`);
+    if (kind === "banhmi" && !L.some((l) => l === "idle:banhmi|idle:banhmi")) out.push(`banhmi: they never eat together (${L})`);
+    if (kind === "answer" && !(L.some((l) => l.startsWith("idle:phone")) && L.some((l) => l.startsWith("happy:phone")))) out.push(`answer: no reading then smiling at the phone (${L})`);
+    if (kind === "answer" && ngocModes.has("scene")) out.push("answer: Ngọc was pulled into the phone moment (it is his alone)");
+  }
+  // bánh mì eating time is the same at 120 Hz
+  const eat = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [10, 0], seed: 8 });
+    g.run(300, hz);
+    g.R.react("banhmi");
+    g.until((x) => x.scene.kind === "banhmi" && x.scene.phase === "eat", 20000, hz);
+    const t0 = g.clock.now;
+    g.until((x) => !x.scene.kind, 15000, hz);
+    eat[hz] = g.clock.now - t0;
+  }
+  if (Math.abs(eat[60] - 6000) > 100 || Math.abs(eat[60] - eat[120]) > 40) out.push(`eating the bánh mì takes ${eat[60]} / ${eat[120]} ms at 60 / 120 Hz (want 6 s)`);
+  // at night it is dropped
+  const night = make({ at: [23, 30] });
+  night.run(300);
+  night.R.react("study");
+  night.run(2000);
+  if (snap(night).pendingReacts.length || snap(night).scene.kind || reacts(night).length) out.push("a reaction queued at night was not dropped");
+  if (snap(night).khanh.mode !== "sleep") out.push("a reaction at night woke Khánh");
+
+  // app.js: the three triggers, the line, nothing pays
+  if (!/typeof RoomScene !== "undefined" && RoomScene\.react\) RoomScene\.react\("study"\)/.test(extractFunction(app, "grantStudyReward"))) out.push("a study round does not queue the high five");
+  if (!/own && rewarded && \(\(served \|\| 0\) >= 8 \|\| isNewBest\) && typeof RoomScene !== "undefined" && RoomScene\.react\) RoomScene\.react\("banhmi"\)/.test(extractFunction(app, "handleArcadeGameOver"))) out.push("a good Bánh Mì run does not queue the bánh mì");
+  const answer = extractFunction(app, "saveDailyAnswer");
+  const firstBlock = answer.slice(answer.indexOf("if (first) {"), answer.indexOf("} else {", answer.indexOf("if (first) {")));
+  if (!/RoomScene\.react\("answer"\)/.test(firstBlock)) out.push("only the first answer of the day should queue the phone moment");
+  const speak = extractFunction(app, "speakReact");
+  if (!speak || /addRewards|state\.candy|state\.xp|grant/.test(speak)) out.push("speakReact missing or pays");
+  if (!/who === "react"\) \{\s*speakReact\(detail\.kind\)/.test(app)) out.push("the room's react lines are not routed");
+  ["study", "banhmi", "answer"].forEach((k) => { if (((data.reactLines || {})[k] || []).length < 3) out.push(`reactLines.${k} needs ≥ 3 lines`); });
   return out;
 })());
 

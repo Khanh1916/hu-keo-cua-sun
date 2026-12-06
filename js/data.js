@@ -193,6 +193,26 @@ window.GAME_DATA = {
       "Hai đứa đi ngủ rồi, để mai anh chiều em nhé 😴"
     ]
   },
+  // Khánh reacts in the room to what Ngọc just did in the app (2026-12-06): study = finished a study round (a high five),
+  // banhmi = a good Quán Bánh Mì run (he brings two bánh mì), answer = answered today's question (reads it on his phone).
+  // Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
+  reactLines: {
+    study: [
+      "Học xong rồi à? Giỏi quá, đập tay cái nào! 🙌",
+      "Hôm nay em lại chăm học thế, anh tự hào lắm đấy 🙌",
+      "Thêm mấy từ mới vào đầu rồi nhé, đập tay phát! 📚"
+    ],
+    banhmi: [
+      "Bán hàng vất vả rồi, anh mua bánh mì về hai đứa ăn chung nhé 🥖",
+      "Bà chủ quán giỏi quá, thưởng em ổ bánh mì nóng giòn này 🥖",
+      "Đứng bếp cả buổi chắc đói lắm, ăn với anh một ổ nào 🥖"
+    ],
+    answer: [
+      "Anh đọc câu trả lời của em rồi, cười suốt đây này 🥰",
+      "Đọc câu em viết xong anh thấy thương em thêm một chút 📱💕",
+      "Câu trả lời của em hay lắm, anh đọc đi đọc lại mấy lần rồi 🥰"
+    ]
+  },
   // Gestures on Bông (2026-12-06): hold a finger on her (blink = she slow-blinks back), pick her up (pickup), drop her
   // (drop.<where>: bed / tree = cat tree / fish = under the goldfish bowl / floor). Nothing pays. Agent-written (section 20).
   bongGestureLines: {

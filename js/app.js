@@ -234,6 +234,8 @@ document.addEventListener("DOMContentLoaded", () => {
       state.lastStudyDay = today;
       state.studyDays = (state.studyDays || 0) + 1;
     }
+    // back in the room, Khánh high-fives her for it (pays nothing; waits until the notebook is closed)
+    if (typeof RoomScene !== "undefined" && RoomScene.react) RoomScene.react("study");
     if (kind !== "daily") {
       if (state.dailyStudy.count >= STUDY_DAILY_LIMIT) {
         saveState();
@@ -1082,6 +1084,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (first) {
       addRewards(6, 3);
       AudioManager.playPowerup();
+      // once the jar is closed, Khánh reads it on his phone and smiles (pays nothing)
+      if (typeof RoomScene !== "undefined" && RoomScene.react) RoomScene.react("answer");
     } else {
       saveState();
     }
@@ -1361,6 +1365,8 @@ document.addEventListener("DOMContentLoaded", () => {
         openCouplePicker();
       } else if (who === "couple") {
         speakCouple(detail.kind);
+      } else if (who === "react") {
+        speakReact(detail.kind);
       } else if (who === "bong") {
         handlePetBong(detail.asleep);
       } else if (who === "ngoc" && detail.reading) {
@@ -1455,6 +1461,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const lines = (DATA.coupleLines || {})[kind];
     if (!lines || !lines.length) return;
     showSpeech(kind === "kiss" ? "Anh Khánh 😳" : "Anh Khánh 💞", pickRandom(lines).item);
+  }
+
+  // Khánh reacts in the room to what she just did in the app (RoomScene.react): study / banhmi / answer
+  function speakReact(kind) {
+    const lines = (DATA.reactLines || {})[kind];
+    if (!lines || !lines.length) return;
+    const speaker = { study: "Anh Khánh 🙌", banhmi: "Anh Khánh 🥖", answer: "Anh Khánh 📱" }[kind] || "Anh Khánh";
+    showSpeech(speaker, pickRandom(lines).item);
   }
 
   // Once ever, after a tap on Khánh: how to open the list (it is only a long press, so say so)
@@ -1674,6 +1688,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (firstBonus) firstRuns.push(gameKey);
     const xpEarned = rewarded ? Math.max(2, Math.min(5, Math.floor(score / 35))) : 0;
     addRewards(xpEarned, finalCandies + firstBonus);
+    // a good shift at Quán Bánh Mì: back in the room Khánh brings two bánh mì to eat together (pays nothing)
+    if (own && rewarded && ((served || 0) >= 8 || isNewBest) && typeof RoomScene !== "undefined" && RoomScene.react) RoomScene.react("banhmi");
 
     if (score >= 50 && state.dailyQuests && !state.dailyQuests.gameDone) {
       state.dailyQuests.gameDone = true;

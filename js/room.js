@@ -136,7 +136,19 @@ window.RoomScene = (() => {
     clock: { x0: 60, x1: 78, y0: 57, y1: 76 }, // wall_clock tap area
     bowl: { x0: 126, x1: 144, y0: 76, y1: 92 } // fish_bowl tap area
   };
-  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0 };
+  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "" };
+
+  // ---------- Reactions to what Ngọc just did in the app (app.js RoomScene.react; nothing pays) ----------
+  //   study  = she finished a study round → Khánh high-fives her (the "five" gesture with its own line)
+  //   banhmi = a good run at Quán Bánh Mì → he brings two bánh mì and they eat together
+  //   answer = she answered "Câu hỏi hôm nay" → he reads it on his phone and smiles
+  // Queued while a modal still covers the room (she is in the notebook / the arcade / the jar), played once it is closed
+  // and they are free; dropped at bedtime. One of each kind at most.
+  const REACTS = ["study", "banhmi", "answer"];
+  const pendingReacts = [];
+  const BANHMI_EAT = 360;
+  const PHONE_READ = 150;
+  const PHONE_END = 240;
 
   // ---------- Couple gestures (cử chỉ thân mật): picked from the list that opens when a finger is held on Khánh ----------
   // Each unlocks at an intimacy level (GAME_DATA.coupleActions; app.js checks the level). Nothing pays. They run as
@@ -839,12 +851,14 @@ window.RoomScene = (() => {
     scene.timer = 0;
     scene.who = who;
     scene.lap = false;
-    if (kind !== "mirror" || who === "ngoc") {
+    scene.reason = "";
+    const solo = kind === "mirror" || kind === "phone"; // only scene.who takes part
+    if (!solo || who === "ngoc") {
       ngoc.mode = "scene";
       ngoc.hurry = false;
       ngoc.stateTimer = 0;
     }
-    if (kind !== "mirror" || who === "khanh") {
+    if (!solo || who === "khanh") {
       khanh.mode = "scene";
       khanh.state = "idle";
       khanh.stateTimer = 0;
@@ -1024,12 +1038,14 @@ window.RoomScene = (() => {
       }
     } else if (COUPLE[scene.kind]) {
       updateCouple();
+    } else if (scene.kind === "banhmi" || scene.kind === "phone") {
+      updateReactScene();
     }
   }
 
   // A couple gesture from the picker (app.js has checked the level). Ends whatever they were doing, like "Ôm anh".
   // Returns { ok, reason } (reason "bedtime" when they are asleep / off to bed, "unknown" for a bad kind).
-  function startCouple(kind) {
+  function startCouple(kind, reason = "") {
     if (!COUPLE[kind]) return { ok: false, reason: "unknown" };
     const offToBed = (p) => p.mode === "sleep" || p.mode === "toBed";
     if (isBedtime() || offToBed(khanh) || offToBed(ngoc)) return { ok: false, reason: "bedtime" };
@@ -1041,6 +1057,7 @@ window.RoomScene = (() => {
     khanh.puff = 0;
     khanh.puffPending = false;
     startScene(kind);
+    scene.reason = reason; // "study": a high five because she finished a study round (its own line)
     scene.side = ngoc.x >= khanh.x ? 1 : -1;
     const gap = COUPLE[kind].gap;
     const mid = Math.max(COUPLE_SPOT.min, Math.min(COUPLE_SPOT.max, Math.round((khanh.x + ngoc.x) / 2)));
@@ -1049,7 +1066,74 @@ window.RoomScene = (() => {
   }
 
   function coupleAct() {
-    if (onInteractFn) onInteractFn("couple", { kind: scene.kind });
+    if (!onInteractFn) return;
+    if (scene.reason) onInteractFn("react", { kind: scene.reason });
+    else onInteractFn("couple", { kind: scene.kind });
+  }
+
+  function react(kind) {
+    if (REACTS.includes(kind) && !pendingReacts.includes(kind)) pendingReacts.push(kind);
+  }
+
+  function startPendingReact() {
+    if (!pendingReacts.length || isCoveredByModal()) return;
+    if (isBedtime()) {
+      pendingReacts.length = 0; // asleep: it waits for nobody
+      return;
+    }
+    if (scene.kind || !khanhFree()) return;
+    const kind = pendingReacts[0];
+    if (kind === "answer") {
+      pendingReacts.shift();
+      startScene("phone", "khanh");
+      khanh.targetX = khanh.x;
+      return;
+    }
+    if (!ngocFree()) return;
+    pendingReacts.shift();
+    if (kind === "study") {
+      startCouple("five", "study");
+    } else {
+      // he brings the bánh mì over to where she stands (kept on the open floor)
+      startScene("banhmi");
+      scene.side = ngoc.x >= khanh.x ? 1 : -1;
+      scene.home = Math.max(COUPLE_SPOT.min, Math.min(COUPLE_SPOT.max, Math.round(ngoc.x)));
+    }
+  }
+
+  function updateReactScene() {
+    const t = scene.timer;
+    if (scene.kind === "banhmi") {
+      if (scene.phase === "gather") {
+        const b = ngocArrive(scene.home, 0.6);
+        const a = khanhWalkTo(scene.home - scene.side * 16, 0.6);
+        if (a && b) {
+          scene.phase = "give";
+          scene.timer = 0;
+          ngoc.dir = -scene.side;
+          if (onInteractFn) onInteractFn("react", { kind: "banhmi" });
+        }
+      } else if (scene.phase === "give") {
+        if (t === 20) spawnHeart(Math.round((khanh.x + ngoc.x) / 2), khanh.y - 34);
+        if (t >= 45) {
+          scene.phase = "eat";
+          scene.timer = 0;
+        }
+      } else {
+        if (t % 90 === 70) spawnHeart(Math.round((khanh.x + ngoc.x) / 2), khanh.y - 36);
+        if (t >= BANHMI_EAT) endScene(true);
+      }
+    } else if (scene.kind === "phone") {
+      if (scene.phase === "gather") {
+        scene.phase = "read";
+        scene.timer = 0;
+        if (onInteractFn) onInteractFn("react", { kind: "answer" });
+      } else if (t === PHONE_READ + 10 || t === PHONE_READ + 50) {
+        spawnHeart(khanh.x, khanh.y - 36);
+      } else if (t >= PHONE_END) {
+        endScene(true);
+      }
+    }
   }
 
   function updateCouple() {
@@ -1862,6 +1946,7 @@ window.RoomScene = (() => {
 
     updateScene();
     startPendingOutfit();
+    startPendingReact();
     khanh.walking = khanh.x !== khanhX0;
 
     updateBedHug();
@@ -2785,6 +2870,7 @@ window.RoomScene = (() => {
       welcome: { ...welcome },
       sky: { kind: sky.kind, phase: sky.phase, timer: sky.timer, x: sky.x, y: sky.y, leaving: sky.leaving, wished: sky.wished, next: sky.next, rainSteps: sky.rainSteps },
       pendingOutfits: [...pendingOutfits],
+      pendingReacts: [...pendingReacts],
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
         khanh: khanh.mode === "sleep" ? { x: khanhBedX(), y: 124 } : { x: khanh.x, y: khanh.y - 15 },
@@ -2819,6 +2905,11 @@ window.RoomScene = (() => {
       }
       if (scene.kind === "photo" && ph === "shoot") return ["idle", { prop: "camera" }];
       if (scene.kind === "mirror" && ph === "admire") return ["pose", {}];
+      if (scene.kind === "banhmi") {
+        if (ph === "give") return ["happy", { prop: "banhmi" }];
+        return ["idle", { walk, prop: "banhmi", bite: ph === "eat" && scene.timer % 90 < 25, chew: ph === "eat" }];
+      }
+      if (scene.kind === "phone") return [ph === "read" && scene.timer < PHONE_READ ? "idle" : ph === "read" ? "happy" : "idle", { prop: "phone" }];
       if (COUPLE[scene.kind] && ph !== "gather") {
         const t = scene.timer;
         if (scene.kind === "five") return t < 60 ? ["five", { side: scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
@@ -2857,6 +2948,10 @@ window.RoomScene = (() => {
       if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire")) return ["pose", {}];
+      if (scene.kind === "banhmi") {
+        if (ph === "give") return ["happy", {}];
+        if (ph === "eat") return ["idle", { prop: "banhmi", bite: (scene.timer + 45) % 90 < 25, chew: true }];
+      }
       if (COUPLE[scene.kind] && ph !== "gather") {
         const t = scene.timer;
         if (scene.kind === "five") return t < 60 ? ["five", { side: -scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
@@ -3237,6 +3332,7 @@ window.RoomScene = (() => {
     snapshot,
     startSky, // tests: a rare sight now, if it fits
     startCouple, // a couple gesture from the picker: { ok, reason }
+    react, // app.js: Ngọc finished a study round / a good Bánh Mì run / answered today's question
     COUPLE_KINDS: Object.keys(COUPLE),
     showOutfit,
     startActivity

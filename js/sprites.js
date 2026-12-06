@@ -34,7 +34,9 @@ window.PixelSprites = (() => {
   // their hands meet at x+20..22 / y+22..23); pose = straightens his collar in the mirror; point = points up-left at the
   // wall clock. extra.prop: fan (paper fan by his face) | mug (both hands, extra.sip lifts it, extra.mug = colour) |
   // camera (held up to his eyes) | teapot (arm out to the right, pouring: the stream lands 29 px right of cx).
-  // extra.walk = legs step (walking hand in hand).
+  // extra.walk = legs step (walking hand in hand). extra.prop banhmi = a bánh mì in both hands (extra.bite lifts it to
+  // his mouth, extra.chew = chewing) | phone = reading his phone at his chest, eyes down (a heart on the screen when
+  // happy: she answered today's question).
   // Couple gestures (cử chỉ thân mật): five = high five, the arm on Ngọc's side (extra.side +1 = she is on his right)
   // goes up, palm open (extra.clap = their hands touch); pat = only the arm away from her (drawPatHand draws the
   // other one up beside her head, the hand on top, over her); kissed = she just kissed his cheek: eyes wide, deep blush, a small "o";
@@ -206,6 +208,37 @@ window.PixelSprites = (() => {
         px(ctx, x + 18, y + 7, 3, 2, SKIN);
         drawHandFan(ctx, x + 19 + (frame % 16 < 8 ? 0 : 1), y + 6, "#9AD0F5", "#FFFFFF");
       };
+    } else if (prop === "banhmi") {
+      if (!extra.bite) {
+        px(ctx, x + 1, y + 14, 3, 4, TOP);
+        px(ctx, x + 3, y + 17, 3, 2, FORE);
+        px(ctx, x + 18, y + 14, 3, 4, TOP);
+        px(ctx, x + 16, y + 17, 3, 2, FORE);
+        drawBanhMi(ctx, x + 6, y + 16);
+        px(ctx, x + 5, y + 16, 2, 3, SKIN);
+        px(ctx, x + 15, y + 16, 2, 3, SKIN);
+        watch(x + 3, y + 18, 2);
+      } else {
+        armsAfterHead = () => {
+          px(ctx, x + 1, y + 13, 3, 3, TOP);
+          px(ctx, x + 3, y + 10, 3, 4, FORE);
+          px(ctx, x + 18, y + 13, 3, 3, TOP);
+          px(ctx, x + 16, y + 10, 3, 4, FORE);
+          drawBanhMi(ctx, x + 7, y + 9); // a bite
+          px(ctx, x + 6, y + 9, 2, 3, SKIN);
+          px(ctx, x + 15, y + 9, 2, 3, SKIN);
+          watch(x + 3, y + 12, 2);
+        };
+      }
+    } else if (prop === "phone") {
+      // reading his phone at his chest: the viewer-right arm bent up, the phone in that hand
+      leftDown();
+      px(ctx, x + 18, y + 14, 3, 4, TOP);
+      px(ctx, x + 15, y + 17, 4, 2, FORE);
+      px(ctx, x + 11, y + 13, 4, 6, "#2E2E38");
+      px(ctx, x + 12, y + 14, 2, 4, state === "happy" ? "#FFD6E5" : "#9AD0F5");
+      if (state === "happy") px(ctx, x + 12, y + 15, 2, 1, "#E46B94"); // a heart on the screen
+      px(ctx, x + 14, y + 16, 2, 3, SKIN);
     } else if (prop === "mug" || prop === "camera") {
       const lift = prop === "camera" || extra.sip;
       if (!lift) {
@@ -284,6 +317,10 @@ window.PixelSprites = (() => {
       px(ctx, x + 13, y + 7, 3, 2, "#2B1E1C");
       px(ctx, x + 7, y + 7, 1, 1, "#FFFFFF");
       px(ctx, x + 14, y + 7, 1, 1, "#FFFFFF");
+    } else if (prop === "phone") {
+      // looking down at the screen
+      px(ctx, x + 7, y + 8, 2, 1, "#2B1E1C");
+      px(ctx, x + 13, y + 8, 2, 1, "#2B1E1C");
     } else if (frame % 110 > 105) {
       // Blink
       px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
@@ -318,7 +355,7 @@ window.PixelSprites = (() => {
     // Mouth
     if (kissed) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // "ơ…"
-    } else if (stretching || (state === "eating" && frame % 12 < 6) || (pointing && frame % 20 < 10)) {
+    } else if (stretching || ((state === "eating" || extra.chew) && frame % 12 < 6) || (pointing && frame % 20 < 10)) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // yawn / chewing / talking
     } else if (lively) {
       px(ctx, x + 9, y + 10, 4, 1, "#C65D6B");
@@ -336,6 +373,7 @@ window.PixelSprites = (() => {
     if (state === "stretch") return -1;
     if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug") return 0;
     if (state === "five" || state === "pat" || state === "kissed" || state === "embrace") return 0;
+    if (prop === "banhmi" || prop === "phone") return 0;
     if (state === "happy" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -345,7 +383,7 @@ window.PixelSprites = (() => {
     if (state === "kiss") return -2;
     if (state === "five" || state === "patted" || state === "backhugged") return 0;
     if (state === "stretch") return -1;
-    if (state === "hold" || extra.prop === "mug") return 0;
+    if (state === "hold" || extra.prop === "mug" || extra.prop === "banhmi") return 0;
     if (state === "happy" || state === "hug" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -353,6 +391,17 @@ window.PixelSprites = (() => {
   // Sideways sway while dancing (the room's festive hats follow it)
   function khanhSway(state, frame) {
     return state === "dance" ? (frame % 24 < 12 ? -1 : 1) : 0;
+  }
+
+  // A bánh mì (9×3, crust with the filling peeking out of the slit) at (x, y)
+  function drawBanhMi(ctx, x, y) {
+    px(ctx, x + 1, y, 7, 1, "#F2C27B"); // light top crust
+    px(ctx, x, y + 1, 9, 2, "#D9963F");
+    px(ctx, x + 2, y + 1, 5, 1, "#7CC36B"); // dưa góp / rau
+    px(ctx, x + 3, y + 1, 1, 1, "#E5533D"); // ớt, chả
+    px(ctx, x + 6, y + 1, 1, 1, "#E5533D");
+    px(ctx, x, y + 2, 1, 1, "#B8772E"); // darker ends
+    px(ctx, x + 8, y + 2, 1, 1, "#B8772E");
   }
 
   // Small mug (4×5 + handle) at (x, y); steam = two wisps above it
@@ -386,7 +435,7 @@ window.PixelSprites = (() => {
   // (extra.wait: one hand up with a finger raised, "đợi em đọc nốt trang").
   // stretch = vươn vai after getting out of bed: both arms up in a V, eyes shut, a yawn.
   // hold = holds Khánh's hand (he stands 22 px to her left; her hand at x-2..0 / y+17..18); shy = hands over her cheeks,
-  // blushing (tapped three times); startle = jumps at a thunderclap, eyes wide; pose = hand on her hip and a V sign by
+  // blushing (tapped three times); extra.prop banhmi = a bánh mì in both hands (extra.bite / extra.chew); startle = jumps at a thunderclap, eyes wide; pose = hand on her hip and a V sign by
   // her face, winking (mirror, photo). extra.prop: fan | mug (extra.sip lifts it, extra.mug = colour); extra.walk = steps.
   // Couple gestures: five = high five, the arm towards Khánh (extra.side -1 = he is on her left) up, palm open
   // (extra.clap = hands touch); patted = he pats her head: eyes shut, deep blush; kiss = on tiptoe, eyes shut, lips
@@ -592,6 +641,26 @@ window.PixelSprites = (() => {
         px(ctx, x + 18, y + 7, 3, 2, HAND);
         drawHandFan(ctx, x + 19 + (frame % 16 < 8 ? 0 : 1), y + 6, "#F7A8C4", "#FFFFFF");
       };
+    } else if (prop === "banhmi") {
+      if (!extra.bite) {
+        px(ctx, x + 1, y + 13, 3, 3, TEE);
+        px(ctx, x + 3, y + 16, 3, 2, FOREARM);
+        px(ctx, x + 18, y + 13, 3, 3, TEE);
+        px(ctx, x + 16, y + 16, 3, 2, FOREARM);
+        drawBanhMi(ctx, x + 6, y + 15);
+        px(ctx, x + 5, y + 15, 2, 3, HAND);
+        px(ctx, x + 15, y + 15, 2, 3, HAND);
+      } else {
+        afterHead = () => {
+          px(ctx, x + 1, y + 12, 3, 3, TEE);
+          px(ctx, x + 3, y + 9, 3, 4, FOREARM);
+          px(ctx, x + 18, y + 12, 3, 3, TEE);
+          px(ctx, x + 16, y + 9, 3, 4, FOREARM);
+          drawBanhMi(ctx, x + 7, y + 8); // a bite
+          px(ctx, x + 6, y + 8, 2, 3, HAND);
+          px(ctx, x + 15, y + 8, 2, 3, HAND);
+        };
+      }
     } else if (prop === "mug") {
       if (!extra.sip) {
         px(ctx, x + 1, y + 13, 3, 3, TEE);
@@ -718,8 +787,8 @@ window.PixelSprites = (() => {
       px(ctx, x + 10, y + 10, 2, 1, "#C65D6B");
     } else if (shy) {
       px(ctx, x + 10, y + 10, 2, 1, "#C65D6B");
-    } else if (state === "sleepy" || stretching) {
-      px(ctx, x + 10, y + 9, 2, 2, "#C9707A"); // small yawn
+    } else if (state === "sleepy" || stretching || (extra.chew && frame % 12 < 6)) {
+      px(ctx, x + 10, y + 9, 2, 2, "#C9707A"); // small yawn / chewing
     } else {
       px(ctx, x + 10, y + 10, 2, 1, "#C9707A");
     }
