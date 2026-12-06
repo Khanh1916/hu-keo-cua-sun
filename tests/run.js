@@ -1181,6 +1181,8 @@ const roomHarness = (() => {
     wrap("drawKhanh", () => "stand:khanh");
     wrap("drawBeanBagCouple", () => "seat");
     wrap("drawMirrorReflection", () => "reflection");
+    wrap("drawKhanhLaptop", () => "laptop");
+    wrap("drawCardboardBox", () => "box");
     vm.runInContext(roomSrc, sb);
     const R = sb.RoomScene;
     const state = {
@@ -2375,7 +2377,8 @@ check("couple gestures: a held finger on Khánh opens the list; each gesture pla
         if (kind === "piggy" && maxK - minK < 25) out.push(`piggy: Khánh only walked ${maxK - minK} px with her on his back`);
         if (kind === "five" && !clapped) out.push("five: their hands never met");
         const z = snap(h);
-        if (z.khanh.mode !== "free" || z.ngoc.mode !== "wander") out.push(`${kind}: afterwards Khánh ${z.khanh.mode} / Ngọc ${z.ngoc.mode}`);
+        // (at 10:00 she may go and water the plant afterwards: that is her own morning routine)
+        if (z.khanh.mode !== "free" || !["wander", "toPlant", "water", "fromPlant"].includes(z.ngoc.mode)) out.push(`${kind}: afterwards Khánh ${z.khanh.mode} / Ngọc ${z.ngoc.mode}`);
         if (Math.abs(z.ngoc.x - z.khanh.x) < 6 && kind === "piggy") out.push("piggy: she did not get down beside him");
       }
     }
@@ -2491,6 +2494,186 @@ check("reactions: a study round → high five, a good Bánh Mì run → bánh m�
   if (!speak || /addRewards|state\.candy|state\.xp|grant/.test(speak)) out.push("speakReact missing or pays");
   if (!/who === "react"\) \{\s*speakReact\(detail\.kind\)/.test(app)) out.push("the room's react lines are not routed");
   ["study", "banhmi", "answer"].forEach((k) => { if (((data.reactLines || {})[k] || []).length < 3) out.push(`reactLines.${k} needs ≥ 3 lines`); });
+  return out;
+})());
+
+check("daily routines: watering (morning), laptop + tea (afternoon), zoomies and the box (evening); once a day, in their hours, clear of decor, nothing pays (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const allDecor = data.decorItems.map((d) => d.id);
+  const lines = (g, kind) => g.taps.filter((x) => x.who === "routine" && x.kind === kind).length;
+  const hits = (set, cells, id) => { const d = cells.get(`decor:${id}`); return d ? [...set].filter((i) => d.has(i)).length : 0; };
+  const startWhenFree = (g, kind, free, hz = 60) => {
+    if (!g.until(free, 30000, hz)) return false;
+    return g.R.startRoutine(kind);
+  };
+  const ngocFree = (s) => s.ngoc.mode === "wander" && s.ngoc.state === "idle";
+  const khanhFree = (s) => s.khanh.mode === "free" && s.khanh.state === "idle" && !s.scene.kind;
+  const bongFree = (s) => s.bong.mode === "free" && s.bong.state !== "happy";
+  // how often a routine starts by itself in `min` minutes from `at`
+  const starts = (at, seed, pred, min = 10) => {
+    const g = make({ at, placed: allDecor, seed });
+    let n = 0;
+    let was = false;
+    g.hook = (s) => { const now = pred(s); if (now && !was) n++; was = now; };
+    g.run(min * 60000);
+    return { n, g };
+  };
+
+  // ---- watering the plant ----
+  const w = starts([8, 0], 3, (s) => s.ngoc.mode === "water");
+  if (w.n !== 1) out.push(`watering started ${w.n} times in 10 morning minutes (want once a day)`);
+  if (lines(w.g, "water") !== 1) out.push(`the watering line came ${lines(w.g, "water")} times (want once)`);
+  if (snap(w.g).ngoc.y !== 161) out.push(`after watering Ngọc is at y ${snap(w.g).ngoc.y} (want back on 161)`);
+  if (starts([15, 0], 3, (s) => s.ngoc.mode === "water", 3).n) out.push("Ngọc waters the plant at 15:00 (mornings only)");
+  for (const hz of [60, 120]) {
+    const g = make({ at: [8, 0], placed: allDecor, seed: 5 });
+    if (!startWhenFree(g, "water", ngocFree, hz)) { out.push(`watering could not start at ${hz} Hz`); continue; }
+    let down = 0;
+    let pour = false;
+    g.hook = (s) => { down = Math.max(down, s.ngoc.y); if (s.ngoc.mode === "water" && s.look.ngoc[1].prop === "can" && s.look.ngoc[1].pour) pour = true; };
+    g.until((s) => s.ngoc.mode === "water", 30000, hz);
+    const t0 = g.clock.now;
+    g.until((s) => s.ngoc.mode !== "water", 15000, hz);
+    const t = g.clock.now - t0;
+    if (hz === 60) {
+      // her feet beside the pot, clear of the cat bed and the rest
+      g.cells.clear();
+      g.hook = null;
+      g.R.startRoutine("water"); // refused: once a day
+      if (snap(g).routine.waterDay === "" || snap(g).ngoc.mode === "toPlant") out.push("watering started twice the same day");
+    }
+    g.hook = null;
+    if (Math.abs(t - 4000) > 100) out.push(`pouring lasts ${t} ms at ${hz} Hz (want 4 s)`);
+    if (down !== 174) out.push(`Ngọc went down to y ${down} at ${hz} Hz (want 174, beside the pot)`);
+    if (!pour) out.push(`no tipped watering can while she pours (${hz} Hz)`);
+    if (!g.until((s) => s.ngoc.mode === "wander" && s.ngoc.y === 161, 20000, hz)) out.push(`she never walked back up to her floor line (${hz} Hz)`);
+  }
+  {
+    const g = make({ at: [8, 0], placed: allDecor, seed: 5 });
+    startWhenFree(g, "water", ngocFree);
+    g.until((s) => s.ngoc.mode === "water", 30000);
+    g.run(500);
+    g.cells.clear();
+    g.record();
+    const feet = new Set([...(g.cells.get("stand:ngoc") || [])].filter((i) => Math.floor(i / 240) >= 172));
+    ["bong_bed", "plant", "cat_tree", "bean_bag"].forEach((id) => { const n = hits(feet, g.cells, id); if (n) out.push(`watering: Ngọc's feet on ${id} (${n} px)`); });
+    // interrupted ("Ôm anh"): she is back on her floor line by the time she hugs him
+    g.R.triggerHug();
+    if (!g.until((s) => s.ngoc.mode === "hug", 20000)) out.push("a hug while watering never came");
+    else if (snap(g).ngoc.y !== 161) out.push(`hugging at y ${snap(g).ngoc.y} after watering (want 161)`);
+  }
+
+  // ---- the laptop ----
+  const l = starts([15, 0], 4, (s) => s.scene.kind === "laptop");
+  if (l.n !== 1) out.push(`the laptop came ${l.n} times in 10 afternoon minutes (want once a day)`);
+  if (starts([10, 0], 4, (s) => s.scene.kind === "laptop", 3).n) out.push("Khánh works on his laptop at 10:00 (afternoons only)");
+  for (const [placed, label] of [[allDecor, "with a tea table"], [[], "without decor"]]) {
+    const g = make({ at: [15, 0], placed, seed: 6 });
+    if (!startWhenFree(g, "laptop", khanhFree)) { out.push(`laptop could not start ${label}`); continue; }
+    const phases = [];
+    const looks = new Set();
+    let mugDown = false;
+    g.hook = (s) => {
+      if (s.scene.kind !== "laptop") return;
+      if (phases[phases.length - 1] !== s.scene.phase) phases.push(s.scene.phase);
+      const [k, ke] = s.look.khanh;
+      looks.add(k === "laptop" ? (ke.sip ? "sip" : ke.happy ? "up" : "type") : k);
+      if (s.scene.phase === "bring" && s.look.ngoc[1].prop === "mug") looks.add("ngocMug");
+      if (s.routine.mugDown) mugDown = true;
+    };
+    if (!g.until((s) => !s.scene.kind, 60000)) out.push(`laptop never ended ${label}`);
+    g.hook = null;
+    const want = placed.length ? "type,fetch,bring,give,work" : "type,bring,give,work";
+    const got = phases.filter((ph, i) => !(i === 0 && ph === "gather")).join(); // no walk when he already stands on the rug
+    if (got !== want) out.push(`laptop phases ${phases} ${label} (want [gather,]${want})`);
+    ["type", "up", "sip", "ngocMug"].forEach((k) => { if (!looks.has(k)) out.push(`laptop ${label}: never "${k}" (${[...looks]})`); });
+    if (!mugDown) out.push(`laptop ${label}: the mug never went down beside him`);
+    if (lines(g, "tea") !== 1) out.push(`laptop ${label}: the tea line came ${lines(g, "tea")} times (want once)`);
+    if (snap(g).khanh.mode !== "free" || snap(g).ngoc.mode === "scene") out.push(`laptop ${label}: they are not free afterwards`);
+  }
+  // seated on the floor: only on the rug, wherever he sits (96 … 136)
+  for (const [tapX, home] of [[80, 96], [183, 136]]) {
+    const g = make({ at: [15, 0], placed: allDecor, seed: 6 });
+    g.until(khanhFree, 30000);
+    g.tap({ x: tapX, y: 183 });
+    const stop = Math.min(182, tapX);
+    if (!g.until((s) => Math.abs(s.khanh.x - stop) <= 1, 10000) || !g.R.startRoutine("laptop")) { out.push(`laptop could not start after a floor tap at ${tapX}`); continue; }
+    if (!g.until((s) => s.scene.phase === "type", 20000)) { out.push("never sat down at the laptop"); continue; }
+    if (snap(g).khanh.x !== home) out.push(`sat at x ${snap(g).khanh.x} after walking from ${tapX} (want ${home})`);
+    g.cells.clear();
+    g.record();
+    if (!g.cells.get("laptop")) out.push("Khánh at the laptop is not drawn with drawKhanhLaptop");
+    allDecor.filter((id) => id !== "rug").forEach((id) => { const n = hits(g.cells.get("laptop") || new Set(), g.cells, id); if (n) out.push(`Khánh at the laptop (x ${home}) overlaps ${id} on ${n} px`); });
+  }
+
+  // ---- the zoomies ----
+  const z = starts([20, 0], 7, (s) => s.bong.toy === "zoom");
+  if (z.n !== 1) out.push(`the zoomies came ${z.n} times in 10 evening minutes (want once a day)`);
+  if (starts([15, 0], 7, (s) => s.bong.toy === "zoom", 3).n) out.push("Bông gets the zoomies at 15:00 (evenings only)");
+  const run = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [20, 0], seed: 9 });
+    if (!startWhenFree(g, "zoom", bongFree, hz)) { out.push(`zoomies could not start at ${hz} Hz`); continue; }
+    const t0 = g.clock.now;
+    let lo = 999;
+    let hi = 0;
+    g.hook = (s) => { if (s.bong.toy === "zoom") { lo = Math.min(lo, s.bong.x); hi = Math.max(hi, s.bong.x); } };
+    if (!g.until((s) => s.bong.toy !== "zoom", 20000, hz)) out.push(`the zoomies never ended (${hz} Hz)`);
+    g.hook = null;
+    run[hz] = g.clock.now - t0;
+    if (lo > 64 || hi < 180) out.push(`zoomies only covered x ${lo}–${hi} (${hz} Hz)`);
+    if (snap(g).bong.y !== 164 || snap(g).bong.mode !== "free") out.push(`after the zoomies Bông is ${snap(g).bong.mode} at y ${snap(g).bong.y}`);
+  }
+  if (Math.abs((run[60] || 0) - (run[120] || 0)) > 60) out.push(`the zoomies last ${run[60]} / ${run[120]} ms at 60 / 120 Hz`);
+
+  // ---- the cardboard box ----
+  {
+    const day = make({ at: [15, 0], placed: allDecor });
+    day.run(500);
+    day.cells.clear();
+    day.record();
+    if (day.cells.get("box")) out.push("the cardboard box is out at 15:00 (evenings only)");
+    const g = make({ at: [20, 0], placed: allDecor, seed: 10 });
+    g.run(500);
+    g.cells.clear();
+    g.record();
+    if (!g.cells.get("box")) out.push("no cardboard box at 20:00");
+    allDecor.filter((id) => id !== "rug").forEach((id) => { const n = hits(g.cells.get("box") || new Set(), g.cells, id); if (n) out.push(`the box overlaps ${id} on ${n} px`); });
+    // a tap on the box (Bông away from it): she comes, hops in, peeks and hides, hops out
+    if (!g.until((s) => bongFree(s) && Math.abs(s.bong.x - 148) > 16, 60000)) out.push("Bông never left the box's spot");
+    g.tap(snap(g).tap.box);
+    if (snap(g).bong.toy !== "box") out.push(`a tap on the box did not send Bông (${snap(g).bong.mode}/${snap(g).bong.toy})`);
+    if (!g.until((s) => s.bong.inBox, 20000)) out.push("Bông never got into the box");
+    else {
+      const ys = new Set();
+      g.hook = (s) => { if (s.bong.inBox) ys.add(s.bong.y); };
+      g.cells.clear();
+      g.record();
+      if (!g.cells.get("box")) out.push("box not drawn while Bông is inside");
+      if (!g.until((s) => s.bong.toy !== "box", 20000)) out.push("Bông never got out of the box");
+      g.hook = null;
+      if (!ys.has(164) || !ys.has(168)) out.push(`inside the box Bông should peek (164) and hide (168): ${[...ys]}`);
+      if (snap(g).bong.y !== 164) out.push(`out of the box Bông is at y ${snap(g).bong.y}`);
+      if (lines(g, "box") !== 1) out.push(`the box line came ${lines(g, "box")} times (want once)`);
+    }
+    // 22:00: off to bed, the box is put away
+    const late = make({ at: [21, 59, 50], placed: allDecor, seed: 10 });
+    late.run(300);
+    late.R.startRoutine("box");
+    late.run(15000);
+    late.cells.clear();
+    late.record();
+    if (late.cells.get("box") || snap(late).bong.toy === "box") out.push("the box (or Bông in it) is still there at 22:00");
+  }
+
+  // ---- app.js: lines only ----
+  if (!/const AUTO_MOMENTS = \[[^\]]*"routine"/.test(app) || !/const ROOM_MOMENTS = \[[^\]]*"routine"/.test(app)) out.push("routine lines are not an automatic room moment");
+  const speak = extractFunction(app, "speakRoomMoment");
+  const branch = speak.slice(speak.indexOf('who === "routine"'), speak.indexOf('who === "bongGesture"'));
+  if (!branch || /addRewards|state\.candy|state\.xp|grant/.test(branch)) out.push("the routine lines are missing or pay");
+  ["water", "tea", "zoom", "box"].forEach((k) => { if (((data.routineLines || {})[k] || []).length < 3) out.push(`routineLines.${k} needs ≥ 3 lines`); });
   return out;
 })());
 

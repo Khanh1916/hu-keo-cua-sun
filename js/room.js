@@ -65,7 +65,8 @@ window.RoomScene = (() => {
     timer: 0,
     blink: 0, // steps left in a slow blink (a finger held on her)
     vy: 0, // falling speed after a drop
-    landToy: "" // what she does once she lands (fish = watch the goldfish)
+    landToy: "", // what she does once she lands (fish = watch the goldfish)
+    leg: 0 // the zoomies: which stretch of the run she is on
   };
 
   // Gestures on Bông (pointer events; a plain tap still goes through "click"): hold a finger on her for 0.5 s → she
@@ -149,6 +150,24 @@ window.RoomScene = (() => {
   const BANHMI_EAT = 360;
   const PHONE_READ = 150;
   const PHONE_END = 240;
+
+  // ---------- Daily routines (none of them pays anything) ----------
+  //   water  = in the morning (06:00–11:00) Ngọc waters the shared plant, once a day: she walks down to the front-left
+  //            corner with a watering can (WATER), pours ~4 s, then walks back up to her floor line (NGOC_Y)
+  //   laptop = in the afternoon (13:00–17:00) Khánh sits cross-legged on the rug with his laptop, once a day (an activity,
+  //            scene "laptop", so the cooldown and the interruptions apply); after ~6 s Ngọc brings him a mug of tea
+  //            (poured at the tea table first when it is placed), he looks up and smiles, then sips while he works
+  //   zoom   = in the evening (19:00–22:00) Bông gets the zoomies once: she races to one end of the room and back a few
+  //            times, kicking up dust, then flops
+  //   box    = in the evening a cardboard box lies on the floor (BOX); now and then (or on a tap) Bông hops in and peeks out
+  const NGOC_Y = 161; // Ngọc's floor line (she only leaves it to water the plant)
+  const WATER = { x: 30, y: 174, pour: 240, back: 70 };
+  const LAPTOP = { min: 96, max: 136, type: 360, wait: 420, give: 60, work: 480, sip: 240 };
+  const BOX = { x: 148, by: 167, hit: { x0: 137, x1: 159, y0: 150, y1: 169 } };
+  const ZOOM_LEGS = [182, 62, 176, 118];
+  const routine = { waterDay: "", laptopDay: "", zoomDay: "" };
+  const todayKey = () => new Date().toDateString();
+  const boxOut = () => new Date().getHours() >= 19 && !isBedtime();
 
   // ---------- Couple gestures (cử chỉ thân mật): picked from the list that opens when a finger is held on Khánh ----------
   // Each unlocks at an intimacy level (GAME_DATA.coupleActions; app.js checks the level). Nothing pays. They run as
@@ -259,6 +278,7 @@ window.RoomScene = (() => {
   }
 
   function putNgocToBed(fade) {
+    ngoc.y = NGOC_Y;
     ngoc.mode = "sleep";
     ngoc.state = "idle";
     ngoc.stateTimer = 0;
@@ -288,6 +308,7 @@ window.RoomScene = (() => {
   }
 
   function startNgocStretch() {
+    ngoc.y = NGOC_Y;
     ngoc.mode = "stretch";
     ngoc.state = "stretch";
     ngoc.stateTimer = 0;
@@ -622,6 +643,12 @@ window.RoomScene = (() => {
       return;
     }
 
+    // Cardboard box (evenings): Bông comes to hop in
+    if (boxOut() && inBox(BOX.hit) && bongFree()) {
+      startBongToy("box");
+      return;
+    }
+
     // Check MCK Vinyl Turntable hitbox (vx = 170, vy = 92)
     if (placed.includes("mck_vinyl")) {
       if (cx >= 165 && cx <= 193 && cy >= 84 && cy <= 106) {
@@ -852,7 +879,7 @@ window.RoomScene = (() => {
     scene.who = who;
     scene.lap = false;
     scene.reason = "";
-    const solo = kind === "mirror" || kind === "phone"; // only scene.who takes part
+    const solo = kind === "mirror" || kind === "phone" || kind === "laptop"; // only scene.who takes part
     if (!solo || who === "ngoc") {
       ngoc.mode = "scene";
       ngoc.hurry = false;
@@ -1040,7 +1067,138 @@ window.RoomScene = (() => {
       updateCouple();
     } else if (scene.kind === "banhmi" || scene.kind === "phone") {
       updateReactScene();
+    } else if (scene.kind === "laptop") {
+      updateLaptop();
     }
+  }
+
+  // ---- Daily routines ----
+  function spawnDrop(x, y) {
+    particles.push({ x, y, vy: 0.9, vx: 0, life: 15, maxLife: 15, kind: "drop" });
+  }
+
+  function spawnDust(x, y) {
+    particles.push({ x: x + (Math.random() * 4 - 2), y, vy: -0.12, vx: 0, life: 24, maxLife: 24, kind: "dust" });
+  }
+
+  // Morning: Ngọc goes to water the shared plant (once a day)
+  function canWater() {
+    const h = new Date().getHours();
+    return h >= WAKE_HOUR && h < 11 && routine.waterDay !== todayKey() && ngocFree() && !scene.kind && !isBedtime();
+  }
+
+  function startWater() {
+    routine.waterDay = todayKey();
+    ngoc.mode = "toPlant";
+    ngoc.stateTimer = 0;
+  }
+
+  // Ngọc walks in a straight line (x and y), for the trip down to the plant and back
+  function ngocWalkXY(gx, gy, speed) {
+    const dx = gx - ngoc.x;
+    const dy = gy - ngoc.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= speed) {
+      ngoc.x = gx;
+      ngoc.y = gy;
+      return true;
+    }
+    ngoc.x += (dx / d) * speed;
+    ngoc.y += (dy / d) * speed;
+    ngoc.state = "walk";
+    if (Math.abs(dx) > 0.5) ngoc.dir = dx > 0 ? 1 : -1;
+    return false;
+  }
+
+  // Afternoon: Khánh works on his laptop (once a day; an activity like the others)
+  function canLaptop() {
+    const h = new Date().getHours();
+    return h >= 13 && h < 17 && routine.laptopDay !== todayKey() && !scene.kind && scene.cooldown === 0 && khanhFree() && !isBedtime();
+  }
+
+  function startLaptop() {
+    routine.laptopDay = todayKey();
+    startScene("laptop", "khanh");
+    scene.home = Math.max(LAPTOP.min, Math.min(LAPTOP.max, Math.round(khanh.x)));
+  }
+
+  function laptopSeated() {
+    return scene.kind === "laptop" && scene.phase !== "gather" && khanh.mode === "scene";
+  }
+
+  function updateLaptop() {
+    const ph = scene.phase;
+    if (ph === "gather") {
+      if (khanhWalkTo(scene.home, 0.5)) {
+        scene.phase = "type";
+        scene.timer = 0;
+      }
+    } else if (ph === "type") {
+      // after a while Ngọc brings him tea, if she is free; otherwise he just works on and gets up
+      if (scene.timer >= LAPTOP.type && ngocFree()) {
+        ngoc.mode = "scene";
+        ngoc.hurry = false;
+        ngoc.stateTimer = 0;
+        scene.phase = placedHas("tea_table") ? "fetch" : "bring";
+        scene.timer = 0;
+        scene.goal = 0;
+      } else if (scene.timer >= LAPTOP.type + LAPTOP.wait) {
+        endScene(true);
+      }
+    } else if (ph === "fetch") {
+      // she pours a mug at the tea table first
+      if (!scene.goal) {
+        if (ngocArrive(SPOT.pourX, 0.6)) {
+          scene.goal = scene.timer;
+          ngoc.dir = 1;
+        }
+      } else if (scene.timer - scene.goal >= 50) {
+        scene.phase = "bring";
+        scene.timer = 0;
+        scene.goal = 0;
+      }
+    } else if (ph === "bring") {
+      if (ngocArrive(khanh.x + 22, 0.6)) {
+        scene.phase = "give";
+        scene.timer = 0;
+        ngoc.dir = -1;
+        spawnHeart(khanh.x + 11, khanh.y - 30);
+        if (onInteractFn) onInteractFn("routine", { kind: "tea" });
+      }
+    } else if (ph === "give") {
+      if (scene.timer === 30) scene.lap = true; // the mug goes down on the floor beside him
+      if (scene.timer >= LAPTOP.give) {
+        scene.phase = "work";
+        scene.timer = 0;
+        endNgocActivity(true); // she leaves him to it
+      }
+    } else if (ph === "work") {
+      if (scene.timer % 120 === 100) spawnHeart(khanh.x, khanh.y - 26);
+      if (scene.timer >= LAPTOP.work) endScene(true);
+    }
+  }
+
+  // Evening: the zoomies (once) and the cardboard box
+  function startZoomies() {
+    routine.zoomDay = todayKey();
+    startBongToy("zoom");
+    bong.phase = "run";
+    bong.leg = 0;
+    spawnBang(bong.x, bong.y - 24);
+    if (onInteractFn) onInteractFn("routine", { kind: "zoom" });
+  }
+
+  function bongInBox() {
+    return bong.mode === "toy" && bong.toy === "box" && bong.phase === "in";
+  }
+
+  function startRoutine(kind) {
+    if (kind === "water" && ngocFree() && !scene.kind) startWater();
+    else if (kind === "laptop" && khanhFree() && !scene.kind) startLaptop();
+    else if (kind === "zoom" && bongFree()) startZoomies();
+    else if (kind === "box" && bongFree() && boxOut()) startBongToy("box");
+    else return false;
+    return true;
   }
 
   // A couple gesture from the picker (app.js has checked the level). Ends whatever they were doing, like "Ôm anh".
@@ -1378,6 +1536,66 @@ window.RoomScene = (() => {
         if (bong.timer % 40 === 10) spawnSparkle(has ? 229 : bong.x, has ? 128 : bong.y - 20);
         if (bong.timer >= 180) endBongToy(false);
       }
+    } else if (t === "zoom") {
+      // full speed to one end of the room, the other, and back, galloping, dust behind her; then she flops, happy
+      if (bong.phase === "run") {
+        const goal = ZOOM_LEGS[bong.leg];
+        const dx = goal - bong.x;
+        bong.state = "walk";
+        bong.dir = dx > 0 ? 1 : -1;
+        bong.x += Math.max(-2, Math.min(2, dx));
+        bong.y = 164 - (Math.floor(bong.timer / 4) % 2);
+        if (bong.timer % 6 === 0) spawnDust(bong.x - bong.dir * 7, 163);
+        if (bong.x === goal) {
+          bong.leg++;
+          if (bong.leg >= ZOOM_LEGS.length) {
+            bong.phase = "flop";
+            bong.timer = 0;
+            bong.y = 164;
+            bong.state = "happy";
+            bong.stateTimer = 70;
+          }
+        }
+      } else if (bong.timer >= 70) {
+        endBongToy(false);
+      }
+    } else if (t === "box") {
+      // walks up to the box, hops in, hides low (the box shuffles) and peeks out over the rim, hops out again
+      if (!boxOut()) {
+        endBongToy(false);
+      } else if (bong.phase === "walk") {
+        const side = bong.x < BOX.x ? -1 : 1;
+        if (bongWalkTo(BOX.x + side * 14)) {
+          bong.phase = "hopIn";
+          bong.timer = 0;
+          bong.leg = side;
+        }
+      } else if (bong.phase === "hopIn" || bong.phase === "hopOut") {
+        const k = Math.min(1, bong.timer / 24);
+        const outside = BOX.x + bong.leg * 14;
+        const [x0, x1] = bong.phase === "hopIn" ? [outside, BOX.x] : [BOX.x, outside];
+        bong.x = x0 + (x1 - x0) * k;
+        bong.y = 164 - Math.sin(k * Math.PI) * 10;
+        bong.state = "walk";
+        if (k >= 1) {
+          if (bong.phase === "hopIn") {
+            bong.phase = "in";
+            bong.timer = 0;
+            bong.state = "idle";
+            if (onInteractFn) onInteractFn("routine", { kind: "box" });
+          } else {
+            endBongToy(true);
+          }
+        }
+      } else if (bong.phase === "in") {
+        const hide = bong.timer % 120 >= 70;
+        bong.y = hide ? 168 : 164;
+        if (bong.stateTimer === 0) bong.state = hide ? "idle" : bong.timer % 120 < 35 ? "idle" : "lookUp";
+        if (bong.timer >= 360) {
+          bong.phase = "hopOut";
+          bong.timer = 0;
+        }
+      }
     } else if (t === "lap") {
       if (!seated()) {
         endBongToy(true);
@@ -1624,7 +1842,8 @@ window.RoomScene = (() => {
     if (Math.abs(khanh.targetX - khanh.x) > 1 && khanh.state === "idle") {
       khanh.x += khanh.targetX > khanh.x ? 0.5 : -0.5;
     } else if (frame % 260 === 0 && khanh.state === "idle") {
-      khanh.targetX = 88 + Math.floor(Math.random() * 68);
+      if (canLaptop() && Math.random() < 0.35) startLaptop();
+      else khanh.targetX = 88 + Math.floor(Math.random() * 68);
     }
   }
 
@@ -1750,11 +1969,18 @@ window.RoomScene = (() => {
           // she plays by herself now and then: a nap on top of the cat tree, or watching the goldfish
           const treeChance = placedNow.includes("cat_tree") ? 0.18 : 0;
           const fishChance = placedNow.includes("fish_bowl") ? 0.15 : 0;
+          // evenings: the zoomies (once) and the cardboard box
+          const zoomChance = boxOut() && routine.zoomDay !== todayKey() ? 0.2 : 0;
+          const boxChance = boxOut() ? 0.18 : 0;
           const toyRoll = Math.random();
           if (toyRoll < treeChance) {
             startBongToy("tree");
           } else if (toyRoll < treeChance + fishChance) {
             startBongToy("fish");
+          } else if (toyRoll < treeChance + fishChance + zoomChance) {
+            startZoomies();
+          } else if (toyRoll < treeChance + fishChance + zoomChance + boxChance) {
+            startBongToy("box");
           } else if (hasBed && Math.random() < 0.3) {
             bong.targetX = 35;
           } else {
@@ -1894,6 +2120,21 @@ window.RoomScene = (() => {
       // Stands under the window and watches the rain; gives up early if the rain stops
       ngoc.modeTimer--;
       if (ngoc.modeTimer <= 0 || (!isRainingNow() && sky.kind !== "rainbow")) endNgocActivity(false);
+    } else if (ngoc.mode === "toPlant") {
+      if (ngocWalkXY(WATER.x, WATER.y, 0.5)) {
+        ngoc.mode = "water";
+        ngoc.state = "idle";
+        ngoc.dir = -1;
+        ngoc.modeTimer = WATER.pour;
+        if (onInteractFn) onInteractFn("routine", { kind: "water" });
+      }
+    } else if (ngoc.mode === "water") {
+      ngoc.modeTimer--;
+      if (ngoc.modeTimer % 5 === 0) spawnDrop(WATER.x - 23 + (ngoc.modeTimer % 2), WATER.y - 11);
+      if (ngoc.modeTimer % 80 === 40) spawnSparkle(11, 160, "#8CE99A");
+      if (ngoc.modeTimer <= 0) ngoc.mode = "fromPlant";
+    } else if (ngoc.mode === "fromPlant") {
+      if (ngocWalkXY(WATER.back, NGOC_Y, 0.5)) endNgocActivity(true);
     } else if (ngoc.mode === "scene") {
       // moved by updateScene
     } else if (ngoc.mode === "startle") {
@@ -1918,7 +2159,9 @@ window.RoomScene = (() => {
           const shelfChance = (state.placedDecor || []).includes("bookshelf") ? 0.18 : 0;
           // something together now and then (at most one a minute); tea time counts double between 14:00 and 17:00
           const together = scene.cooldown === 0 ? ["stroll", "tea", "tea", "beanbag", "photo"].filter(canStart) : [];
-          if (together.length && Math.random() < 0.25) {
+          if (canWater() && Math.random() < 0.4) {
+            startWater();
+          } else if (together.length && Math.random() < 0.25) {
             startScene(together[Math.floor(Math.random() * together.length)]);
           } else if (roll < windowChance) {
             ngoc.mode = "toWindow";
@@ -1942,6 +2185,11 @@ window.RoomScene = (() => {
           ngoc.pauseTimer = 140 + Math.floor(Math.random() * 160);
         }
       }
+    }
+
+    // off her floor line (interrupted on the way to / back from the plant): she drifts back as she goes
+    if (ngoc.y !== NGOC_Y && ngoc.mode !== "toPlant" && ngoc.mode !== "water" && ngoc.mode !== "fromPlant") {
+      ngoc.y = ngoc.y > NGOC_Y ? Math.max(NGOC_Y, ngoc.y - 0.5) : Math.min(NGOC_Y, ngoc.y + 0.5);
     }
 
     updateScene();
@@ -2795,6 +3043,11 @@ window.RoomScene = (() => {
         const sy = Math.round(p.y);
         px(ctx, sx, sy, 1, 1, "#D6F0FF");
         px(ctx, sx - 1, sy + 1, 3, 2, "#7EC8F2");
+      } else if (p.kind === "drop") {
+        px(ctx, Math.round(p.x), Math.round(p.y), 1, 2, "#7EC8F2");
+      } else if (p.kind === "dust") {
+        const s = p.life > 12 ? 2 : 1;
+        px(ctx, Math.round(p.x), Math.round(p.y), s, s, "#D8C6B4");
       } else if (p.kind === "z") {
         const zx = Math.round(p.x);
         const zy = Math.round(p.y);
@@ -2853,14 +3106,14 @@ window.RoomScene = (() => {
 
   // Read-only view for tests (tests/run.js, tests/browser.html): modes, faces and where to tap the sleepers
   function snapshot() {
-    const view = (p) => ({ mode: p.mode, state: p.state, x: p.x, fade: p.fade, poke: { ...p.poke }, face: p.mode === "sleep" ? sleeperFace(p) : null, taps: p.taps });
+    const view = (p) => ({ mode: p.mode, state: p.state, x: p.x, y: p.y, fade: p.fade, poke: { ...p.poke }, face: p.mode === "sleep" ? sleeperFace(p) : null, taps: p.taps });
     const bongPos = bong.mode === "sleep" ? bongBedPos() : bongCurledUp() && bong.toy === "lap" ? { x: SPOT.seatN, y: 176 } : { x: bong.x, y: bong.y };
     return {
       bedtime: isBedtime(),
       frame,
       ngoc: view(ngoc),
       khanh: view(khanh),
-      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
+      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
       scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
       look: { khanh: khanhLook(), ngoc: ngocLook() },
@@ -2871,6 +3124,7 @@ window.RoomScene = (() => {
       sky: { kind: sky.kind, phase: sky.phase, timer: sky.timer, x: sky.x, y: sky.y, leaving: sky.leaving, wished: sky.wished, next: sky.next, rainSteps: sky.rainSteps },
       pendingOutfits: [...pendingOutfits],
       pendingReacts: [...pendingReacts],
+      routine: { ...routine, boxOut: boxOut(), laptop: laptopSeated(), mugDown: scene.kind === "laptop" && scene.lap },
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
         khanh: khanh.mode === "sleep" ? { x: khanhBedX(), y: 124 } : { x: khanh.x, y: khanh.y - 15 },
@@ -2879,7 +3133,8 @@ window.RoomScene = (() => {
         bowl: { x: 135, y: 84 },
         mirror: { x: 230, y: 125 },
         teaTable: { x: 204, y: 152 },
-        beanBag: { x: 169, y: 177 }
+        beanBag: { x: 169, y: 177 },
+        box: { x: BOX.x, y: BOX.by - 1 } // the box's lower half: below Ngọc's and Khánh's tap areas
       }
     };
   }
@@ -2910,6 +3165,11 @@ window.RoomScene = (() => {
         return ["idle", { walk, prop: "banhmi", bite: ph === "eat" && scene.timer % 90 < 25, chew: ph === "eat" }];
       }
       if (scene.kind === "phone") return [ph === "read" && scene.timer < PHONE_READ ? "idle" : ph === "read" ? "happy" : "idle", { prop: "phone" }];
+      if (scene.kind === "laptop" && ph !== "gather") {
+        const sip = ph === "work" && scene.timer % LAPTOP.sip >= 150 && scene.timer % LAPTOP.sip < 190;
+        const happy = ph === "give" || (ph === "work" && scene.timer < 45) || khanh.state === "happy";
+        return ["laptop", { happy: happy && !sip, sip, mugDown: scene.lap && !sip, mug: teaMugs().khanh }];
+      }
       if (COUPLE[scene.kind] && ph !== "gather") {
         const t = scene.timer;
         if (scene.kind === "five") return t < 60 ? ["five", { side: scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
@@ -2948,6 +3208,10 @@ window.RoomScene = (() => {
       if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire")) return ["pose", {}];
+      if (scene.kind === "laptop") {
+        if (ph === "bring") return [ngoc.state === "walk" ? "walk" : "idle", { prop: "mug", mug: teaMugs().khanh }];
+        if (ph === "give") return scene.timer < 30 ? ["happy", { prop: "mug", mug: teaMugs().khanh }] : ["happy", {}];
+      }
       if (scene.kind === "banhmi") {
         if (ph === "give") return ["happy", {}];
         if (ph === "eat") return ["idle", { prop: "banhmi", bite: (scene.timer + 45) % 90 < 25, chew: true }];
@@ -2962,6 +3226,9 @@ window.RoomScene = (() => {
       return [ngoc.state === "walk" ? "walk" : "idle", {}];
     }
     if (ngoc.mode === "read") return ["read", { wait: ngoc.wait > 0 }];
+    if (ngoc.mode === "toPlant" || ngoc.mode === "water" || ngoc.mode === "fromPlant") {
+      return [ngoc.state === "walk" ? "walk" : "idle", { prop: "can", pour: ngoc.mode === "water" }];
+    }
     const extra = {};
     if (ngoc.mode === "wander" && (ngoc.state === "idle" || ngoc.state === "walk")) {
       const prop = weatherProp();
@@ -3018,7 +3285,8 @@ window.RoomScene = (() => {
     const worn = state.wornOutfits || {};
     const teaPhase = scene.kind === "tea" ? scene.phase : "";
     const teapotHeld = teaPhase === "pour";
-    const cupsHeld = teaPhase === "serve" || teaPhase === "drink" || teaPhase === "sit";
+    const laptopTea = scene.kind === "laptop" && ["bring", "give", "work"].includes(scene.phase);
+    const cupsHeld = teaPhase === "serve" || teaPhase === "drink" || teaPhase === "sit" || laptopTea;
 
     // 1. Base Room
     drawBaseRoom(state, tod);
@@ -3138,11 +3406,27 @@ window.RoomScene = (() => {
         }
       }]
       : [
-        { y: khanh.y, draw: () => withAlpha(standingAlpha(khanh), () => PixelSprites.drawKhanh(ctx, khanh.x, khanh.y, kState, frame, worn.khanh, kExtra)) },
+        {
+          y: khanh.y,
+          draw: () => withAlpha(standingAlpha(khanh), () => (kState === "laptop"
+            ? PixelSprites.drawKhanhLaptop(ctx, khanh.x, khanh.y, frame, worn.khanh, kExtra)
+            : PixelSprites.drawKhanh(ctx, khanh.x, khanh.y, kState, frame, worn.khanh, kExtra)))
+        },
         { y: ngoc.y, draw: () => withAlpha(standingAlpha(ngoc), () => PixelSprites.drawNgoc(ctx, ngoc.x, ngoc.y, nDir, nState, frame, worn.ngoc, nExtra)) }
       ];
-    const bongSprite = onLap
-      ? [] // drawn on her lap inside the bean-bag sprite
+    const inBoxNow = bongInBox();
+    // the cardboard box (evenings): Bông inside it is drawn between its back wall and its front
+    const boxSprite = boxOut()
+      ? [{
+        y: BOX.by,
+        draw: () => PixelSprites.drawCardboardBox(ctx, BOX.x, BOX.by, frame, {
+          bong: inBoxNow ? { by: Math.round(bong.y), state: bongLook(), accessory: worn.bong } : null,
+          wiggle: inBoxNow && bong.timer % 120 >= 70 && bong.timer % 120 < 90 ? (frame % 8 < 4 ? -1 : 1) : 0
+        })
+      }]
+      : [];
+    const bongSprite = onLap || inBoxNow
+      ? [] // drawn on her lap inside the bean-bag sprite / inside the box
       : onPerch
       ? [{ y: bong.y, draw: () => PixelSprites.drawBongCurled(ctx, bong.x, bong.y, frame, worn.bong, bong.purr) }]
       : bong.mode === "carried" || bong.mode === "fall"
@@ -3155,7 +3439,7 @@ window.RoomScene = (() => {
         }
       }]
       : [{ y: bong.y, draw: () => withAlpha(standingAlpha(bong), () => PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, bongLook(), frame, worn.bong)) }];
-    [...people, ...bongSprite]
+    [...people, ...bongSprite, ...boxSprite]
       .sort((a, b) => a.y - b.y)
       .forEach((c) => c.draw());
     drawButterfly();
@@ -3203,7 +3487,7 @@ window.RoomScene = (() => {
 
     // Cute tiny party hat on Khánh Mini during birthdays! During a hug his head is the profile one in drawHugCouple
     // (centre 2 px towards Ngọc, same 48-frame squeeze bob), so the hat follows that head instead.
-    const khanhStanding = khanh.mode !== "sleep" && !sitting && !combined;
+    const khanhStanding = khanh.mode !== "sleep" && !sitting && !combined && !laptopSeated();
     const kSway = PixelSprites.khanhSway(kState, frame);
     const kBob = PixelSprites.khanhBob(kState, frame, kExtra);
     if ((specialDay === "ngoc" || specialDay === "khanh") && khanhStanding) {
@@ -3218,7 +3502,7 @@ window.RoomScene = (() => {
     }
 
     // Bông curled up (asleep, on the cat tree, on her lap) or up on her hind legs goes without
-    const bongStanding = bong.mode !== "sleep" && !onLap && !onPerch && bong.state !== "reach";
+    const bongStanding = bong.mode !== "sleep" && !onLap && !onPerch && !inBoxNow && bong.state !== "reach";
 
     // Festive red accessories during Lunar New Year (Tết); sleepers in bed go without
     if (specialDay === "tet") {
@@ -3333,6 +3617,7 @@ window.RoomScene = (() => {
     startSky, // tests: a rare sight now, if it fits
     startCouple, // a couple gesture from the picker: { ok, reason }
     react, // app.js: Ngọc finished a study round / a good Bánh Mì run / answered today's question
+    startRoutine, // tests: a daily routine now (water / laptop / zoom / box), if it fits
     COUPLE_KINDS: Object.keys(COUPLE),
     showOutfit,
     startActivity

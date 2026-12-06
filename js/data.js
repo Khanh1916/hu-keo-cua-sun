@@ -196,6 +196,30 @@ window.GAME_DATA = {
   // Khánh reacts in the room to what Ngọc just did in the app (2026-12-06): study = finished a study round (a high five),
   // banhmi = a good Quán Bánh Mì run (he brings two bánh mì), answer = answered today's question (reads it on his phone).
   // Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
+  // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
+  // afternoon; Bông's evening zoomies and cardboard box): lines only, they pay nothing
+  routineLines: {
+    water: [
+      "Uống nước đi nào cây ơi, mau lớn để hai đứa còn ngắm hoa nhé 🌱",
+      "Sáng nào em cũng tưới đấy, không lớn nhanh là em dỗi cho xem 🌿",
+      "Tưới cây xong rồi, hôm nay chắc chắn là một ngày đẹp trời 🌱"
+    ],
+    tea: [
+      "Em pha trà cho anh à? Thương em ghê, làm việc hết cả mệt ☕",
+      "Có cốc trà em pha là anh ngồi làm thêm được mấy tiếng nữa ☕💕",
+      "Đang mải làm mà có người mang trà tận nơi, sướng nhất anh rồi ☕"
+    ],
+    zoom: [
+      "Bông lại lên cơn chạy buổi tối rồi kìa em, cẩn thận kẻo vấp 😂",
+      "Ơ kìa Bông, chạy gì mà như có ai đuổi thế 😂",
+      "Tối nào Bông cũng chạy mấy vòng, chắc là đang tập thể dục 🐾"
+    ],
+    box: [
+      "Em nhìn kìa, Bông chui vào hộp rồi, chỉ thò mỗi hai cái tai 📦",
+      "Mua bao nhiêu đồ chơi không chơi, cứ thích mỗi cái hộp các-tông 📦😂",
+      "Bông trốn trong hộp, tưởng không ai nhìn thấy đấy 📦"
+    ]
+  },
   reactLines: {
     study: [
       "Học xong rồi à? Giỏi quá, đập tay cái nào! 🙌",

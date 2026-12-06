@@ -1292,10 +1292,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc, Ngọc done
   // reading): lines only, never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
-  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky"];
-  // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book) never talk over a line
-  // already showing, or while a window covers the room
-  const AUTO_MOMENTS = ["together", "thunder", "readDone"];
+  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky", "routine"];
+  // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book, the daily routines) never
+  // talk over a line already showing, or while a window covers the room
+  const AUTO_MOMENTS = ["together", "thunder", "readDone", "routine"];
   function speakRoomMoment(who, detail) {
     const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
     if (AUTO_MOMENTS.includes(who) && busy) return;
@@ -1323,6 +1323,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const key = detail.kind === "wish" && detail.asleep ? "wishAsleep" : detail.kind;
       const lines = (DATA.skyLines && DATA.skyLines[key]) || [];
       const speaker = { wish: "Anh Khánh 🌠", wishAsleep: "Anh Khánh 😴", rainbow: "Anh Khánh 🌈", sparrow: "Anh Khánh 🐦", sparrowShoo: "Bé Bông 🐱" }[key] || "Anh Khánh 🦋";
+      if (lines.length) showSpeech(speaker, pickRandom(lines).item);
+    } else if (who === "routine") {
+      // daily routines: Ngọc waters the plant, she brings Khánh tea at his laptop, Bông gets the zoomies / hops in the box
+      const lines = (DATA.routineLines || {})[detail.kind] || [];
+      const speaker = { water: "Ngọc 🌱", tea: "Anh Khánh ☕", zoom: "Anh Khánh 😂", box: "Anh Khánh 📦" }[detail.kind] || "Anh Khánh";
       if (lines.length) showSpeech(speaker, pickRandom(lines).item);
     } else if (who === "bongGesture") {
       // a finger held on Bông (slow blink), Bông picked up, Bông dropped somewhere
