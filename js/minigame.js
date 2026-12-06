@@ -35,6 +35,17 @@ window.MiniGame = (() => {
   const reduceMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   let callbacks = {};
 
+  // Pastel sky: a dithered pink gradient, a pale sun and soft clouds drifting at three speeds; Fever Mode swaps to gold /
+  // pink skies (every 8 steps, held still under reduced motion).
+  const SKY = ["#FFD9E8", "#FFE1ED", "#FFE8F1", "#FFEEF4", "#FFF2F6", "#FFF5F8"];
+  const FEVER_SKIES = [
+    ["#FFDDA6", "#FFE4B5", "#FFEAC4", "#FFF0D6", "#FFF4E2", "#FFF7EC"],
+    ["#FFCFE6", "#FFD8EA", "#FFDFEE", "#FFE4F0", "#FFEAF3", "#FFF0F6"]
+  ];
+  const SKY_CLOUD = {
+    edgeTop: "rgba(255, 255, 255, 0.6)", top: "#FFFFFF", body: "#FFF8FB", under: "#F8DCE7", edgeUnder: "rgba(248, 220, 231, 0.6)"
+  };
+
   function init(canvasEl, cbs) {
     canvas = canvasEl;
     ctx = canvas.getContext("2d");
@@ -374,20 +385,20 @@ window.MiniGame = (() => {
       ctx.translate(dx, dy);
     }
 
-    // Background (glows golden-pink during Fever Mode!)
-    if (feverTimer > 0) {
-      px(ctx, 0, 0, canvas.width, canvas.height, frame % 16 < 8 ? "#FFF0D6" : "#FFE4F0");
-    } else {
-      px(ctx, 0, 0, canvas.width, canvas.height, "#FFF5F8");
-      px(ctx, 0, 0, canvas.width, 95, "#FFEAF1");
-    }
+    // Background: pastel sky (glows gold / pink during Fever Mode!)
+    const calm = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+    const f = calm ? 0 : frame;
+    const skyClip = { x0: 0, y0: 0, x1: canvas.width, y1: 248 };
+    const sky = feverTimer > 0 ? FEVER_SKIES[f % 16 < 8 ? 0 : 1] : SKY;
+    PixelSprites.drawSkyBands(ctx, 0, 0, canvas.width, 248, sky);
+    PixelSprites.drawSun(ctx, 206, 34, 8, { core: "#FFF7E0", rim: "#FFE3A8", glow: "255, 226, 170" }, 5, skyClip);
+    const cloudAt = (start, speed, w) => PixelSprites.cloudX(start, speed, f, 0, canvas.width, w);
+    PixelSprites.drawSoftCloud(ctx, cloudAt(150, 0.08, 17), 112, "small", SKY_CLOUD, skyClip);
+    PixelSprites.drawSoftCloud(ctx, cloudAt(60, 0.13, 17), 62, "small", SKY_CLOUD, skyClip);
+    PixelSprites.drawSoftCloud(ctx, cloudAt(0, 0.22, 27), 24, "puffy", SKY_CLOUD, skyClip);
 
     px(ctx, 0, 250, canvas.width, 30, "#F5DFCA");
     px(ctx, 0, 248, canvas.width, 2, "#D5AE8E");
-
-    const cx1 = (frame * 0.22) % (canvas.width + 40) - 20;
-    px(ctx, cx1, 30, 26, 7, "#FFFFFF");
-    px(ctx, cx1 + 5, 26, 14, 5, "#FFFFFF");
 
     // Falling items
     items.forEach((it) => {

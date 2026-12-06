@@ -2587,6 +2587,48 @@ check("Flappy sky: day → sunset → night cross-fade in 1.5 s of steps (60 Hz 
   if (calm.a !== calm.b) out.push("Flappy clouds drift although reduced motion is asked for");
   return [...new Set(out)];
 })());
+// What every upgraded game sky must do: a dithered gradient each frame, soft clouds that drift with the fixed step (the
+// same place after 3 s at 60 and 120 Hz), hold still under reduced motion, and draw-only frames that change nothing.
+function gameSkyBasics(file, globalName, opts = {}) {
+  const out = [];
+  const cloudXsAfter = (ms, hz, more = {}) => {
+    const h = gameSkyHarness(file, globalName, Object.assign({}, opts, more));
+    h.run(ms, hz);
+    const fr = h.frame();
+    if (!fr.some((c) => c.name === "drawSkyBands")) out.push(`${file}: a frame without the sky gradient`);
+    if (JSON.stringify(fr) !== JSON.stringify(h.frame())) out.push(`${file}: two draws with no update differ`);
+    return fr.filter((c) => c.name === "drawSoftCloud").map((c) => Math.round(c.a[1] * 1000)).join();
+  };
+  const a = cloudXsAfter(100, 60), b60 = cloudXsAfter(3000, 60), b120 = cloudXsAfter(3000, 120);
+  if (!a) out.push(`${file}: no soft clouds`);
+  if (a === b60) out.push(`${file}: the clouds do not drift`);
+  if (b60 !== b120) out.push(`${file}: the clouds drift at another speed at 120 Hz`);
+  if (cloudXsAfter(100, 60, { reduceMotion: true }) !== cloudXsAfter(3000, 60, { reduceMotion: true })) out.push(`${file}: the clouds drift although reduced motion is asked for`);
+  return out;
+}
+
+check("Hứng Kẹo sky: pastel gradient, pale sun, drifting soft clouds; Fever skies flash in steps but hold still when calm", (() => {
+  const out = gameSkyBasics("js/minigame.js", "MiniGame");
+  const patch = (s) => s.replace("const sky = feverTimer > 0 ?", "const sky = (window.__fever || feverTimer > 0) ?");
+  if (!/const sky = feverTimer > 0 \?/.test(read("js/minigame.js"))) out.push("the Fever sky is no longer picked from feverTimer");
+  const feverSkies = (more) => {
+    const h = gameSkyHarness("js/minigame.js", "MiniGame", Object.assign({ patch }, more));
+    h.run(200);
+    const first = h.frame().find((c) => c.name === "drawSkyBands").a[5][0];
+    h.sb.__fever = true;
+    const seen = new Set();
+    for (let i = 0; i < 24; i++) { h.run(1000 / 60); seen.add(h.frame().find((c) => c.name === "drawSkyBands").a[5][0]); }
+    return { first, seen };
+  };
+  const live = feverSkies({}), calm = feverSkies({ reduceMotion: true });
+  if (live.first !== "#FFD9E8") out.push(`the normal sky starts with ${live.first}`);
+  if (live.seen.size !== 2) out.push(`Fever shows ${live.seen.size} skies in 24 steps, want 2 taking turns`);
+  if (calm.seen.size !== 1) out.push("the Fever sky flashes although reduced motion is asked for");
+  const h = gameSkyHarness("js/minigame.js", "MiniGame");
+  h.run(200);
+  if (!h.frame().some((c) => c.name === "drawSun")) out.push("no sun in the Hứng Kẹo sky");
+  return out;
+})());
 check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stares), butterfly; rare, timed in steps, nothing pays", (() => {
   const { make } = roomHarness;
   const out = [];
