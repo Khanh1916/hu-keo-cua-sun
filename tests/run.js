@@ -978,7 +978,7 @@ const banhMiHarness = (() => {
       window: { addEventListener: (type, fn) => { winListeners[type] = fn; } },
       Math: Object.assign(Object.create(Math), { random: rand }),
       AudioManager: new Proxy({}, { get: (t, k) => () => sounds.push(k) }),
-      PixelSprites: { px() {}, drawKhanh() {}, drawBong() {} },
+      PixelSprites: { px() {}, drawKhanh() {}, drawBong() {}, drawSkyBands() {}, drawSun() {}, drawSoftCloud() {}, cloudX: () => 0 },
       requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
       cancelAnimationFrame: () => { rafCb = null; },
       console
@@ -2639,6 +2639,16 @@ check("Nón Lá sky: blue → cream gradient, low sun behind hazy far hills, sof
   else if (sun.a[2] - sun.a[3] < 120) out.push(`the sun (y ${sun.a[2]}) sits behind the question box`);
   const sky = fr.findIndex((c) => c.name === "drawSkyBands");
   if (sky !== 0) out.push("the sky is not the first thing drawn");
+  return out;
+})());
+check("Quán Bánh Mì sky: dithered blue under the awning, a sun over the roofs, soft clouds behind the houses drift in steps, calm when asked", (() => {
+  const out = gameSkyBasics("js/game_banhmi.js", "BanhMiGame");
+  const h = gameSkyHarness("js/game_banhmi.js", "BanhMiGame");
+  h.run(300);
+  const fr = h.frame();
+  const clouds = fr.filter((c) => c.name === "drawSoftCloud");
+  if (clouds.some((c) => !c.a[5] || c.a[5].y1 > 106)) out.push("the street clouds are not clipped above the pavement");
+  if (!fr.some((c) => c.name === "drawSun")) out.push("no sun over the Bánh Mì street");
   return out;
 })());
 check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stares), butterfly; rare, timed in steps, nothing pays", (() => {

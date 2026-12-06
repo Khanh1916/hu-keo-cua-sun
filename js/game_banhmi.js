@@ -840,9 +840,23 @@ window.BanhMiGame = (() => {
     px(x + 4, y + 4, 2, 1, color);
   }
 
+  // The sky above the street: a dithered blue gradient under the awning, a sun peeking over the right-hand house and soft
+  // clouds drifting behind the roofs (held still under reduced motion).
+  const SKY = ["#9FD3F5", "#B5DDF8", "#CBE7FA", "#DCEFFF"];
+  const SKY_CLOUD = {
+    edgeTop: "rgba(255, 255, 255, 0.6)", top: "#FFFFFF", body: "#F5F9FC", under: "#DCE8F1", edgeUnder: "rgba(220, 232, 241, 0.6)"
+  };
+
   function drawBackground() {
     // street behind the customers
-    px(0, 0, W, COUNTER_Y, "#DCEFFF");
+    const f = reduceMotion() ? 0 : frame;
+    const skyClip = { x0: 0, y0: 12, x1: W, y1: COUNTER_Y - 8 };
+    PixelSprites.drawSkyBands(ctx, 0, 12, W, 52, SKY);
+    px(0, 64, W, COUNTER_Y - 64, SKY[SKY.length - 1]);
+    PixelSprites.drawSun(ctx, 214, 36, 5, { core: "#FFFDF0", rim: "#FFF0B8", glow: "255, 246, 200" }, 4, skyClip);
+    const cloudAt = (start, speed, w) => PixelSprites.cloudX(start, speed, f, 0, W, w);
+    PixelSprites.drawSoftCloud(ctx, cloudAt(14, 0.05, 27), 26, "puffy", SKY_CLOUD, skyClip);
+    PixelSprites.drawSoftCloud(ctx, cloudAt(150, 0.07, 17), 33, "small", SKY_CLOUD, skyClip);
     px(0, 56, 70, 46, "#F6D7C3");
     px(74, 46, 60, 56, "#E9E0F5");
     px(138, 60, 50, 42, "#FCE6B8");
@@ -851,11 +865,6 @@ window.BanhMiGame = (() => {
       px(wx, 66, 8, 8, "rgba(74, 48, 44, 0.12)");
     }
     px(0, COUNTER_Y - 8, W, 8, "#C9C3BA"); // pavement
-    // clouds
-    px(18, 30, 26, 6, "#FFFFFF");
-    px(24, 26, 14, 5, "#FFFFFF");
-    px(168, 34, 22, 5, "#FFFFFF");
-    px(173, 30, 11, 4, "#FFFFFF");
     // awning (turns orange with a timer bar during "Giờ tan học")
     const on = rushOn();
     const stripe = on ? "#E8590C" : "#D94F4F";
