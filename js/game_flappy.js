@@ -39,6 +39,43 @@ window.FlappyGame = (() => {
   let lastTime = 0;
   let acc = 0;
 
+  // Sky: day → sunset → starry night as the score climbs (every 80 points), cross-fading over 1.5 s instead of switching
+  // in one frame. skyMix runs in update(); draw() only reads it.
+  const SKY_FADE_STEPS = 90;
+  let skyFrom = 0;
+  let skyTo = 0;
+  let skyMix = 1;
+  const reduceMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const SKIES = [
+    ["#8FCBF3", "#A3D5F6", "#B8DFF8", "#CCE8FA", "#DFEFFB", "#EEEFF8", "#F8EAF2", "#FDE8EF"],
+    ["#6E5FA6", "#8E66AC", "#B26FAA", "#D57BA6", "#EC8E9E", "#F6A69C", "#FCC29E", "#FFDDB0"],
+    ["#111733", "#161D3D", "#1C2347", "#222A52", "#29305C", "#303767", "#383E70", "#41477A"]
+  ];
+  const cloudPal = (edgeTop, top, body, under, edgeUnder) => ({ edgeTop, top, body, under, edgeUnder });
+  const SKY_CLOUDS = [
+    cloudPal("rgba(255, 255, 255, 0.55)", "#FFFFFF", "#F4F8FC", "#D9E6F1", "rgba(217, 230, 241, 0.55)"),
+    cloudPal("rgba(160, 120, 170, 0.6)", "#C796BA", "#EBA4AB", "#F8B89C", "#FFC994"),
+    cloudPal("rgba(70, 78, 128, 0.45)", "#3C4472", "#30375F", "#2A3056", "rgba(42, 48, 86, 0.5)")
+  ];
+  // A fixed sky full of stars (no Math.random, so every night looks the same): [x, y, size, seed]
+  const NIGHT_STARS = (() => {
+    const list = [];
+    let seed = 20261207;
+    const next = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let i = 0; i < 40; i++) {
+      const x = Math.floor(next() * 236) + 2;
+      const y = Math.floor(next() * 200) + 4;
+      const size = next() < 0.12 ? 3 : next() < 0.4 ? 2 : 1;
+      if (Math.abs(x - 196) < 14 && Math.abs(y - 46) < 14) continue; // not on the moon
+      list.push([x, y, size, i + 1]);
+    }
+    return list;
+  })();
+  const skyPhaseOf = (s) => {
+    const cycle = s % 240;
+    return cycle < 80 ? 0 : cycle < 160 ? 1 : 2;
+  };
+
   function flap() {
     if (!running || isPaused) return;
     if (holdUntilTap) {
@@ -99,6 +136,9 @@ window.FlappyGame = (() => {
     popups = [];
     pipeTimer = 50;
     milestonesHit = new Set();
+    skyFrom = 0;
+    skyTo = 0;
+    skyMix = 1;
     started = false;
     bannerText = "Chạm (hoặc Space) để bắt đầu bay! 🪽";
     bannerTimer = 9999;
@@ -152,6 +192,16 @@ window.FlappyGame = (() => {
 
   function update() {
     frame++;
+    const phase = skyPhaseOf(score);
+    if (phase !== skyTo) {
+      skyFrom = skyMix >= 0.5 ? skyTo : skyFrom; // a new change mid-fade starts from whichever sky shows most
+      skyTo = phase;
+      skyMix = 0;
+    }
+    if (skyMix < 1) {
+      skyMix = Math.min(1, skyMix + 1 / SKY_FADE_STEPS);
+      if (skyMix >= 1) skyFrom = skyTo;
+    }
     if (holdUntilTap) return; // frozen until the first tap after resume
     if (bannerTimer > 0 && started) bannerTimer--;
 
@@ -272,33 +322,48 @@ window.FlappyGame = (() => {
     }
   }
 
+  // One sky (0 day, 1 sunset, 2 night): dithered gradient, sun or tonight's real moon and twinkling stars, then two layers
+  // of soft clouds drifting left at different speeds (parallax). Reduced motion: clouds hold still, stars don't twinkle.
+  function drawSky(k) {
+    const P = PixelSprites;
+    const calm = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+    const f = calm ? 0 : frame;
+    const clip = { x0: 0, y0: 0, x1: 240, y1: 254 };
+    P.drawSkyBands(ctx, 0, 0, 240, 254, SKIES[k]);
+    if (k === 0) {
+      P.drawSun(ctx, 196, 48, 9, { core: "#FFFDF0", rim: "#FFF0B8", glow: "255, 246, 200" }, 6, clip);
+    } else if (k === 1) {
+      P.drawSun(ctx, 172, 246, 13, { core: "#FFE38F", rim: "#FFB561", glow: "255, 176, 112" }, 6, clip); // touching the ground
+    } else {
+      P.drawStars(ctx, NIGHT_STARS, frame, calm);
+      const moon = window.Amlich && window.Amlich.moonAge ? window.Amlich.moonAge(new Date()).phase : 0.3;
+      P.drawMoon(ctx, 196, 46, 7, moon);
+    }
+    const pal = SKY_CLOUDS[k];
+    const cx = (start, speed, w) => P.cloudX(start, -speed, f, 0, 240, w);
+    if (k === 1) {
+      P.drawSoftCloud(ctx, cx(40, 0.1, 34), 70, "streak", pal, clip);
+      P.drawSoftCloud(ctx, cx(170, 0.14, 34), 128, "streak", pal, clip);
+      P.drawSoftCloud(ctx, cx(100, 0.3, 27), 40, "puffy", pal, clip);
+      P.drawSoftCloud(ctx, cx(10, 0.36, 34), 176, "streak", pal, clip);
+    } else {
+      P.drawSoftCloud(ctx, cx(90, 0.12, 17), 70, "small", pal, clip);
+      P.drawSoftCloud(ctx, cx(210, 0.1, 17), 150, "small", pal, clip);
+      if (k === 0) {
+        P.drawSoftCloud(ctx, cx(150, 0.3, 27), 36, "puffy", pal, clip);
+        P.drawSoftCloud(ctx, cx(20, 0.34, 27), 104, "puffy", pal, clip);
+      }
+    }
+  }
+
   function draw() {
     const px = PixelSprites.px;
-    const cycle = score % 240;
-
-    // Sky transitions: Morning -> Sunset -> Starry Night
-    if (cycle < 80) {
-      px(ctx, 0, 0, 240, 254, "#DCEFFF");
-      px(ctx, 0, 140, 240, 114, "#FDE8EF");
-    } else if (cycle < 160) {
-      px(ctx, 0, 0, 240, 120, "#F6A6B2");
-      px(ctx, 0, 120, 240, 134, "#FFE0B2");
-      px(ctx, 180, 44, 16, 16, "#FFE985");
-    } else {
-      px(ctx, 0, 0, 240, 254, "#2A3056");
-      px(ctx, 0, 150, 240, 104, "#3A4173");
-      const tw = Math.floor(frame / 20) % 2;
-      px(ctx, 30, 32, 2, 2, tw ? "#FFF8C9" : "#9AA6E0");
-      px(ctx, 110, 48, 2, 2, !tw ? "#FFF8C9" : "#9AA6E0");
-      px(ctx, 195, 26, 10, 10, "#FFE994");
-      px(ctx, 199, 26, 6, 6, "#2A3056");
+    drawSky(skyFrom);
+    if (skyMix < 1) {
+      ctx.globalAlpha = skyMix;
+      drawSky(skyTo);
+      ctx.globalAlpha = 1;
     }
-
-    const cOff = (frame * 0.35) % 280;
-    const cloudCol = cycle >= 160 ? "rgba(255,255,255,0.22)" : "#FFFFFF";
-    px(ctx, 240 - cOff, 42, 28, 8, cloudCol);
-    px(ctx, 246 - cOff, 37, 16, 6, cloudCol);
-    px(ctx, ((240 - cOff + 140) % 280) - 20, 74, 24, 7, cloudCol);
 
     pipes.forEach((p) => {
       px(ctx, p.x + 2, 0, p.w - 4, p.topH, "#59A96A");

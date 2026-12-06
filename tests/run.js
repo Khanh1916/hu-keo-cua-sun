@@ -2484,6 +2484,109 @@ check("window sky: real-clock slots, sun on its path, moon and stars at night, s
   if (!/calmMotion\(\)/.test(skySrc)) out.push("the window sky ignores reduced motion");
   return [...new Set(out)];
 })());
+// Mini-game skies: run a game headless with every PixelSprites call recorded (with the globalAlpha it was drawn at), the
+// real cloudX, a manual rAF and a seeded Math.random. frame() = one draw with no update (dt 0).
+const gameSkyHarness = (file, globalName, opts = {}) => {
+  const vm = require("vm");
+  let src = read(file);
+  if (opts.patch) src = opts.patch(src);
+  const real = { window: {} };
+  real.window = real;
+  // eslint-disable-next-line no-new-func
+  Function("window", sprites)(real);
+  const calls = [];
+  let alpha = 1;
+  const ctx = new Proxy({ measureText: () => ({ width: 30 }) }, {
+    get: (o, k) => (k === "globalAlpha" ? alpha : k in o ? o[k] : () => {}),
+    set: (o, k, v) => { if (k === "globalAlpha") alpha = v; else o[k] = v; return true; }
+  });
+  const PixelSprites = new Proxy({}, {
+    get: (o, k) => (k === "px" ? () => {} : k === "cloudX" ? real.PixelSprites.cloudX : (...a) => calls.push({ name: k, a, alpha }))
+  });
+  let seed = 5;
+  let rafCb = null;
+  let t = 0;
+  const canvas = { width: 240, height: 280, getContext: () => ctx, addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 280 }) };
+  const sb = {
+    PixelSprites,
+    AudioManager: new Proxy({}, { get: () => () => {} }),
+    Math: Object.assign(Object.create(Math), { random: () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) }),
+    requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
+    cancelAnimationFrame: () => { rafCb = null; },
+    performance: { now: () => t },
+    document: { addEventListener() {}, hidden: false, visibilityState: "visible" },
+    navigator: { userAgent: "", platform: "", maxTouchPoints: 0 },
+    setTimeout: () => 0,
+    clearTimeout() {},
+    addEventListener() {},
+    removeEventListener() {},
+    matchMedia: (q) => ({ matches: Boolean(opts.reduceMotion) && /reduce/.test(q), addEventListener() {} }),
+    Amlich: { moonAge: () => ({ phase: 0.5, age: 14.8, lit: 1 }) },
+    console
+  };
+  sb.window = sb;
+  vm.createContext(sb);
+  vm.runInContext(src, sb);
+  const G = sb[globalName];
+  G.init(canvas, {});
+  G.start();
+  const run = (ms, hz = 60) => { for (let e = 0; e < ms; e += 1000 / hz) { t += 1000 / hz; const cb = rafCb; rafCb = null; if (cb) cb(t); } };
+  const frame = () => { calls.length = 0; const cb = rafCb; rafCb = null; if (cb) cb(t); return calls.slice(); };
+  return { G, sb, run, frame };
+};
+
+check("Flappy sky: day → sunset → night cross-fade in 1.5 s of steps (60 Hz = 120 Hz), draw-only frames, real moon and stars, calm when asked", (() => {
+  const out = [];
+  const patch = (s) => s.replace("const phase = skyPhaseOf(score);", "const phase = skyPhaseOf(window.__score != null ? window.__score : score);");
+  if (!/const phase = skyPhaseOf\(score\);/.test(read("js/game_flappy.js"))) return ["update() no longer picks the sky from the score"];
+  const skyOf = (c) => ({ k: c.a[5][0] === "#8FCBF3" ? "day" : c.a[5][0] === "#6E5FA6" ? "sunset" : c.a[5][0] === "#111733" ? "night" : "?", alpha: c.alpha });
+  const skies = (calls) => calls.filter((c) => c.name === "drawSkyBands").map(skyOf);
+  const fadeLen = (hz) => {
+    const h = gameSkyHarness("js/game_flappy.js", "FlappyGame", { patch });
+    h.run(300, hz);
+    const first = skies(h.frame());
+    if (first.length !== 1 || first[0].k !== "day" || first[0].alpha !== 1) out.push(`a new run starts with ${JSON.stringify(first)}, want day at full alpha`);
+    h.sb.__score = 90;
+    let ms = 0;
+    let mid = null;
+    while (ms < 5000) {
+      h.run(1000 / hz, hz);
+      ms += 1000 / hz;
+      const sk = skies(h.frame());
+      if (sk.length === 2 && !mid && ms > 600) mid = sk;
+      if (sk.length === 1 && sk[0].k === "sunset" && sk[0].alpha === 1) break;
+    }
+    if (!mid || mid[0].k !== "day" || mid[1].k !== "sunset" || !(mid[1].alpha > 0 && mid[1].alpha < 1)) out.push(`mid-fade frame ${JSON.stringify(mid)} at ${hz} Hz, want day under sunset at partial alpha`);
+    const a = h.frame(), b = h.frame();
+    if (JSON.stringify(a) !== JSON.stringify(b)) out.push("two draws with no update in between differ (draw has side effects)");
+    h.sb.__score = 170;
+    h.run(2000, hz);
+    const night = h.frame();
+    if (skies(night).map((x) => x.k).join() !== "night") out.push(`after score 170 the sky is ${JSON.stringify(skies(night))}`);
+    const moon = night.find((c) => c.name === "drawMoon");
+    if (!moon || moon.a[4] !== 0.5) out.push("the night sky does not draw tonight's moon phase");
+    const stars = night.find((c) => c.name === "drawStars");
+    if (!stars || stars.a[1].length < 25 || new Set(stars.a[1].map((st) => st[2])).size < 3) out.push("the night sky has no stars of three sizes");
+    if (night.some((c) => c.name === "drawSun")) out.push("a sun at night");
+    return ms;
+  };
+  const f60 = fadeLen(60), f120 = fadeLen(120);
+  if (Math.abs(f60 - 1500) > 50) out.push(`the fade takes ${Math.round(f60)} ms at 60 Hz, want 1500`);
+  if (Math.abs(f60 - f120) > 20) out.push(`the fade takes ${Math.round(f60)} ms at 60 Hz but ${Math.round(f120)} ms at 120 Hz`);
+  const cloudXs = (opts) => {
+    const h = gameSkyHarness("js/game_flappy.js", "FlappyGame", opts);
+    h.run(200);
+    const a = h.frame().filter((c) => c.name === "drawSoftCloud").map((c) => c.a[1]).join();
+    h.run(3000);
+    const fr = h.frame();
+    const st = fr.find((c) => c.name === "drawStars");
+    return { a, b: fr.filter((c) => c.name === "drawSoftCloud").map((c) => c.a[1]).join(), calm: st ? st.a[3] : null };
+  };
+  const live = cloudXs({}), calm = cloudXs({ reduceMotion: true });
+  if (live.a === live.b) out.push("Flappy clouds do not drift");
+  if (calm.a !== calm.b) out.push("Flappy clouds drift although reduced motion is asked for");
+  return [...new Set(out)];
+})());
 check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stares), butterfly; rare, timed in steps, nothing pays", (() => {
   const { make } = roomHarness;
   const out = [];
