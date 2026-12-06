@@ -194,13 +194,23 @@ window.RoomScene = (() => {
   //            room's right edge) with her clinging to him, then stands guard there with the light on while she is out.
   //            She calls "anh còn đó không?", he answers; a tap on him while he waits = he sings out loud so she knows he
   //            is still there. She runs back in and hugs him.
+  //   night  = after 23:00 (until 05:00), once a night, when both have slept a minute in view: Ngọc wakes up needing the
+  //            bathroom and is too scared to go alone. Her eyes snap open, she shakes Khánh awake; he gets up half asleep,
+  //            takes the torch (aimed at the floor ahead) and walks her to the door with her clinging to his arm. Waiting
+  //            there he nods off standing up; her call from outside makes him jump, and he answers. She runs back, holds on
+  //            behind him all the way to the bed, and once they are back in bed he cuddles her. While they are up the room
+  //            goes darker (the big light stays off), so only the torch lights the way.
   // Only starts while the room is in view (a hidden moment nobody saw would be wasted). Runs as an activity (scene
-  // "escort"), so "Ôm anh", thunder and 22:00 end it like any other.
+  // "escort" / "night"), so "Ôm anh", thunder and 22:00 end the evening one like any other; the night one is the only
+  // activity bedtime does not end (it ends in bed), and anything that ends it early sends them back to bed.
   const DOOR_X = 258; // she walks out past the right edge of the room
   const GUARD_X = 204; // Khánh stands guard here: his feet between the tea table's legs, clear of every decor
   const CLING_GAP = 12; // she holds on to his arm, 12 px to his left
   const ESCORT = { ask: 80, call: 70, answer: 160, wait: 300, thanks: 110, hum: 180 };
-  const ghost = { eveningDay: "", hum: 0 };
+  // night trip (steps): she wakes at 30, he stirs at 70, they get up at 150; at the door he dozes until her call at 170,
+  // answers at 230 and she is back at 330. Rolls: once both have slept 1 min in view, every 10 s a 15 % chance.
+  const NIGHT = { open: 30, nudge: 70, wake: 150, torch: 20, call: 170, answer: 230, wait: 330, calm: 3600, roll: 600, chance: 0.15 };
+  const ghost = { eveningDay: "", nightKey: "", hum: 0, startle: 0, dark: 0, calm: 0 };
   const pendingOutfits = []; // who changed clothes: goes to the mirror once no modal covers the room
   // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
   const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
@@ -385,6 +395,11 @@ window.RoomScene = (() => {
   }
 
   function sleeperFace(p) {
+    if (scene.kind === "night" && scene.phase === "wake") {
+      // Ngọc sợ ma at night: her eyes snap open in the dark; he stirs when she shakes him
+      if (p === ngoc) return scene.timer < NIGHT.open ? "sleep" : "scared";
+      if (p === khanh) return scene.timer < NIGHT.nudge ? "sleep" : "drowsy";
+    }
     if (p.poke.show > 0) return ["drowsy", "grumpy", "away"][p.poke.level - 1];
     if (bedHug.t > 0.5 || p.smile > 0) return "smile";
     return "sleep";
@@ -562,6 +577,18 @@ window.RoomScene = (() => {
 
     // A sleeper's head + body in the bed
     const inBed = (headX) => Math.abs(cx - headX) <= 8 && cy >= 115 && cy <= 142;
+
+    // Up in the night (Ngọc sợ ma): a tap on them changes nothing, except on Khánh dozing at the door: he sings out loud
+    if (scene.kind === "night") {
+      const onNgoc = ngoc.mode === "sleep" ? inBed(BED.ngocX) : Math.abs(cx - ngoc.x) <= 12 && cy >= ngoc.y - 32 && cy <= ngoc.y + 4;
+      const onKhanh = khanh.mode === "sleep" ? inBed(khanhBedX()) : Math.abs(cx - khanh.x) <= 16 && cy >= khanh.y - 36 && cy <= khanh.y + 6;
+      if (onKhanh && scene.phase === "wait") {
+        ghost.hum = ESCORT.hum;
+        ghostSay("hum");
+        return;
+      }
+      if (onNgoc || onKhanh) return;
+    }
 
     // Check Ngọc hitbox
     if (ngoc.mode === "sleep" ? inBed(BED.ngocX) : Math.abs(cx - ngoc.x) <= 12 && cy >= ngoc.y - 32 && cy <= ngoc.y + 4) {
@@ -1094,6 +1121,8 @@ window.RoomScene = (() => {
       updateLaptop();
     } else if (scene.kind === "escort") {
       updateEscort();
+    } else if (scene.kind === "night") {
+      updateNight();
     }
   }
 
@@ -1458,9 +1487,146 @@ window.RoomScene = (() => {
     }
   }
 
+  // ---- Ngọc sợ ma, at night: she wakes up, shakes Khánh awake, and he walks her to the door half asleep ----
+  // The night a trip belongs to: after midnight it is still the evening's date
+  function nightKey() {
+    const d = new Date();
+    if (d.getHours() < 12) d.setDate(d.getDate() - 1);
+    return d.toDateString();
+  }
+
+  // Both fast asleep in bed (not getting in, not just poked, no cuddle going on)
+  function bothSoundAsleep() {
+    const asleep = (p) => p.mode === "sleep" && p.fade === 0 && p.poke.show === 0 && p.poke.memory === 0;
+    return asleep(ngoc) && asleep(khanh) && bedHug.timer === 0 && bedHug.t === 0 && !bedHug.pending;
+  }
+
+  function canNightTrip() {
+    const h = new Date().getHours();
+    return (h >= 23 || h < 5) && isBedtime() && ghost.nightKey !== nightKey() && !scene.kind && bothSoundAsleep() && !isCoveredByModal();
+  }
+
+  function startNight() {
+    ghost.nightKey = nightKey();
+    ghost.hum = 0;
+    ghost.startle = 0;
+    ghost.calm = 0;
+    scene.kind = "night";
+    scene.phase = "wake"; // they stay in bed (mode "sleep") until they get up
+    scene.timer = 0;
+    scene.who = "";
+    scene.lap = false;
+    scene.reason = "";
+  }
+
+  // Back in bed: both get in (fading in like at 22:00) and he cuddles her
+  function finishNight() {
+    putNgocToBed(BED_FADE);
+    putKhanhToBed(BED_FADE);
+    bedHug.pending = true; // updateBedHug starts the cuddle once both are lying down
+    endScene(false);
+    ghostSay("home");
+  }
+
+  // Up out of bed at the bedside (no fade, like getting up in the morning)
+  function getUpForNight() {
+    const side = bedside();
+    ngoc.mode = "scene";
+    ngoc.x = ngoc.targetX = side.ngoc;
+    ngoc.y = NGOC_Y;
+    ngoc.dir = 1;
+    ngoc.state = "idle";
+    ngoc.stateTimer = 0;
+    ngoc.fade = 0;
+    ngoc.hurry = false;
+    ngoc.poke = newPoke();
+    khanh.mode = "scene";
+    khanh.x = khanh.targetX = side.khanh;
+    khanh.state = "idle";
+    khanh.stateTimer = 0;
+    khanh.fade = 0;
+    khanh.hurry = false;
+    khanh.poke = newPoke();
+  }
+
+  function updateNight() {
+    const t = scene.timer;
+    const next = (phase) => {
+      scene.phase = phase;
+      scene.timer = 0;
+    };
+    if (ghost.hum > 0) {
+      ghost.hum--;
+      if (ghost.hum % 30 === 15) spawnMusicNote(khanh.x, khanh.y - 38);
+    }
+    if (ghost.startle > 0) ghost.startle--;
+    if (scene.phase === "wake") {
+      // still in bed: her eyes snap open, she lies still a moment, then shakes him; he stirs; they get up
+      if (ngoc.mode !== "sleep" || khanh.mode !== "sleep" || bedHug.timer > 0 || bedHug.pending) {
+        endScene(false); // a cuddle / anything else got in first: back to sleep, no trip tonight
+        return;
+      }
+      if (t === NIGHT.open) ghostSay("wake");
+      if (t >= NIGHT.wake) {
+        getUpForNight();
+        next("rise");
+        ghostSay("rise");
+      }
+    } else if (scene.phase === "rise") {
+      // she hurries to his left and takes his arm; he switches the torch on, yawning
+      if (t === NIGHT.torch) {
+        const lens = PixelSprites.torchLens(khanh.x, khanh.y, { dir: 1 });
+        spawnSparkle(lens.x, lens.y, "#FFF3B0");
+      }
+      if (ngocArrive(khanh.x - CLING_GAP, 0.6) && t >= NIGHT.torch + 20) {
+        ngoc.dir = 1;
+        next("go");
+      }
+    } else if (scene.phase === "go") {
+      // to the door, slower than in the evening (he is half asleep), the torch on the floor ahead
+      const arrived = khanhWalkTo(GUARD_X, 0.35);
+      ngoc.x = khanh.x - CLING_GAP;
+      ngoc.dir = 1;
+      if (arrived) next("out");
+    } else if (scene.phase === "out") {
+      if (ngocWalkTo(DOOR_X, 0.6)) next("wait");
+    } else if (scene.phase === "wait") {
+      // he nods off standing up; her call makes him jump; he answers
+      if (t < NIGHT.call && ghost.hum === 0 && t % 90 === 45) spawnSleepZ(khanh.x + 6, khanh.y - 38);
+      if (t === NIGHT.call) {
+        ghostSay("callNight");
+        ghost.startle = 45;
+        spawnSweat(khanh.x + 7, khanh.y - 34);
+      }
+      if (t === NIGHT.answer) ghostSay("answerNight");
+      if (t >= NIGHT.wait) next("back");
+    } else if (scene.phase === "back") {
+      // she runs back in and grabs his arm from behind (his right: they walk left now)
+      if (ngocArrive(khanh.x + CLING_GAP, 1.1)) {
+        ngoc.dir = -1;
+        next("home");
+      }
+    } else if (scene.phase === "home") {
+      const arrived = khanhWalkTo(bedside().khanh, 0.4);
+      ngoc.x = khanh.x + CLING_GAP;
+      ngoc.dir = -1;
+      if (arrived) next("tuck");
+    } else if (scene.phase === "tuck") {
+      // she slips round him to her side of the bed, then they both get in
+      if (ngocWalkTo(bedside().ngoc, 0.8)) finishNight();
+    }
+  }
+
+  // Once a night, after both have slept a minute in view: every 10 s a chance she wakes up (updateCharacters)
+  function rollNightTrip() {
+    ghost.calm = bothSoundAsleep() && !isCoveredByModal() && !scene.kind ? ghost.calm + 1 : 0;
+    if (ghost.calm >= NIGHT.calm && ghost.calm % NIGHT.roll === 0 && canNightTrip() && Math.random() < NIGHT.chance) startNight();
+  }
+
   // Tests: start a hidden scene now if it fits; returns whether it started
   function startGhost(kind) {
     if (kind === "escort" && canEscort()) startEscort();
+    else if (kind === "night" && canNightTrip()) startNight();
     else return false;
     return true;
   }
@@ -2011,7 +2177,12 @@ window.RoomScene = (() => {
   function updateCharacters() {
     const bedtime = isBedtime();
     const khanhX0 = khanh.x;
-    if (bedtime && scene.kind) endScene(false); // 22:00: off to bed, whatever they were doing
+    if (bedtime && scene.kind && scene.kind !== "night") endScene(false); // 22:00: off to bed, whatever they were doing
+    if (bedtime && !scene.kind) rollNightTrip();
+    else ghost.calm = 0;
+    // lights off while they are up in the night: the room darkens slowly, and brightens again as they get back in bed
+    const darkGoal = scene.kind === "night" && scene.phase !== "wake" && scene.phase !== "tuck" ? 1 : 0;
+    ghost.dark = darkGoal > ghost.dark ? Math.min(1, ghost.dark + 1 / 40) : Math.max(0, ghost.dark - 1 / 40);
     if (fishScare > 0) fishScare--;
     if (ngoc.tapMemory > 0 && --ngoc.tapMemory === 0) ngoc.taps = 0;
     if (hugStreak.memory > 0 && --hugStreak.memory === 0) hugStreak.count = 0;
@@ -3299,7 +3470,7 @@ window.RoomScene = (() => {
       sky: { kind: sky.kind, phase: sky.phase, timer: sky.timer, x: sky.x, y: sky.y, leaving: sky.leaving, wished: sky.wished, next: sky.next, rainSteps: sky.rainSteps },
       pendingOutfits: [...pendingOutfits],
       pendingReacts: [...pendingReacts],
-      ghost: { ...ghost, torch: Boolean(khanhLook()[1].torch) },
+      ghost: { ...ghost, torch: Boolean(khanhLook()[1].torch), aim: (khanhLook()[1].torch || {}).aim || "" },
       routine: { ...routine, boxOut: boxOut(), laptop: laptopSeated(), mugDown: scene.kind === "laptop" && scene.lap },
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
@@ -3360,6 +3531,22 @@ window.RoomScene = (() => {
         if (ghost.hum > 0) extra.sing = true;
         return ["idle", extra];
       }
+      if (scene.kind === "night") {
+        // half asleep, the torch aimed at the floor ahead (back towards the bed on the way home); dozing at the door
+        // until her call makes him jump; singing when tapped
+        const extra = { walk };
+        const lit = (ph === "rise" && scene.timer >= NIGHT.torch) || ph === "go" || ph === "out" || ph === "wait" || ph === "back" || ph === "home";
+        if (lit) extra.torch = { dir: ph === "home" ? -1 : 1, aim: "down" };
+        if (ghost.hum > 0) {
+          extra.sing = true;
+          extra.sleepy = "half";
+        } else if (ghost.startle > 0) {
+          extra.startle = true;
+        } else {
+          extra.sleepy = ph === "wait" && scene.timer < NIGHT.call ? "shut" : "half";
+        }
+        return ["idle", extra];
+      }
       return ["idle", { walk }];
     }
     const extra = { walk };
@@ -3410,6 +3597,12 @@ window.RoomScene = (() => {
         // holding on to his arm while she asks and on the way to the door (shivering when she stands still)
         if (ph === "ask") return ["cling", { side: 1, tremble: !calmMotion() }];
         if (ph === "go") return ["cling", { side: 1, walk: khanh.walking }];
+      }
+      if (scene.kind === "night") {
+        // up in the dark: hands at her chest, then his arm on the way out, and from behind him on the way back
+        if (ph === "rise" && ngoc.state !== "walk") return ["cling", { side: 0, tremble: !calmMotion() }];
+        if (ph === "go") return ["cling", { side: 1, walk: khanh.walking }];
+        if (ph === "home") return ["cling", { side: -1, walk: khanh.walking }];
       }
       return [ngoc.state === "walk" ? "walk" : "idle", {}];
     }
@@ -3781,10 +3974,18 @@ window.RoomScene = (() => {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // Khánh's torch: the light is drawn over the night tint, so it really lights up the way to the door
+    // Up in the night: the big light stays off, so the room is darker while they are out of bed
+    if (ghost.dark > 0) {
+      ctx.fillStyle = "rgba(12, 10, 32, " + (ghost.dark * 0.34).toFixed(3) + ")";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Khánh's torch: the light is drawn over the night tint, so it really lights up the way to the door (at night it is
+    // aimed at the floor a step ahead)
     if (kExtra.torch && khanh.mode !== "sleep" && !combined) {
       const lens = PixelSprites.torchLens(khanh.x, khanh.y, kExtra.torch);
-      drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 46, lens.y + 10);
+      const down = kExtra.torch.aim === "down";
+      drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * (down ? 34 : 46), lens.y + (down ? 20 : 10), down ? 0.36 : 0.3);
     }
 
     // 6. Thunder / camera flash
@@ -3834,7 +4035,7 @@ window.RoomScene = (() => {
     startCouple, // a couple gesture from the picker: { ok, reason }
     react, // app.js: Ngọc finished a study round / a good Bánh Mì run / answered today's question
     startRoutine, // tests: a daily routine now (water / laptop / zoom / box), if it fits
-    startGhost, // tests: a hidden "Ngọc sợ ma" scene now (escort), if it fits
+    startGhost, // tests: a hidden "Ngọc sợ ma" scene now (escort / night), if it fits
     COUPLE_KINDS: Object.keys(COUPLE),
     showOutfit,
     startActivity

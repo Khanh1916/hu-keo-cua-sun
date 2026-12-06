@@ -322,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
     if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
     if (who === "moment") return d.id || "";
-    if (who === "ghost") return { answer: "escort", hum: "hum" }[d.kind] || "";
+    if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip" }[d.kind] || "";
     return "";
   }
 
@@ -1392,9 +1392,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // talk over a line already showing, or while a window covers the room
   const AUTO_MOMENTS = ["together", "thunder", "readDone", "routine"];
   // Ngọc sợ ma: who says each line. The call and the answer at the door always show (they are the scene), but never
-  // under a window; the closing line waits for a free bubble.
-  const GHOST_SPEAKERS = { ask: "Ngọc 🥺", call: "Ngọc 😨", thanks: "Ngọc 🥰", answer: "Anh Khánh 🔦", hum: "Anh Khánh 🎶" };
-  const GHOST_QUIET = ["thanks"];
+  // under a window; the closing line (evening thanks, back in bed at night) waits for a free bubble.
+  const GHOST_SPEAKERS = {
+    ask: "Ngọc 🥺", call: "Ngọc 😨", thanks: "Ngọc 🥰", answer: "Anh Khánh 🔦", hum: "Anh Khánh 🎶",
+    wake: "Ngọc 🥺", rise: "Anh Khánh 😪", callNight: "Ngọc 😨", answerNight: "Anh Khánh 🔦", home: "Anh Khánh 😴"
+  };
+  const GHOST_QUIET = ["thanks", "home"];
   function speakRoomMoment(who, detail) {
     const modal = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
     const busy = !document.getElementById("speechBubble").classList.contains("hidden") || modal;

@@ -43,6 +43,9 @@ window.PixelSprites = (() => {
   // embrace = no arms (drawBackHug / drawPiggyback draw them round her), eyes closed, smiling.
   // laptop = only used by drawKhanhLaptop (sitting at his laptop): no arms, eyes down at the screen (extra.happy = looks
   // up and smiles, extra.sip = eyes shut behind the mug).
+  // Ngọc sợ ma: extra.torch { dir } = a torch held out at chest height (torchLens says where the light leaves it; room.js
+  // draws the beam); extra.sing = singing out loud; extra.sleepy "half" (heavy lids, a yawn now and then) | "shut"
+  // (dozing off standing up); extra.startle = jolted awake, eyes wide.
   function drawKhanh(ctx, cx, by, state = "idle", frame = 0, outfitId = "", extra = {}) {
     const o = outfitStyle(outfitId);
     const TOP = o.top || "#242229";
@@ -333,7 +336,23 @@ window.PixelSprites = (() => {
     px(ctx, x + 7, y + 1, 4, 1, "#3F3236");
 
     // Eyes & Black-rimmed Glasses (Kính gọng đen)
-    if (lively || stretching) {
+    if (extra.sleepy === "shut") {
+      // dozing off standing up: eyes shut, drooping
+      px(ctx, x + 6, y + 8, 3, 1, "#2B1E1C");
+      px(ctx, x + 13, y + 8, 3, 1, "#2B1E1C");
+    } else if (extra.sleepy === "half") {
+      // half asleep: heavy lids over the pupils
+      px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
+      px(ctx, x + 7, y + 8, 2, 1, "#2B1E1C");
+      px(ctx, x + 13, y + 7, 3, 1, "#2B1E1C");
+      px(ctx, x + 13, y + 8, 2, 1, "#2B1E1C");
+    } else if (extra.startle) {
+      // jolted awake: eyes wide, tiny pupils
+      px(ctx, x + 6, y + 7, 3, 2, "#FFFFFF");
+      px(ctx, x + 13, y + 7, 3, 2, "#FFFFFF");
+      px(ctx, x + 7, y + 7, 1, 2, "#2B1E1C");
+      px(ctx, x + 14, y + 7, 1, 2, "#2B1E1C");
+    } else if (lively || stretching) {
       // Happy curved eyes behind glasses (eyes squeezed shut while stretching)
       px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 7, 3, 1, "#2B1E1C");
@@ -391,6 +410,10 @@ window.PixelSprites = (() => {
       px(ctx, x + 10, y + 11, 2, 1, "#C65D6B");
     } else if (extra.sing && frame % 20 < 10) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // singing out loud ("la la la, anh vẫn ở đây")
+    } else if (extra.startle) {
+      px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // "hả?!"
+    } else if (extra.sleepy && frame % 240 < 50) {
+      px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // a yawn now and then
     } else {
       px(ctx, x + 10, y + 10, 2, 1, "#B86B63");
     }
@@ -1292,7 +1315,8 @@ window.PixelSprites = (() => {
   // y 129–142 (light fold 129–131). A sleeper = head on the pillow (hair top at y 118, face front-on, glasses taken off and
   // left on the headboard), the collar of what they wear, and a body-shaped bump under the blanket (x cx-7..cx+7).
   // face: sleep | smile (a hug, or smiling in a dream) | drowsy (1st poke: one eye half open, a yawn) | grumpy (2nd poke:
-  // squeezed eyes, pout, anger mark) | away (3rd poke: turned over, back of the head, blanket pulled up to the ears).
+  // squeezed eyes, pout, anger mark) | away (3rd poke: turned over, back of the head, blanket pulled up to the ears) |
+  // scared (Ngọc sợ ma, woken in the night: eyes wide open glancing about, a worried mouth, a drop of cold sweat).
   // opts.teddy = Ngọc cuddles the teddy (when it is placed, room.js stops drawing it on the bed). For a cuddle Khánh
   // scoots over and drawBedHugArm puts his arm under her neck.
   const BED_HEAD_Y = 118;
@@ -1416,6 +1440,17 @@ window.PixelSprites = (() => {
       px(ctx, lx + 1, eyeY, 1, 1, EYE);
       px(ctx, rx, eyeY, 3, 1, EYE);
       px(ctx, x + 5, mouthY, 2, 2, MOUTH);
+    } else if (face === "scared") {
+      // eyes wide open in the dark, glancing about; a wobbly mouth; cold sweat at the temple
+      const look = [0, -1, 0, 1][Math.floor(frame / 45) % 4];
+      [lx, rx].forEach((ex) => {
+        px(ctx, ex, eyeY - 1, 3, 2, "#FFFFFF");
+        px(ctx, ex + 1 + look, eyeY - 1, 1, 2, EYE);
+      });
+      px(ctx, x + 4, mouthY + 1, 1, 1, MOUTH);
+      px(ctx, x + 5, mouthY, 2, 1, MOUTH);
+      px(ctx, x + 7, mouthY + 1, 1, 1, MOUTH);
+      px(ctx, x + 11, y + 3, 1, 2, "#9AD0F5");
     } else if (face === "grumpy") {
       // eyes squeezed shut (> <), a pout and an anger mark
       px(ctx, lx, eyeY - 1, 1, 1, EYE);

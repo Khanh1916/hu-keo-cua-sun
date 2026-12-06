@@ -235,11 +235,14 @@ window.GAME_DATA = {
     { id: "sparrow", group: "Ngoài cửa sổ", emoji: "🐦", name: "Chim sẻ ghé thăm", hint: "Thỉnh thoảng nhìn bậu cửa sổ" },
     { id: "butterfly", group: "Ngoài cửa sổ", emoji: "🦋", name: "Bướm đậu chậu cây", hint: "Có một vị khách nhỏ hay ghé chậu cây" },
     { id: "escort", group: "Ngọc sợ ma", emoji: "🔦", name: "Anh canh cửa cho em", hint: "Buổi tối, ghé phòng và đợi một lát" },
-    { id: "hum", group: "Ngọc sợ ma", emoji: "🎶", name: "Hát cho em đỡ sợ", hint: "Chạm vào anh Khánh lúc anh đang đứng canh cửa" }
+    { id: "hum", group: "Ngọc sợ ma", emoji: "🎶", name: "Hát cho em đỡ sợ", hint: "Chạm vào anh Khánh lúc anh đang đứng canh cửa" },
+    { id: "nightTrip", group: "Ngọc sợ ma", emoji: "🌙", name: "Nửa đêm có anh dậy cùng", hint: "Quá nửa đêm, để hai đứa ngủ yên một lúc trong phòng" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
-  // thanks = she runs back and hugs him. Agent-written (section 22 of noi-dung-can-duyet.md).
+  // thanks = she runs back and hugs him. The night trip (after 23:00): wake = she wakes him, rise = he gets up half
+  // asleep, callNight = she calls from outside, answerNight = he jumps awake and answers, home = back in bed, he cuddles
+  // her. Agent-written (section 22 of noi-dung-can-duyet.md).
   ghostLines: {
     ask: [
       "Anh ơi… đi ra ngoài với em tí được không? Tối om thế này em sợ ma lắm 🥺",
@@ -265,6 +268,31 @@ window.GAME_DATA = {
       "Xong rồi! Có anh canh cửa nên em chẳng sợ gì cả 🥰",
       "Cảm ơn anh nhé, mai em vẫn gọi anh đi cùng đấy 🥰",
       "Hú hồn… ôm anh cái cho hết sợ đã 🥰"
+    ],
+    wake: [
+      "Anh ơi… anh ơi dậy đi… em buồn đi vệ sinh mà tối thế này em sợ ma lắm 🥺",
+      "Anh ơi, dậy tí thôi… đưa em ra ngoài với, em không dám đi một mình đâu 🥺",
+      "Anh… anh ngủ chưa? Em vừa mơ thấy ma, giờ lại buồn đi vệ sinh… đi với em nhé 🥺"
+    ],
+    rise: [
+      "Ừm… dậy đây, dậy đây… để anh cầm đèn 😪",
+      "Oáp… đi, đi nào, anh đi trước cho 😪",
+      "Ma đâu mà ma… thôi được rồi, bám vào anh này 😪"
+    ],
+    callNight: [
+      "Anh ơi! Anh còn đứng đấy không? Sao im thế?!",
+      "Anh ơi… anh đừng có ngủ gật đấy nhé!",
+      "Anh ơi, nói gì đi! Em nghe thấy tiếng sột soạt…"
+    ],
+    answerNight: [
+      "Hả… à, anh đây, anh đây! Anh có ngủ đâu 😅🔦",
+      "Còn, anh vẫn đứng đây, đèn vẫn sáng mà 🔦",
+      "Anh đây! Ơ… anh chỉ nhắm mắt tí thôi, không ngủ đâu 😅"
+    ],
+    home: [
+      "Rồi, ngủ tiếp đi, anh ôm em đây, ma nào dám tới 😴",
+      "Lần sau cứ gọi anh nhé, đêm nào anh cũng đi cùng em 😴",
+      "Ngủ ngoan, có anh nằm cạnh rồi đây 😴"
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the

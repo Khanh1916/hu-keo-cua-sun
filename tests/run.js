@@ -685,7 +685,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
-    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
+    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -3346,6 +3346,159 @@ check("Ngọc sợ ma: in the evening Khánh walks her to the door with a torch 
     if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
   });
+  return out;
+})());
+
+check("Ngọc sợ ma at night: after 23:00, once a night, she wakes Khánh; he walks her to the door half asleep with the torch on the floor, dozes, jumps at her call, answers; back in bed he cuddles her; the room goes darker meanwhile; bedtime does not end it; nothing pays (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const ghostKinds = (g) => g.taps.filter((x) => x.who === "ghost").map((x) => x.kind);
+  const soundAsleep = (s) => !s.scene.kind && s.ngoc.mode === "sleep" && s.khanh.mode === "sleep" && s.ngoc.fade === 0 && s.khanh.fade === 0
+    && s.ngoc.poke.memory === 0 && s.khanh.poke.memory === 0 && s.bedHug.timer === 0 && s.bedHug.t === 0;
+
+  // 1) The whole trip at 60 and 120 Hz
+  const answerAt = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [23, 30], seed: 5 });
+    g.run(300, hz);
+    const t0 = g.clock.now;
+    if (!g.R.startGhost("night")) { out.push(`${hz} Hz: the night trip did not start at 23:30 with both asleep`); continue; }
+    let s = snap(g);
+    if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") out.push(`${hz} Hz: they left the bed at once (${s.ngoc.mode}/${s.khanh.mode})`);
+    g.run(1000, hz);
+    s = snap(g);
+    if (s.ngoc.face !== "scared") out.push(`${hz} Hz: woken in the night Ngọc's face is ${s.ngoc.face} (want scared)`);
+    g.run(400, hz);
+    if (snap(g).khanh.face !== "drowsy") out.push(`${hz} Hz: shaken awake Khánh's face is ${snap(g).khanh.face} (want drowsy)`);
+    if (!g.until((x) => x.scene.phase === "rise", 5000, hz)) { out.push(`${hz} Hz: they never got up`); continue; }
+    s = snap(g);
+    if (s.ngoc.mode !== "scene" || s.khanh.mode !== "scene") out.push(`${hz} Hz: up in the night ${s.ngoc.mode}/${s.khanh.mode} (want scene/scene)`);
+    if (s.look.khanh[1].sleepy !== "half") out.push(`${hz} Hz: up in the night Khánh looks ${JSON.stringify(s.look.khanh)} (want half asleep)`);
+    if (!g.until((x) => x.scene.phase === "go", 8000, hz)) { out.push(`${hz} Hz: they never set off for the door`); continue; }
+    s = snap(g);
+    if (!s.ghost.torch || s.ghost.aim !== "down") out.push(`${hz} Hz: on the way the torch is ${s.ghost.torch ? "aimed " + s.ghost.aim : "off"} (want on, at the floor)`);
+    if (Math.round(s.khanh.x - s.ngoc.x) !== 12 || s.look.ngoc[0] !== "cling" || s.look.ngoc[1].side !== 1) out.push(`${hz} Hz: on the way out Ngọc ${Math.round(s.khanh.x - s.ngoc.x)} px left of him, ${JSON.stringify(s.look.ngoc)} (want 12, cling side 1)`);
+    if (!g.until((x) => x.scene.phase === "wait", 60000, hz)) { out.push(`${hz} Hz: they never reached the door`); continue; }
+    s = snap(g);
+    if (s.khanh.x !== 204 || s.ngoc.x < 250) out.push(`${hz} Hz: at the door Khánh x ${s.khanh.x} (want 204), Ngọc x ${s.ngoc.x} (want outside)`);
+    if (s.look.khanh[1].sleepy !== "shut") out.push(`${hz} Hz: waiting at the door Khánh is not dozing (${JSON.stringify(s.look.khanh[1])})`);
+    if (s.ghost.dark < 0.99) out.push(`${hz} Hz: the room is not darker while they are up (dark ${s.ghost.dark})`);
+    if (!g.until(() => ghostKinds(g).includes("callNight"), 10000, hz)) { out.push(`${hz} Hz: she never called from outside`); continue; }
+    if (!snap(g).look.khanh[1].startle) out.push(`${hz} Hz: her call does not make him jump`);
+    let answered = null;
+    g.hook = (x, now) => { if (answered === null && ghostKinds(g).includes("answerNight")) answered = now; };
+    if (!g.until((x) => x.scene.phase === "home", 20000, hz)) { out.push(`${hz} Hz: she never came back in`); continue; }
+    s = snap(g);
+    if (Math.round(s.ngoc.x - s.khanh.x) !== 12 || s.look.ngoc[0] !== "cling" || s.look.ngoc[1].side !== -1) out.push(`${hz} Hz: on the way back Ngọc ${Math.round(s.ngoc.x - s.khanh.x)} px right of him, ${JSON.stringify(s.look.ngoc)} (want 12 behind him, cling side -1)`);
+    if (!s.ghost.torch || s.look.khanh[1].torch.dir !== -1) out.push(`${hz} Hz: on the way back the torch does not point back towards the bed`);
+    if (!g.until((x) => !x.scene.kind, 30000, hz)) { out.push(`${hz} Hz: the night trip never ended`); continue; }
+    g.hook = null;
+    s = snap(g);
+    if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") out.push(`${hz} Hz: after the trip ${s.ngoc.mode}/${s.khanh.mode} (want both back in bed)`);
+    if (!g.until((x) => x.bedHug.timer > 0, 2000, hz)) out.push(`${hz} Hz: back in bed he does not cuddle her`);
+    if (ghostKinds(g).join() !== "wake,rise,callNight,answerNight,home") out.push(`${hz} Hz: lines in order ${ghostKinds(g).join()} (want wake,rise,callNight,answerNight,home)`);
+    if (answered !== null) answerAt[hz] = answered - t0;
+    if (!g.until((x) => x.ghost.dark === 0, 3000, hz)) out.push(`${hz} Hz: the room stays dark after they are back in bed`);
+    // once a night: asleep again → no second trip tonight (also after midnight); the next night → yes
+    if (g.until(soundAsleep, 60000, hz) && g.R.startGhost("night")) out.push(`${hz} Hz: a second night trip the same night`);
+    g.clock.now += 2 * 3600 * 1000; // past midnight: still the same night
+    g.run(300, hz);
+    if (g.R.startGhost("night")) out.push(`${hz} Hz: another trip after midnight the same night`);
+    g.clock.now += 24 * 3600 * 1000;
+    if (!g.until(soundAsleep, 60000, hz) || !g.R.startGhost("night")) out.push(`${hz} Hz: no night trip the next night`);
+  }
+  if (answerAt[60] && answerAt[120] && Math.abs(answerAt[60] - answerAt[120]) > 100) out.push(`he answers ${answerAt[60]} vs ${answerAt[120]} ms after the start at 60 / 120 Hz`);
+
+  // 2) When it may start: after 23:00 and before 05:00, both sound asleep, the room in view
+  for (const [h, m] of [[22, 30], [5, 30], [20, 0]]) {
+    const g = make({ at: [h, m], seed: 5 });
+    g.run(300);
+    if (g.R.startGhost("night")) out.push(`a night trip started at ${h}:${String(m).padStart(2, "0")}`);
+  }
+  let g = make({ at: [23, 30], modal: { open: true } });
+  g.run(300);
+  if (g.R.startGhost("night")) out.push("a night trip started under a window (nobody would see it)");
+  g = make({ at: [23, 30] });
+  g.run(300);
+  g.tapWho("ngoc");
+  g.run(2000);
+  if (g.R.startGhost("night")) out.push("a night trip started 2 s after a poke");
+  g = make({ at: [23, 30] });
+  g.run(300);
+  g.R.triggerHug();
+  g.run(500);
+  if (g.R.startGhost("night")) out.push("a night trip started during a cuddle in bed");
+
+  // 3) It comes by itself once they have slept a while in view
+  g = make({ at: [23, 5], seed: 7 });
+  if (!g.until((s) => s.scene.kind === "night", 12 * 60000)) out.push("no night trip by itself in 12 min of sleep after 23:00");
+  for (let seed = 1; seed <= 8; seed++) {
+    g = make({ at: [23, 5], seed });
+    if (g.until((s) => s.scene.kind === "night", 55000)) { out.push(`a night trip came before they had slept a minute (seed ${seed})`); break; }
+  }
+
+  // 4) Taps while they are up change nothing (no poke, no chat); at the door a tap on dozing Khánh = he sings
+  g = make({ at: [23, 30], seed: 5 });
+  g.run(300);
+  g.R.startGhost("night");
+  if (g.until((s) => s.scene.phase === "go", 20000)) {
+    const before = g.taps.length;
+    g.tapWho("ngoc");
+    g.tapWho("khanh");
+    if (g.taps.length !== before) out.push(`taps on them on the way out reported ${JSON.stringify(g.taps.slice(before))} (want nothing)`);
+    if (snap(g).scene.kind !== "night") out.push("a tap on the way out ended the night trip");
+  } else out.push("never set off (taps check)");
+  if (g.until((s) => s.scene.phase === "wait", 60000)) {
+    const before = g.taps.length;
+    g.tapWho("khanh");
+    const after = g.taps.slice(before);
+    if (after.length !== 1 || after[0].who !== "ghost" || after[0].kind !== "hum") out.push(`a tap on dozing Khánh reported ${JSON.stringify(after)} (want one ghost/hum)`);
+    if (!snap(g).look.khanh[1].sing) out.push("tapped at the door at night, Khánh does not sing");
+  } else out.push("never reached the door (hum check)");
+  for (const calm of [false, true]) {
+    const h = make({ at: [23, 30], seed: 5, reduceMotion: calm });
+    h.run(300);
+    h.R.startGhost("night");
+    if (!h.until((s) => s.scene.phase === "rise" && s.look.ngoc[0] === "cling", 20000)) continue;
+    if (Boolean(snap(h).look.ngoc[1].tremble) === calm) out.push(`reduced motion ${calm}: shiver at night ${snap(h).look.ngoc[1].tremble}`);
+  }
+
+  // 5) Interruptions: "Ôm anh" while still in bed = a cuddle, no trip; "Ôm anh" on the way = a hug, then back to bed;
+  //    coming back to the app puts them straight back in bed
+  g = make({ at: [23, 30], seed: 5 });
+  g.run(300);
+  g.R.startGhost("night");
+  g.run(800);
+  g.R.triggerHug();
+  g.run(200);
+  let s = snap(g);
+  if (s.scene.kind || s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep" || s.bedHug.timer === 0) out.push(`"Ôm anh" before they got up: scene ${s.scene.kind}, ${s.ngoc.mode}/${s.khanh.mode}, cuddle ${s.bedHug.timer} (want no scene, both asleep, cuddling)`);
+  g = make({ at: [23, 30], seed: 5 });
+  g.run(300);
+  g.R.startGhost("night");
+  if (g.until((x) => x.scene.phase === "go", 20000)) {
+    g.R.triggerHug();
+    if (snap(g).scene.kind) out.push("\"Ôm anh\" on the way did not end the night trip");
+    if (!g.until((x) => x.ngoc.mode === "hug", 15000)) out.push("\"Ôm anh\" on the way: no hug");
+    if (!g.until((x) => x.ngoc.mode === "sleep" && x.khanh.mode === "sleep", 60000)) out.push("after the hug in the night they never went back to bed");
+  }
+  g = make({ at: [23, 30], seed: 5 });
+  g.run(300);
+  g.R.startGhost("night");
+  if (g.until((x) => x.scene.phase === "wait", 60000)) {
+    g.comeBack();
+    s = snap(g);
+    if (s.scene.kind || s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") out.push(`coming back mid-trip: scene ${s.scene.kind}, ${s.ngoc.mode}/${s.khanh.mode} (want back in bed)`);
+  }
+
+  // 6) Nothing pays: lines only; every line exists and has a speaker; the night moment is reachable
+  ["wake", "rise", "callNight", "answerNight", "home"].forEach((k) => {
+    const lines = (data.ghostLines || {})[k] || [];
+    if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
+    if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
+  });
+  if (!/answerNight: "nightTrip"/.test(app)) out.push("the night answer does not mark the nightTrip moment");
   return out;
 })());
 
