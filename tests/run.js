@@ -1204,6 +1204,8 @@ const roomHarness = (() => {
       }
     };
     const tap = (p) => canvasListeners.click({ clientX: p.x, clientY: p.y });
+    // pointer events (holding / dragging); a real browser fires "click" after pointerup, so call tap() after it yourself
+    const pointer = (type, p, id = 1) => canvasListeners[type] && canvasListeners[type]({ clientX: p.x, clientY: p.y, pointerId: id, button: 0 });
     const tapWho = (who) => tap(R.snapshot().tap[who]);
     // record one rendered frame (the next rAF) into `cells`
     const record = () => { recording = true; run(1000 / 60); recording = false; }; // adds to `cells` (clear it first for one frame)
@@ -1214,7 +1216,7 @@ const roomHarness = (() => {
     };
     const setTime = (h, m, s = 0) => { clock.now = new RealDate(2026, 11, 3, h, m, s).getTime(); };
     const comeBack = () => docListeners.visibilitychange && docListeners.visibilitychange();
-    return { R, run, until, tap, tapWho, taps, record, cells, setTime, comeBack, clock, set hook(fn) { stepHook = fn; } };
+    return { R, run, until, tap, tapWho, pointer, taps, record, cells, setTime, comeBack, clock, set hook(fn) { stepHook = fn; } };
   };
   return { make };
 })();
@@ -1954,6 +1956,156 @@ check("welcome back: days away counted once, a hug by days away (long from 7, cu
     const s = g.R.snapshot();
     if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep" || !(s.bedHug.timer > 0)) out.push(`welcome back at 23:30: ${s.ngoc.mode}/${s.khanh.mode}, cuddle timer ${s.bedHug.timer} (want a cuddle in bed)`);
   }
+  return out;
+})());
+
+check("Bông gestures: hold = slow blink, drag = picked up and dropped (bed nap, cat tree, goldfish, floor); no tap after; nothing pays", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const bongAt = (g) => snap(g).tap.bong;
+  const bongTaps = (g) => g.taps.filter((x) => x.who === "bong" || x.who === "bongGesture");
+  // wait until Bông stands still on the floor (free, idle)
+  const settle = (g) => g.until((s) => s.bong.mode === "free" && s.bong.state === "idle" && s.bong.y === 164, 30000);
+
+  // Hold 0.7 s: a slow blink (half → shut → half), one bongGesture "blink", the click after it is swallowed
+  let g = make({ at: [10, 0], seed: 4 });
+  g.run(300);
+  if (!settle(g)) out.push("Bông never stood still");
+  let p = bongAt(g);
+  g.pointer("pointerdown", p);
+  const looks = new Set();
+  g.hook = (s) => looks.add(s.bong.look);
+  g.run(700);
+  g.pointer("pointerup", p);
+  g.tap(p);
+  g.run(2200);
+  g.hook = null;
+  let bt = bongTaps(g);
+  if (bt.length !== 1 || bt[0].who !== "bongGesture" || bt[0].kind !== "blink") out.push(`hold on Bông reported ${JSON.stringify(bt)} (want one blink, no tap)`);
+  if (!looks.has("blinkHalf") || !looks.has("blink")) out.push(`slow blink looks: ${[...looks]} (want blinkHalf and blink)`);
+  if (snap(g).bong.blink !== 0 || snap(g).bong.look !== snap(g).bong.state) out.push("the slow blink never ends");
+  // a quick tap is still a plain tap (pet), no blink
+  settle(g);
+  p = bongAt(g);
+  g.pointer("pointerdown", p);
+  g.run(100);
+  g.pointer("pointerup", p);
+  g.tap(p);
+  bt = bongTaps(g).slice(1);
+  if (bt.length !== 1 || bt[0].who !== "bong") out.push(`a quick tap on Bông reported ${JSON.stringify(bt)} (want one plain tap)`);
+  // the blink lasts as long at 120 Hz
+  const blinkLen = {};
+  for (const hz of [60, 120]) {
+    const h = make({ at: [10, 0], seed: 4 });
+    h.run(300, hz);
+    settle(h);
+    const q = bongAt(h);
+    h.pointer("pointerdown", q);
+    let start = null, end = null;
+    h.hook = (s, now) => { if (start === null && s.bong.blink > 0) start = now; if (start !== null && end === null && s.bong.blink === 0) end = now; };
+    h.run(500, hz);
+    h.pointer("pointerup", q);
+    h.run(3000, hz);
+    blinkLen[hz] = start !== null && end !== null ? end - start : null;
+  }
+  if (!blinkLen[60] || Math.abs(blinkLen[60] - 2000) > 100) out.push(`slow blink lasts ${blinkLen[60]} ms, want 2 s`);
+  if (blinkLen[60] && blinkLen[120] && Math.abs(blinkLen[60] - blinkLen[120]) > 50) out.push(`slow blink ${blinkLen[60]} vs ${blinkLen[120]} ms at 60 / 120 Hz`);
+
+  // Small wobble (< 6 px) does not pick her up
+  g = make({ at: [10, 0], seed: 4 });
+  g.run(300);
+  settle(g);
+  p = bongAt(g);
+  g.pointer("pointerdown", p);
+  g.pointer("pointermove", { x: p.x + 3, y: p.y + 2 });
+  if (snap(g).bong.mode === "carried") out.push("a 4 px wobble picked Bông up");
+  g.pointer("pointerup", p);
+
+  // Drag to the bed: carried (dangling), dropped → naps curled on the bed, then hops down; no tap after
+  g = make({ at: [10, 0], seed: 4 });
+  g.run(300);
+  settle(g);
+  p = bongAt(g);
+  g.pointer("pointerdown", p);
+  g.pointer("pointermove", { x: p.x - 20, y: p.y - 10 });
+  g.pointer("pointermove", { x: 40, y: 125 });
+  g.run(100);
+  let s = snap(g);
+  if (s.bong.mode !== "carried" || s.bong.look !== "dangle") out.push(`dragging: Bông is ${s.bong.mode}/${s.bong.look} (want carried, dangling)`);
+  if (Math.abs(s.bong.x - 40) > 0.5) out.push(`carried Bông is at x ${s.bong.x}, not under the finger (40)`);
+  g.run(3000);
+  if (snap(g).bong.mode !== "carried") out.push("Bông slipped away while still held");
+  g.pointer("pointerup", { x: 40, y: 125 });
+  g.tap({ x: 40, y: 125 });
+  s = snap(g);
+  if (s.bong.mode !== "toy" || s.bong.toy !== "bed" || !s.bong.curled) out.push(`dropped on the bed: ${s.bong.mode}/${s.bong.toy}, curled ${s.bong.curled} (want a nap on the bed)`);
+  const kinds = bongTaps(g).map((x) => x.who === "bong" ? "tap" : `${x.kind}${x.where ? ":" + x.where : ""}`);
+  if (kinds.join() !== "pickup,drop:bed") out.push(`drag to the bed reported ${kinds.join()} (want pickup,drop:bed)`);
+  if (!g.until((x) => x.bong.mode === "free" && x.bong.y === 164, 12000)) out.push("Bông never got off the bed");
+
+  // Drop in the middle of the room: falls and lands on her feet in under a second (same at 60 / 120 Hz)
+  const fall = {};
+  for (const hz of [60, 120]) {
+    const h = make({ at: [10, 0], seed: 4 });
+    h.run(300, hz);
+    settle(h);
+    const q = bongAt(h);
+    h.pointer("pointerdown", q);
+    h.pointer("pointermove", { x: 150, y: 80 });
+    h.pointer("pointerup", { x: 150, y: 80 });
+    const t0 = h.clock.now;
+    let landed = null;
+    h.hook = (x, now) => { if (landed === null && x.bong.mode !== "fall") landed = now; };
+    h.run(2000, hz);
+    const z = snap(h);
+    if (z.bong.mode === "fall" || z.bong.y !== 164) out.push(`${hz} Hz: dropped Bông did not land (${z.bong.mode}, y ${z.bong.y})`);
+    fall[hz] = landed === null ? null : landed - t0;
+  }
+  if (!fall[60] || fall[60] > 1000) out.push(`a drop from y 94 took ${fall[60]} ms to land`);
+  if (fall[60] && fall[120] && Math.abs(fall[60] - fall[120]) > 40) out.push(`landing takes ${fall[60]} vs ${fall[120]} ms at 60 / 120 Hz`);
+
+  // Under the goldfish bowl → watches it after landing; on the cat tree → naps on top
+  g = make({ at: [10, 0], seed: 4, placed: ["fish_bowl", "cat_tree"] });
+  g.run(300);
+  settle(g);
+  p = bongAt(g);
+  g.pointer("pointerdown", p);
+  g.pointer("pointermove", { x: 135, y: 110 });
+  g.pointer("pointerup", { x: 135, y: 110 });
+  g.run(1500);
+  s = snap(g);
+  if (s.bong.mode !== "toy" || s.bong.toy !== "fish") out.push(`dropped under the bowl: ${s.bong.mode}/${s.bong.toy} (want watching the fish)`);
+  g = make({ at: [10, 0], seed: 4, placed: ["cat_tree"] });
+  g.run(300);
+  settle(g);
+  p = bongAt(g);
+  g.pointer("pointerdown", p);
+  g.pointer("pointermove", { x: 76, y: 112 });
+  g.pointer("pointerup", { x: 76, y: 112 });
+  s = snap(g);
+  if (s.bong.mode !== "toy" || s.bong.toy !== "tree" || !s.bong.curled) out.push(`dropped on the cat tree: ${s.bong.mode}/${s.bong.toy} (want a nap on top)`);
+
+  // Asleep at night: no hold, no drag; the tap still works as before
+  g = make({ at: [23, 30] });
+  g.run(300);
+  p = bongAt(g);
+  g.pointer("pointerdown", p);
+  g.pointer("pointermove", { x: 150, y: 120 });
+  g.run(700);
+  g.pointer("pointerup", { x: 150, y: 120 });
+  g.tap(p);
+  bt = bongTaps(g);
+  if (snap(g).bong.mode !== "sleep" || bt.length !== 1 || bt[0].who !== "bong" || !bt[0].asleep) out.push(`at night: Bông ${snap(g).bong.mode}, reported ${JSON.stringify(bt)} (want asleep, one sleepy tap)`);
+
+  // Wiring, lines, nothing pays
+  ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach((t) => { if (!room.includes(`canvas.addEventListener("${t}"`)) out.push(`room does not listen for ${t}`); });
+  if (!/addEventListener\("touchmove", \(e\) => \{ if \(drag\.active && e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\)/.test(room)) out.push("dragging Bông on a phone would scroll the page");
+  if (!/-webkit-touch-callout: none/.test(read("css/style.css").slice(read("css/style.css").indexOf("#roomCanvas")))) out.push("a long press on the room can open the image menu (no -webkit-touch-callout: none)");
+  if (!/const ROOM_MOMENTS = \[[^\]]*"bongGesture"/.test(app)) out.push("Bông gestures are not routed to speakRoomMoment");
+  const gl = data.bongGestureLines || {};
+  ["blink", "pickup"].forEach((k) => { if ((gl[k] || []).length < 3) out.push(`bongGestureLines.${k} needs ≥ 3 lines`); });
+  ["bed", "tree", "fish", "floor"].forEach((k) => { if (!((gl.drop || {})[k] || []).length) out.push(`bongGestureLines.drop.${k} missing`); });
   return out;
 })());
 

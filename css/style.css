@@ -314,6 +314,10 @@ body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   cursor: pointer;
+  /* holding / dragging Bông: no image callout or text selection on a long press */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .room-cozy-badge {

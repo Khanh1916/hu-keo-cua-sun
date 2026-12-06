@@ -1282,7 +1282,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc, Ngọc done
   // reading): lines only, never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
-  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone"];
+  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture"];
   // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book) never talk over a line
   // already showing, or while a window covers the room
   const AUTO_MOMENTS = ["together", "thunder", "readDone"];
@@ -1307,6 +1307,12 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (who === "readDone") {
       const lines = (DATA.notNowLines && DATA.notNowLines.doneReading) || [];
       if (lines.length) showSpeech("Ngọc 😊", pickRandom(lines).item);
+    } else if (who === "bongGesture") {
+      // a finger held on Bông (slow blink), Bông picked up, Bông dropped somewhere
+      const g = DATA.bongGestureLines || {};
+      const lines = detail.kind === "drop" ? (g.drop || {})[detail.where] : g[detail.kind];
+      if (detail.kind === "pickup") AudioManager.playMeow();
+      if (lines && lines.length) showSpeech("Bé Bông 🐱", pickRandom(lines).item);
     }
   }
 

@@ -108,6 +108,40 @@ window.GAME_DATA = {
       "Khuya rồi mà em vẫn ghé, ngoan thế… ngủ ngon nhé 😴"
     ]
   },
+  // Gestures on Bông (2026-12-06): hold a finger on her (blink = she slow-blinks back), pick her up (pickup), drop her
+  // (drop.<where>: bed / tree = cat tree / fish = under the goldfish bowl / floor). Nothing pays. Agent-written (section 20).
+  bongGestureLines: {
+    blink: [
+      "(Bông nheo mắt thật chậm nhìn lại em — mèo đang nói \"thương em\" đấy 😽)",
+      "(Bông chớp mắt chầm chậm, nhìn em hiền khô 😽)",
+      "(Bông lim dim mắt đáp lại em, rừ rừ khe khẽ 💕)"
+    ],
+    pickup: [
+      "Meo?! (Bông bị nhấc bổng lên, bốn chân lủng lẳng 🙀)",
+      "Meeeo~ (Bông treo lơ lửng, mặt ngơ ngác nhìn em)",
+      "(Bông duỗi dài người ra, đuôi đung đưa như quả lắc 🐱)"
+    ],
+    drop: {
+      bed: [
+        "(Bông ngáp một cái rồi cuộn tròn ngủ luôn trên giường 😴)",
+        "(Bông giẫm giẫm cái chăn mấy cái rồi nằm khoanh tròn)",
+        "Rừ rừ… (giường êm quá, Bông lim dim ngủ luôn)"
+      ],
+      tree: [
+        "(Bông nằm chễm chệ trên đỉnh trụ cào, mắt lim dim 😼)",
+        "(Bông cuộn tròn trên đỉnh trụ cào như bà hoàng)"
+      ],
+      fish: [
+        "(Bông dán mắt vào bể cá, đuôi ngoe nguẩy 🐟)",
+        "Meo! (Bông nhìn chằm chằm con cá vàng, chân ngứa ngáy lắm rồi)"
+      ],
+      floor: [
+        "Meo! (Bông tiếp đất nhẹ tênh rồi liếm lông như chưa có gì xảy ra 😼)",
+        "(Bông đáp xuống bằng bốn chân, vẫy đuôi một cái rồi đi chỗ khác)",
+        "(Bông rũ lông một cái, ra vẻ \"ta tự nhảy xuống đấy nhé\" 😼)"
+      ]
+    }
+  },
   // "Not now" moods (2026-12-05). Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
   // hugged = the 4th "Ôm anh" or more less than 20 s apart (Khánh, then he fans himself); reading = Ngọc tapped while she
   // reads (again = tapped once more before the page is done); doneReading = she closes the book and turns to him.

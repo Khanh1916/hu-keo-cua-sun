@@ -56,14 +56,27 @@ window.RoomScene = (() => {
     state: "idle",
     stateTimer: 0,
     pauseTimer: 60,
-    mode: "free", // free | toBed | sleep | toy
+    mode: "free", // free | toBed | sleep | toy | carried (picked up by a finger) | fall (dropped, falling to the floor)
     spot: "feet", // feet | catBed
     fade: 0,
     purr: 0,
-    toy: "", // with mode "toy": tree (naps on the cat tree) | fish (paws at the goldfish bowl) | mirror | lap
+    toy: "", // with mode "toy": tree (naps on the cat tree) | fish (paws at the goldfish bowl) | mirror | lap | bed (dropped on the bed: naps)
     phase: "",
-    timer: 0
+    timer: 0,
+    blink: 0, // steps left in a slow blink (a finger held on her)
+    vy: 0, // falling speed after a drop
+    landToy: "" // what she does once she lands (fish = watch the goldfish)
   };
+
+  // Gestures on Bông (pointer events; a plain tap still goes through "click"): hold a finger on her for 0.5 s → she
+  // slow-blinks back (a cat's "I love you"); drag her → she is picked up (legs dangling) and goes where she is dropped:
+  // on the bed she naps, under the goldfish bowl she watches the fish, on the cat tree she naps on top, anywhere else she
+  // falls to the floor and lands on her feet. Pays nothing. Hold / fall timing in fixed steps.
+  const HOLD_STEPS = 30;
+  const BLINK_STEPS = 120;
+  const DRAG_START = 6; // canvas px the finger must move before she is picked up
+  const drag = { active: false, id: null, sx: 0, sy: 0, held: 0, blinked: false, carrying: false };
+  let suppressClickUntil = 0; // the click that follows a hold / drag is not a tap
 
   // Ngọc: wanders the room; "Ôm anh" sends her to Khánh for a hug (mode: wander | toKhanh | hug)
   const ngoc = {
@@ -148,6 +161,13 @@ window.RoomScene = (() => {
     onInteractFn = onInteract;
 
     canvas.addEventListener("click", handleCanvasClick);
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.addEventListener("pointerup", handlePointerUp);
+    canvas.addEventListener("pointercancel", handlePointerUp);
+    // while a finger is on Bông the page must not scroll, and a long press must not open the image menu
+    canvas.addEventListener("touchmove", (e) => { if (drag.active && e.cancelable) e.preventDefault(); }, { passive: false });
+    canvas.addEventListener("contextmenu", (e) => { if (drag.active) e.preventDefault(); });
     if (!rafId) {
       // Opened at night: already in bed. Opened early in the morning: just got up, stretching by the bed.
       settleForClock(true);
@@ -293,12 +313,114 @@ window.RoomScene = (() => {
     khanh.poke = newPoke();
   }
 
-  function handleCanvasClick(e) {
+  function canvasPoint(e) {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const cx = (e.clientX - rect.left) * scaleX;
-    const cy = (e.clientY - rect.top) * scaleY;
+    return { x: ((e.clientX - rect.left) * canvas.width) / rect.width, y: ((e.clientY - rect.top) * canvas.height) / rect.height };
+  }
+
+  // Bông awake on the floor (not asleep, curled up, being carried or falling): she can be held or picked up
+  function bongGrabbable() {
+    return (bong.mode === "free" || (bong.mode === "toy" && !bongCurledUp())) && !isBedtime();
+  }
+
+  function onBongStanding(p) {
+    return Math.abs(p.x - bong.x) <= 14 && p.y >= bong.y - 20 && p.y <= bong.y + 6;
+  }
+
+  function handlePointerDown(e) {
+    if (e.button > 0 || drag.active) return;
+    const p = canvasPoint(e);
+    if (!bongGrabbable() || !onBongStanding(p)) return;
+    Object.assign(drag, { active: true, id: e.pointerId, sx: p.x, sy: p.y, held: 0, blinked: false, carrying: false });
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not every browser / test canvas has it */ }
+  }
+
+  function handlePointerMove(e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    const p = canvasPoint(e);
+    if (!drag.carrying) {
+      if (Math.hypot(p.x - drag.sx, p.y - drag.sy) < DRAG_START || !bongGrabbable()) return;
+      pickUpBong();
+    }
+    // her shoulders under the finger (the dangling sprite's head is ~22 px above bong.y)
+    bong.x = Math.max(10, Math.min(230, p.x));
+    bong.y = Math.max(40, Math.min(188, p.y + 14));
+  }
+
+  function handlePointerUp(e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    if (drag.carrying) dropBong();
+    if (drag.carrying || drag.blinked) suppressClickUntil = performance.now() + 500;
+    drag.active = false;
+    drag.carrying = false;
+  }
+
+  function pickUpBong() {
+    drag.carrying = true;
+    if (bong.mode === "toy") endBongToy(false);
+    if (ngoc.mode === "toBong" || ngoc.mode === "pet") endNgocActivity(false);
+    bong.mode = "carried";
+    bong.state = "dangle";
+    bong.stateTimer = 0;
+    bong.blink = 0;
+    if (onInteractFn) onInteractFn("bongGesture", { kind: "pickup" });
+  }
+
+  // Dropped: the bed (nap), the cat tree's top (nap), under the goldfish bowl (watch it) or anywhere else (fall + land)
+  function dropBong() {
+    const x = bong.x;
+    const y = bong.y;
+    let where = "floor";
+    if (x <= 64 && y >= 100 && y <= 158) {
+      where = "bed";
+      bong.mode = "toy";
+      bong.toy = "bed";
+      bong.phase = "nap";
+      bong.timer = 0;
+      bong.x = BED.feet.x;
+      bong.y = BED.feet.y;
+      bong.state = "idle";
+    } else if (placedHas("cat_tree") && Math.abs(x - SPOT.perch.x) <= 12 && y <= 140) {
+      where = "tree";
+      bong.mode = "toy";
+      bong.toy = "tree";
+      bong.phase = "nap";
+      bong.timer = 0;
+      bong.x = SPOT.perch.x;
+      bong.y = SPOT.perch.y;
+      bong.state = "idle";
+    } else {
+      if (placedHas("fish_bowl") && Math.abs(x - SPOT.fish) <= 18 && y <= 150) where = "fish";
+      bong.mode = "fall";
+      bong.landToy = where === "fish" ? "fish" : "";
+      bong.x = Math.max(24, Math.min(214, x));
+      bong.vy = 0;
+    }
+    if (onInteractFn) onInteractFn("bongGesture", { kind: "drop", where });
+  }
+
+  function updateBongFall() {
+    bong.vy = Math.min(4, bong.vy + 0.25);
+    bong.y += bong.vy;
+    if (bong.y < 164) return;
+    // lands on her feet
+    bong.y = 164;
+    bong.vy = 0;
+    bong.mode = "free";
+    bong.state = "happy";
+    bong.stateTimer = 30;
+    bong.pauseTimer = 90;
+    bong.targetX = bong.x;
+    if (bong.landToy === "fish") startBongToy("fish");
+    bong.landToy = "";
+  }
+
+  function handleCanvasClick(e) {
+    if (performance.now() < suppressClickUntil) {
+      suppressClickUntil = 0;
+      return;
+    }
+    const { x: cx, y: cy } = canvasPoint(e);
 
     // Check Bé Bông hitbox first (since smaller); asleep she is curled up at their feet or in her own bed, or napping on
     // the cat tree / on Ngọc's lap
@@ -308,7 +430,7 @@ window.RoomScene = (() => {
       : Math.abs(cx - bong.x) <= 14 && cy >= bong.y - 20 && cy <= bong.y + 6;
     if (onBong) {
       triggerBongHappy();
-      if (onInteractFn) onInteractFn("bong", { asleep: bong.mode === "sleep" || (bong.toy === "tree" && Boolean(bongCurl)) });
+      if (onInteractFn) onInteractFn("bong", { asleep: bong.mode === "sleep" || ((bong.toy === "tree" || bong.toy === "bed") && Boolean(bongCurl)) });
       return;
     }
 
@@ -905,13 +1027,30 @@ window.RoomScene = (() => {
 
   // Bông curled up on the cat tree's top perch, or on Ngọc's lap
   function bongCurledUp() {
-    return bong.mode === "toy" && ((bong.toy === "tree" && bong.phase === "nap") || (bong.toy === "lap" && bong.phase === "lap"));
+    return bong.mode === "toy" && (((bong.toy === "tree" || bong.toy === "bed") && bong.phase === "nap") || (bong.toy === "lap" && bong.phase === "lap"));
   }
 
   function updateBongToy() {
     bong.timer++;
     if (bong.purr > 0) bong.purr--;
     const t = bong.toy;
+    if (t === "bed") {
+      // dropped on the bed: a nap on their feet (~8 s), then a hop down to the floor
+      if (bong.phase === "nap") {
+        if (bong.timer % 120 === 60) spawnSleepZ(BED.feet.x + 6, BED.feet.y - 12);
+        if (bong.timer >= 480) {
+          bong.phase = "down";
+          bong.timer = 0;
+        }
+      } else {
+        const k = Math.min(1, bong.timer / 24);
+        bong.x = BED.feet.x + 10 * k;
+        bong.y = BED.feet.y + 22 * k - Math.sin(k * Math.PI) * 8;
+        bong.state = "walk";
+        if (k >= 1) endBongToy(true);
+      }
+      return;
+    }
     if (t === "tree") {
       if (bong.phase === "walk") {
         if (bongWalkTo(SPOT.tree)) {
@@ -1176,9 +1315,30 @@ window.RoomScene = (() => {
       bong.stateTimer--;
       if (bong.stateTimer === 0) bong.state = "idle";
     }
+    // a finger held still on her for 0.5 s: she slow-blinks back
+    if (drag.active && !drag.carrying && !drag.blinked && ++drag.held >= HOLD_STEPS) {
+      drag.blinked = true;
+      if (bongGrabbable()) {
+        bong.blink = BLINK_STEPS;
+        if (bong.mode === "free") {
+          bong.targetX = bong.x;
+          bong.pauseTimer = Math.max(bong.pauseTimer, BLINK_STEPS);
+        }
+        if (onInteractFn) onInteractFn("bongGesture", { kind: "blink" });
+      }
+    }
+    if (bong.blink > 0) {
+      bong.blink--;
+      if (bong.blink === 20) spawnHeart(bong.x, bong.y - 18, "#F49CB8");
+      if (!bongGrabbable()) bong.blink = 0;
+    }
 
     if (bong.mode === "toy" && bedtime) endBongToy(false);
-    if (updateBongBedtime(bedtime)) {
+    if (bong.mode === "carried") {
+      // moved by the finger (handlePointerMove)
+    } else if (bong.mode === "fall") {
+      updateBongFall();
+    } else if (updateBongBedtime(bedtime)) {
       // asleep / heading to bed / just woke up
     } else if (bong.mode === "toy") {
       updateBongToy();
@@ -2224,7 +2384,7 @@ window.RoomScene = (() => {
       frame,
       ngoc: view(ngoc),
       khanh: view(khanh),
-      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, curled: bongCurledUp() },
+      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
       scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated() },
       look: { khanh: khanhLook(), ngoc: ngocLook() },
@@ -2280,6 +2440,16 @@ window.RoomScene = (() => {
       }
     }
     return [khanh.state, extra];
+  }
+
+  // Bông's drawn state: dangling while carried / falling, and the slow blink (half shut → shut → half shut)
+  function bongLook() {
+    if (bong.mode === "carried" || bong.mode === "fall") return "dangle";
+    if (bong.blink > 0 && (bong.state === "idle" || bong.state === "lookUp")) {
+      const t = BLINK_STEPS - bong.blink;
+      return t < 20 || (t >= 80 && t < 100) ? "blinkHalf" : t < 80 ? "blink" : bong.state;
+    }
+    return bong.state;
   }
 
   function ngocLook() {
@@ -2408,7 +2578,7 @@ window.RoomScene = (() => {
     const hugging = ngoc.mode === "hug";
     const sitting = seated();
     const onLap = bong.mode === "toy" && bong.toy === "lap" && bong.phase === "lap";
-    const onPerch = bong.mode === "toy" && bong.toy === "tree" && bong.phase === "nap";
+    const onPerch = bong.mode === "toy" && (bong.toy === "tree" || bong.toy === "bed") && bong.phase === "nap";
     const [kState, kExtra] = khanhLook();
     const [nState, nExtra] = ngocLook();
     const nDir = scene.kind === "photo" && scene.phase === "shoot" ? -1 : ngoc.dir;
@@ -2450,7 +2620,16 @@ window.RoomScene = (() => {
       ? [] // drawn on her lap inside the bean-bag sprite
       : onPerch
       ? [{ y: bong.y, draw: () => PixelSprites.drawBongCurled(ctx, bong.x, bong.y, frame, worn.bong, bong.purr) }]
-      : [{ y: bong.y, draw: () => withAlpha(standingAlpha(bong), () => PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, bong.state, frame, worn.bong)) }];
+      : bong.mode === "carried" || bong.mode === "fall"
+      ? [{
+        y: 999, // held up in front of everyone; her shadow stays on the floor below
+        draw: () => {
+          const lift = Math.max(0, 164 - bong.y);
+          PixelSprites.px(ctx, bong.x - 6 + Math.min(3, lift / 30), 162, 12 - Math.min(6, lift / 15), 2, "rgba(74, 48, 44, 0.18)");
+          PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, "dangle", frame, worn.bong);
+        }
+      }]
+      : [{ y: bong.y, draw: () => withAlpha(standingAlpha(bong), () => PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, bongLook(), frame, worn.bong)) }];
     [...people, ...bongSprite]
       .sort((a, b) => a.y - b.y)
       .forEach((c) => c.draw());

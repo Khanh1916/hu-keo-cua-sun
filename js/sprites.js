@@ -1255,12 +1255,47 @@ window.PixelSprites = (() => {
 
   // Draw Bé mèo Bông: lông trắng với vàng trộn lẫn, mũi mồm trắng rõ nét
   // States: idle | walk | happy | lookUp (sits gazing up at the goldfish bowl) | reach (up on her hind legs, front paws
-  // reaching up the wall towards the bowl).
+  // reaching up the wall towards the bowl) | blinkHalf / blink (a slow blink back at Ngọc: eyes half shut, then shut) |
+  // dangle (picked up under her front legs: hangs long, hind legs and tail swinging; no floor shadow — the room draws it).
   function drawBong(ctx, cx, by, dir = 1, state = "idle", frame = 0, accessoryId = "") {
     const hop = state === "happy" ? Math.abs(Math.round(Math.sin(frame * 0.3) * 3)) : 0;
     const x = Math.round(cx - 8);
     const y = Math.round(by - 14 - hop);
     const W = "#FFFDF7";
+
+    if (state === "dangle") {
+      const dy = y - 8; // the head sits 8 px higher: she hangs from the hands holding her
+      const swing = Math.round(Math.sin(frame * 0.18) * 1);
+      // tail hanging down, tip swinging
+      px(ctx, x + 7 + swing, dy + 18, 2, 4, "#EE9E42");
+      px(ctx, x + 7 + swing * 2, dy + 22, 2, 2, W);
+      // long body
+      px(ctx, x + 4, dy + 8, 8, 10, W);
+      px(ctx, x + 5, dy + 9, 4, 4, "#F1A245");
+      px(ctx, x + 8, dy + 12, 3, 2, "#E38B2D");
+      // front legs out to the sides (held under them), hind legs dangling
+      px(ctx, x + 1, dy + 7, 3, 2, W);
+      px(ctx, x + 12, dy + 7, 3, 2, W);
+      px(ctx, x + 4 - swing, dy + 18, 2, 3, W);
+      px(ctx, x + 10 + swing, dy + 18, 2, 3, W);
+      // head
+      px(ctx, x + 3, dy + 2, 10, 6, W);
+      px(ctx, x + 3, dy + 0, 3, 2, "#EE9E42");
+      px(ctx, x + 10, dy + 0, 3, 2, W);
+      px(ctx, x + 11, dy + 1, 1, 1, "#F6A8BE");
+      px(ctx, x + 4, dy + 1, 1, 1, "#F6A8BE");
+      px(ctx, x + 3, dy + 2, 4, 2, "#EE9E42");
+      px(ctx, x + 9, dy + 2, 3, 1, "#F5B864");
+      px(ctx, x + 5, dy + 4, 2, 2, "#3B2420"); // round, surprised eyes
+      px(ctx, x + 9, dy + 4, 2, 2, "#3B2420");
+      px(ctx, x + 5, dy + 4, 1, 1, "#FFFFFF");
+      px(ctx, x + 9, dy + 4, 1, 1, "#FFFFFF");
+      px(ctx, x + 7, dy + 5, 2, 3, "#FFFFFF");
+      px(ctx, x + 7, dy + 5, 2, 1, "#F48CA8");
+      px(ctx, x + 7, dy + 7, 2, 1, "#D6828E"); // a small "o"
+      drawBongAccessory(ctx, x, dy, accessoryId, dir);
+      return;
+    }
 
     // Shadow
     px(ctx, cx - 6, by - 2, 12, 2, "rgba(74, 48, 44, 0.18)");
@@ -1328,6 +1363,13 @@ window.PixelSprites = (() => {
     } else if (state === "lookUp") {
       px(ctx, x + 5, y + 3, 1, 2, "#3B2420");
       px(ctx, x + 10, y + 3, 1, 2, "#3B2420");
+    } else if (state === "blinkHalf") {
+      px(ctx, x + 5, y + 5, 1, 1, "#3B2420");
+      px(ctx, x + 10, y + 5, 1, 1, "#3B2420");
+    } else if (state === "blink") {
+      // calm, shut eyes (lower than the happy ^^ eyes)
+      px(ctx, x + 4, y + 5, 3, 1, "#3B2420");
+      px(ctx, x + 9, y + 5, 3, 1, "#3B2420");
     } else {
       px(ctx, x + 5, y + 4, 1, 2, "#3B2420");
       px(ctx, x + 10, y + 4, 1, 2, "#3B2420");
