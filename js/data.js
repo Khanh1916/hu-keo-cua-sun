@@ -236,13 +236,15 @@ window.GAME_DATA = {
     { id: "butterfly", group: "Ngoài cửa sổ", emoji: "🦋", name: "Bướm đậu chậu cây", hint: "Có một vị khách nhỏ hay ghé chậu cây" },
     { id: "escort", group: "Ngọc sợ ma", emoji: "🔦", name: "Anh canh cửa cho em", hint: "Buổi tối, ghé phòng và đợi một lát" },
     { id: "hum", group: "Ngọc sợ ma", emoji: "🎶", name: "Hát cho em đỡ sợ", hint: "Chạm vào anh Khánh lúc anh đang đứng canh cửa" },
-    { id: "nightTrip", group: "Ngọc sợ ma", emoji: "🌙", name: "Nửa đêm có anh dậy cùng", hint: "Quá nửa đêm, để hai đứa ngủ yên một lúc trong phòng" }
+    { id: "nightTrip", group: "Ngọc sợ ma", emoji: "🌙", name: "Nửa đêm có anh dậy cùng", hint: "Quá nửa đêm, để hai đứa ngủ yên một lúc trong phòng" },
+    { id: "bedCheck", group: "Ngọc sợ ma", emoji: "🛏️", name: "Soi gầm giường", hint: "Ghé phòng lúc 10 giờ tối, khi hai đứa đi ngủ" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
   // thanks = she runs back and hugs him. The night trip (after 23:00): wake = she wakes him, rise = he gets up half
   // asleep, callNight = she calls from outside, answerNight = he jumps awake and answers, home = back in bed, he cuddles
-  // her. Agent-written (section 22 of noi-dung-can-duyet.md).
+  // her. The bed check at 22:00: check = she won't get in until he has looked, clear = he has looked under the bed and
+  // at the window. Agent-written (section 22 of noi-dung-can-duyet.md).
   ghostLines: {
     ask: [
       "Anh ơi… đi ra ngoài với em tí được không? Tối om thế này em sợ ma lắm 🥺",
@@ -293,6 +295,16 @@ window.GAME_DATA = {
       "Rồi, ngủ tiếp đi, anh ôm em đây, ma nào dám tới 😴",
       "Lần sau cứ gọi anh nhé, đêm nào anh cũng đi cùng em 😴",
       "Ngủ ngoan, có anh nằm cạnh rồi đây 😴"
+    ],
+    check: [
+      "Khoan, anh soi gầm giường hộ em cái đã, nhỡ có ma nấp dưới đấy thì sao 🥺",
+      "Anh ơi, soi cả gầm giường với cửa sổ đi rồi em mới dám lên giường…",
+      "Anh xem hộ em dưới gầm có gì không… em không dám nhìn đâu 🥺"
+    ],
+    clear: [
+      "Gầm giường trống trơn, cửa sổ cũng chẳng có ai. Lên giường đi em 🔦",
+      "Chẳng có ma nào cả, chỉ có mỗi chiếc tất anh đánh rơi thôi 😆",
+      "Anh soi kỹ rồi, an toàn tuyệt đối. Ngủ thôi, anh nằm ngoài cho 💪"
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the

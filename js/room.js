@@ -200,9 +200,13 @@ window.RoomScene = (() => {
   //            there he nods off standing up; her call from outside makes him jump, and he answers. She runs back, holds on
   //            behind him all the way to the bed, and once they are back in bed he cuddles her. While they are up the room
   //            goes darker (the big light stays off), so only the torch lights the way.
+  //   bedcheck = at 22:00, on most nights (60 %, rolled once a night while the room is in view): on the way to bed Ngọc
+  //            stops behind Khánh and won't get in until he has checked; he shines the torch under the bed (sweeping it
+  //            about), then at the window, says it's all clear, and they get in.
   // Only starts while the room is in view (a hidden moment nobody saw would be wasted). Runs as an activity (scene
-  // "escort" / "night"), so "Ôm anh", thunder and 22:00 end the evening one like any other; the night one is the only
-  // activity bedtime does not end (it ends in bed), and anything that ends it early sends them back to bed.
+  // "escort" / "night" / "bedcheck"), so "Ôm anh", thunder and 22:00 end the evening one like any other; the night trip
+  // and the bed check are the only activities bedtime does not end (they end in bed), and anything that ends them early
+  // sends them to bed the plain way.
   const DOOR_X = 258; // she walks out past the right edge of the room
   const GUARD_X = 204; // Khánh stands guard here: his feet between the tea table's legs, clear of every decor
   const CLING_GAP = 12; // she holds on to his arm, 12 px to his left
@@ -210,7 +214,9 @@ window.RoomScene = (() => {
   // night trip (steps): she wakes at 30, he stirs at 70, they get up at 150; at the door he dozes until her call at 170,
   // answers at 230 and she is back at 330. Rolls: once both have slept 1 min in view, every 10 s a 15 % chance.
   const NIGHT = { open: 30, nudge: 70, wake: 150, torch: 20, call: 170, answer: 230, wait: 330, calm: 3600, roll: 600, chance: 0.15 };
-  const ghost = { eveningDay: "", nightKey: "", hum: 0, startle: 0, dark: 0, calm: 0 };
+  const CHECK = { under: 170, window: 140, clear: 90, chance: 0.6 }; // bed check (steps)
+  const BEDTIME_SCENES = ["night", "bedcheck"]; // activities that run at bedtime (they end in bed)
+  const ghost = { eveningDay: "", nightKey: "", checkKey: "", hum: 0, startle: 0, dark: 0, calm: 0 };
   const pendingOutfits = []; // who changed clothes: goes to the mirror once no modal covers the room
   // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
   const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
@@ -578,11 +584,12 @@ window.RoomScene = (() => {
     // A sleeper's head + body in the bed
     const inBed = (headX) => Math.abs(cx - headX) <= 8 && cy >= 115 && cy <= 142;
 
-    // Up in the night (Ngọc sợ ma): a tap on them changes nothing, except on Khánh dozing at the door: he sings out loud
-    if (scene.kind === "night") {
+    // Up in the night / checking under the bed (Ngọc sợ ma): a tap on them changes nothing, except on Khánh dozing at the
+    // door at night: he sings out loud
+    if (scene.kind === "night" || scene.kind === "bedcheck") {
       const onNgoc = ngoc.mode === "sleep" ? inBed(BED.ngocX) : Math.abs(cx - ngoc.x) <= 12 && cy >= ngoc.y - 32 && cy <= ngoc.y + 4;
       const onKhanh = khanh.mode === "sleep" ? inBed(khanhBedX()) : Math.abs(cx - khanh.x) <= 16 && cy >= khanh.y - 36 && cy <= khanh.y + 6;
-      if (onKhanh && scene.phase === "wait") {
+      if (onKhanh && scene.kind === "night" && scene.phase === "wait") {
         ghost.hum = ESCORT.hum;
         ghostSay("hum");
         return;
@@ -1123,6 +1130,8 @@ window.RoomScene = (() => {
       updateEscort();
     } else if (scene.kind === "night") {
       updateNight();
+    } else if (scene.kind === "bedcheck") {
+      updateBedCheck();
     }
   }
 
@@ -1617,6 +1626,64 @@ window.RoomScene = (() => {
     }
   }
 
+  // ---- Ngọc sợ ma, at 22:00: Khánh checks under the bed and the window before she gets in ----
+  // On the way to bed (the first hour of bedtime, both up and free, no cuddle asked for), rolled once a night in view
+  function canBedCheck() {
+    const h = new Date().getHours();
+    return h === BEDTIME_HOUR && ghost.checkKey !== nightKey() && !scene.kind && !bedHug.pending && !isCoveredByModal()
+      && (ngoc.mode === "wander" || ngoc.mode === "toBed") && ngoc.state !== "shy"
+      && (khanh.mode === "free" || khanh.mode === "toBed") && khanh.puff === 0;
+  }
+
+  function maybeBedCheck() {
+    if (!canBedCheck()) return;
+    ghost.checkKey = nightKey();
+    if (Math.random() < CHECK.chance) startBedCheck();
+  }
+
+  function startBedCheck() {
+    ghost.checkKey = nightKey();
+    startScene("bedcheck");
+  }
+
+  function updateBedCheck() {
+    const t = scene.timer;
+    const next = (phase) => {
+      scene.phase = phase;
+      scene.timer = 0;
+    };
+    const side = bedside();
+    if (scene.phase === "gather") {
+      // both to the bed: he stops at his bedside spot, she hides behind him (his right)
+      const a = khanhWalkTo(side.khanh, 0.5);
+      const b = ngocArrive(side.khanh + CLING_GAP, 0.6);
+      if (a && b) {
+        ngoc.dir = -1;
+        next("under");
+        ghostSay("check");
+        const lens = PixelSprites.torchLens(khanh.x, khanh.y, { dir: -1 });
+        spawnSparkle(lens.x, lens.y, "#FFF3B0");
+      }
+    } else if (scene.phase === "under") {
+      if (t >= CHECK.under) next("window");
+    } else if (scene.phase === "window") {
+      if (t >= CHECK.window) {
+        next("clear");
+        ghostSay("clear");
+      }
+    } else if (scene.phase === "clear") {
+      if (t % 40 === 20) spawnHeart(ngoc.x, ngoc.y - 34, "#F49CB8");
+      if (t >= CHECK.clear) next("tuck");
+    } else if (scene.phase === "tuck") {
+      // she slips round him to her side of the bed, then they both get in
+      if (ngocWalkTo(side.ngoc, 0.8)) {
+        putNgocToBed(BED_FADE);
+        putKhanhToBed(BED_FADE);
+        endScene(false);
+      }
+    }
+  }
+
   // Once a night, after both have slept a minute in view: every 10 s a chance she wakes up (updateCharacters)
   function rollNightTrip() {
     ghost.calm = bothSoundAsleep() && !isCoveredByModal() && !scene.kind ? ghost.calm + 1 : 0;
@@ -1627,6 +1694,7 @@ window.RoomScene = (() => {
   function startGhost(kind) {
     if (kind === "escort" && canEscort()) startEscort();
     else if (kind === "night" && canNightTrip()) startNight();
+    else if (kind === "bedcheck" && canBedCheck()) startBedCheck();
     else return false;
     return true;
   }
@@ -2177,7 +2245,8 @@ window.RoomScene = (() => {
   function updateCharacters() {
     const bedtime = isBedtime();
     const khanhX0 = khanh.x;
-    if (bedtime && scene.kind && scene.kind !== "night") endScene(false); // 22:00: off to bed, whatever they were doing
+    if (bedtime && scene.kind && !BEDTIME_SCENES.includes(scene.kind)) endScene(false); // 22:00: off to bed, whatever they were doing
+    if (bedtime && !scene.kind) maybeBedCheck();
     if (bedtime && !scene.kind) rollNightTrip();
     else ghost.calm = 0;
     // lights off while they are up in the night: the room darkens slowly, and brightens again as they get back in bed
@@ -3547,6 +3616,12 @@ window.RoomScene = (() => {
         }
         return ["idle", extra];
       }
+      if (scene.kind === "bedcheck") {
+        // the torch under the bed (sweeping about), then at the window; all clear: he smiles
+        if (ph === "under") return ["idle", { torch: { dir: -1, aim: "under" } }];
+        if (ph === "window") return ["idle", { torch: { dir: 1, aim: "up" } }];
+        if (ph === "clear") return ["happy", {}];
+      }
       return ["idle", { walk }];
     }
     const extra = { walk };
@@ -3603,6 +3678,11 @@ window.RoomScene = (() => {
         if (ph === "rise" && ngoc.state !== "walk") return ["cling", { side: 0, tremble: !calmMotion() }];
         if (ph === "go") return ["cling", { side: 1, walk: khanh.walking }];
         if (ph === "home") return ["cling", { side: -1, walk: khanh.walking }];
+      }
+      if (scene.kind === "bedcheck") {
+        // behind him while he checks (peeking round his arm), happy once it's all clear
+        if (ph === "under" || ph === "window") return ["cling", { side: -1, tremble: !calmMotion() }];
+        if (ph === "clear") return ["happy", {}];
       }
       return [ngoc.state === "walk" ? "walk" : "idle", {}];
     }
@@ -3984,8 +4064,12 @@ window.RoomScene = (() => {
     // aimed at the floor a step ahead)
     if (kExtra.torch && khanh.mode !== "sleep" && !combined) {
       const lens = PixelSprites.torchLens(khanh.x, khanh.y, kExtra.torch);
-      const down = kExtra.torch.aim === "down";
-      drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * (down ? 34 : 46), lens.y + (down ? 20 : 10), down ? 0.36 : 0.3);
+      const aim = kExtra.torch.aim || "";
+      const sweep = Math.round(Math.sin(scene.timer * 0.06) * 7); // checking: the light moves about
+      if (aim === "under") drawTorchBeam(lens.x, lens.y, lens.x - 30 + sweep, lens.y + 9, 0.32); // into the dark under the bed
+      else if (aim === "up") drawTorchBeam(lens.x, lens.y, 120 + sweep * 2, 58, 0.22); // up at the window
+      else if (aim === "down") drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 34, lens.y + 20, 0.36);
+      else drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 46, lens.y + 10);
     }
 
     // 6. Thunder / camera flash

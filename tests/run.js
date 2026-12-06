@@ -685,7 +685,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
-    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
+    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1592,10 +1592,11 @@ check("bedtime: asleep at night, sleepy pokes add up, cuddle in bed, morning str
   g.run(500);
   if (snap(g).bedHug.timer !== 0) out.push("tapping Ngọc during a cuddle did not end it");
 
-  // 21:59:50 → at 22:00 she walks to bed and they all fall asleep; same timing at 60 and 120 Hz
+  // 21:59:50 → at 22:00 she walks to bed and they all fall asleep; same timing at 60 and 120 Hz (a window over the
+  // room: no "Ngọc sợ ma" bed check, the plain walk to bed — the bed check has its own test)
   const asleepAt = {};
   for (const hz of [60, 120]) {
-    const h = make({ at: [21, 59, 50] });
+    const h = make({ at: [21, 59, 50], modal: { open: true } });
     h.run(500, hz);
     if (snap(h).ngoc.mode === "sleep") out.push(`${hz} Hz: Ngọc asleep before 22:00`);
     let first = null;
@@ -1608,8 +1609,9 @@ check("bedtime: asleep at night, sleepy pokes add up, cuddle in bed, morning str
   }
   if (asleepAt[60] && asleepAt[120] && Math.abs(asleepAt[60] - asleepAt[120]) > 500) out.push(`falling asleep takes ${asleepAt[60]} vs ${asleepAt[120]} ms at 60 / 120 Hz`);
 
-  // A hug asked while she is still walking to bed waits and becomes the cuddle once both are in bed
-  g = make({ at: [21, 59, 58] });
+  // A hug asked while she is still walking to bed waits and becomes the cuddle once both are in bed (plain walk: a window
+  // over the room until she is on her way, so no bed check)
+  g = make({ at: [21, 59, 58], modal: { open: true } });
   for (let i = 0; i < 300 && !(snap(g).khanh.mode === "sleep" && snap(g).ngoc.mode === "toBed"); i++) g.run(100);
   if (snap(g).khanh.mode !== "sleep" || snap(g).ngoc.mode !== "toBed") out.push(`never saw Khánh in bed while Ngọc walked there (${snap(g).ngoc.mode}/${snap(g).khanh.mode})`);
   else {
@@ -3499,6 +3501,119 @@ check("Ngọc sợ ma at night: after 23:00, once a night, she wakes Khánh; he 
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
   });
   if (!/answerNight: "nightTrip"/.test(app)) out.push("the night answer does not mark the nightTrip moment");
+  return out;
+})());
+
+check("Ngọc sợ ma at 22:00: on most nights she won't get in until Khánh has shone the torch under the bed and at the window; then they get in; once a night, only in view, nothing pays (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const allDecor = data.decorItems.map((d) => d.id);
+  const snap = (g) => g.R.snapshot();
+  const ghostKinds = (g) => g.taps.filter((x) => x.who === "ghost").map((x) => x.kind);
+  const feetOf = (cells, tag) => {
+    const c = cells.get(tag);
+    if (!c) return new Set();
+    const maxY = Math.max(...[...c].map((i) => Math.floor(i / 240)));
+    return new Set([...c].filter((i) => Math.floor(i / 240) >= maxY - 2));
+  };
+  // on the way to bed at 22:00 with a window over the room (no roll yet), then the window closes and the check starts
+  const begin = (placed, hz = 60, seed = 3) => {
+    const modal = { open: true };
+    const g = make({ at: [21, 59, 58], placed, seed, modal });
+    g.run(2500, hz);
+    modal.open = false;
+    return { g, ok: g.R.startGhost("bedcheck") };
+  };
+
+  // 1) The whole check at 60 and 120 Hz, with and without the cat bed (the bedside spots move past it)
+  const clearAt = {};
+  for (const [placed, kx] of [[[], 52], [allDecor, 84]]) {
+    for (const hz of [60, 120]) {
+      const label = `${hz} Hz${placed.length ? " (all decor)" : ""}`;
+      const { g, ok } = begin(placed, hz);
+      if (!ok) { out.push(`${label}: the bed check did not start on the way to bed`); continue; }
+      const t0 = g.clock.now;
+      if (!g.until((s) => s.scene.phase === "under", 30000, hz)) { out.push(`${label}: they never reached the bed`); continue; }
+      let s = snap(g);
+      if (s.khanh.x !== kx || Math.round(s.ngoc.x - s.khanh.x) !== 12) out.push(`${label}: checking, Khánh x ${s.khanh.x} (want ${kx}), Ngọc ${Math.round(s.ngoc.x - s.khanh.x)} px right of him (want 12, behind him)`);
+      if (s.look.ngoc[0] !== "cling" || s.look.ngoc[1].side !== -1) out.push(`${label}: while he checks Ngọc looks ${JSON.stringify(s.look.ngoc)} (want cling, him on her left)`);
+      if (!s.ghost.torch || s.ghost.aim !== "under" || s.look.khanh[1].torch.dir !== -1) out.push(`${label}: no torch under the bed (${JSON.stringify(s.look.khanh[1])})`);
+      if (!ghostKinds(g).includes("check")) out.push(`${label}: she did not ask him to check`);
+      if (placed.length) {
+        g.cells.clear();
+        g.record();
+        ["bong_bed", "bean_bag", "tea_table", "mirror", "cat_tree", "plant"].forEach((id) => { // a rug is fine to stand on
+          const d = g.cells.get(`decor:${id}`);
+          ["khanh", "ngoc"].forEach((who) => {
+            const n = d ? [...feetOf(g.cells, `stand:${who}`)].filter((i) => d.has(i)).length : 0;
+            if (n) out.push(`${who}'s feet on ${id} (${n} px) during the bed check`);
+          });
+        });
+      }
+      if (!g.until((x) => x.scene.phase === "window", 10000, hz)) { out.push(`${label}: he never looked at the window`); continue; }
+      if (snap(g).ghost.aim !== "up") out.push(`${label}: the torch is not aimed up at the window`);
+      let cleared = null;
+      g.hook = (x, now) => { if (cleared === null && ghostKinds(g).includes("clear")) cleared = now; };
+      if (!g.until((x) => x.scene.phase === "clear", 10000, hz)) { out.push(`${label}: he never said it was all clear`); continue; }
+      if (snap(g).ghost.torch) out.push(`${label}: the torch stays on once it's all clear`);
+      if (!g.until((x) => !x.scene.kind, 15000, hz)) { out.push(`${label}: the bed check never ended`); continue; }
+      g.hook = null;
+      s = snap(g);
+      if (s.ngoc.mode !== "sleep" || s.khanh.mode !== "sleep") out.push(`${label}: after the check ${s.ngoc.mode}/${s.khanh.mode} (want both in bed)`);
+      if (ghostKinds(g).join() !== "check,clear") out.push(`${label}: lines ${ghostKinds(g).join()} (want check,clear)`);
+      if (cleared !== null && !placed.length) clearAt[hz] = cleared - t0;
+      g.run(3000, hz);
+      if (g.R.startGhost("bedcheck") || snap(g).scene.kind) out.push(`${label}: a second bed check the same night`);
+    }
+  }
+  if (clearAt[60] && clearAt[120] && Math.abs(clearAt[60] - clearAt[120]) > 100) out.push(`all clear ${clearAt[60]} vs ${clearAt[120]} ms after the start at 60 / 120 Hz`);
+
+  // 2) By itself on most nights, not every night: over 10 seeds some nights have it, some don't; never after 23:00, never
+  //    under a window, never once they are in bed
+  let seen = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const g = make({ at: [21, 59, 55], seed });
+    if (g.until((s) => s.scene.kind === "bedcheck", 20000)) seen++;
+  }
+  if (seen < 2 || seen > 9) out.push(`a bed check by itself on ${seen} of 10 nights (want most, not all)`);
+  let g = make({ at: [23, 10] });
+  g.run(300);
+  if (g.R.startGhost("bedcheck")) out.push("a bed check started at 23:10 (they are asleep)");
+  g = make({ at: [21, 59, 55], modal: { open: true } });
+  if (g.until((s) => s.scene.kind === "bedcheck", 20000)) out.push("a bed check started under a window");
+  g = make({ at: [20, 30] });
+  g.run(300);
+  if (g.R.startGhost("bedcheck")) out.push("a bed check started at 20:30");
+
+  // 3) Taps on them while he checks change nothing; "Ôm anh" = a hug, then off to bed; shiver respects reduced motion
+  ({ g } = begin([], 60, 3));
+  if (g.until((s) => s.scene.phase === "under", 30000)) {
+    const before = g.taps.length;
+    g.tapWho("ngoc");
+    g.tapWho("khanh");
+    if (g.taps.length !== before) out.push(`taps during the bed check reported ${JSON.stringify(g.taps.slice(before))} (want nothing)`);
+    g.R.triggerHug();
+    if (snap(g).scene.kind) out.push("\"Ôm anh\" did not end the bed check");
+    if (!g.until((s) => s.ngoc.mode === "hug", 10000)) out.push("\"Ôm anh\" during the bed check: no hug");
+    if (!g.until((s) => s.ngoc.mode === "sleep" && s.khanh.mode === "sleep", 40000)) out.push("after the hug they never went to bed");
+  } else out.push("never reached the bed (taps check)");
+  for (const calm of [false, true]) {
+    const modal = { open: true };
+    const h = make({ at: [21, 59, 58], seed: 3, modal, reduceMotion: calm });
+    h.run(2500);
+    modal.open = false;
+    h.R.startGhost("bedcheck");
+    if (!h.until((s) => s.scene.phase === "under", 30000)) continue;
+    if (Boolean(snap(h).look.ngoc[1].tremble) === calm) out.push(`reduced motion ${calm}: shiver during the bed check ${snap(h).look.ngoc[1].tremble}`);
+  }
+
+  // 4) Lines and speakers; the moment is reachable
+  ["check", "clear"].forEach((k) => {
+    const lines = (data.ghostLines || {})[k] || [];
+    if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
+    if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
+  });
+  if (!/clear: "bedCheck"/.test(app)) out.push("the all clear does not mark the bedCheck moment");
   return out;
 })());
 
