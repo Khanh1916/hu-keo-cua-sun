@@ -188,6 +188,19 @@ window.RoomScene = (() => {
   const FIVE_CLAP = 24; // steps into "act" when their hands meet
   const KISS_AT = 20; // ... when her lips reach his cheek
   const COUPLE_SPOT = { min: 92, max: 156 }; // the middle of the pair stays on the open floor
+  // ---------- Ngọc sợ ma (hidden; nothing pays) ----------
+  //   escort = in the evening (19:00–22:00), once a night, Ngọc has to go out (to the bathroom, the kitchen…) and is
+  //            scared of ghosts: she comes and tugs Khánh's arm, he switches on a torch and walks her to the door (off the
+  //            room's right edge) with her clinging to him, then stands guard there with the light on while she is out.
+  //            She calls "anh còn đó không?", he answers; a tap on him while he waits = he sings out loud so she knows he
+  //            is still there. She runs back in and hugs him.
+  // Only starts while the room is in view (a hidden moment nobody saw would be wasted). Runs as an activity (scene
+  // "escort"), so "Ôm anh", thunder and 22:00 end it like any other.
+  const DOOR_X = 258; // she walks out past the right edge of the room
+  const GUARD_X = 204; // Khánh stands guard here: his feet between the tea table's legs, clear of every decor
+  const CLING_GAP = 12; // she holds on to his arm, 12 px to his left
+  const ESCORT = { ask: 80, call: 70, answer: 160, wait: 300, thanks: 110, hum: 180 };
+  const ghost = { eveningDay: "", hum: 0 };
   const pendingOutfits = []; // who changed clothes: goes to the mirror once no modal covers the room
   // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
   const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
@@ -581,6 +594,10 @@ window.RoomScene = (() => {
       if (khanh.mode === "sleep") {
         const level = pokeSleeper(khanh);
         if (onInteractFn) onInteractFn("khanh", { asleep: true, level });
+      } else if (scene.kind === "escort" && scene.phase === "wait") {
+        // standing guard at the door: he sings out loud so she knows he is still there (no chat, nothing pays)
+        ghost.hum = ESCORT.hum;
+        ghostSay("hum");
       } else {
         triggerKhanhHappy();
         if (onInteractFn) onInteractFn("khanh");
@@ -1075,6 +1092,8 @@ window.RoomScene = (() => {
       updateReactScene();
     } else if (scene.kind === "laptop") {
       updateLaptop();
+    } else if (scene.kind === "escort") {
+      updateEscort();
     }
   }
 
@@ -1367,9 +1386,83 @@ window.RoomScene = (() => {
     if (t >= c.act) endScene(true);
   }
 
-  // Ngọc's / Khánh's sprite drawn as one with the other's (slow dance, back hug, piggyback): no hats then
+  // Ngọc's / Khánh's sprite drawn as one with the other's (slow dance, back hug, piggyback, the hug after the door): no
+  // hats then
   function coupleCombined() {
+    if (scene.kind === "escort") return scene.phase === "thanks";
     return (scene.kind === "slowdance" || scene.kind === "backhug" || scene.kind === "piggy") && scene.phase !== "gather" && scene.phase !== "down";
+  }
+
+  // ---- Ngọc sợ ma: Khánh walks her to the door with a torch and stands guard ----
+  function canEscort() {
+    const h = new Date().getHours();
+    return h >= 19 && !isBedtime() && ghost.eveningDay !== todayKey() && !scene.kind && ngocFree() && khanhFree() && !isCoveredByModal();
+  }
+
+  function startEscort() {
+    ghost.eveningDay = todayKey();
+    ghost.hum = 0;
+    startScene("escort");
+  }
+
+  function ghostSay(kind, extra = {}) {
+    if (onInteractFn) onInteractFn("ghost", { kind, ...extra });
+  }
+
+  function updateEscort() {
+    const t = scene.timer;
+    const next = (phase) => {
+      scene.phase = phase;
+      scene.timer = 0;
+    };
+    if (ghost.hum > 0) {
+      ghost.hum--;
+      if (ghost.hum % 30 === 15) spawnMusicNote(khanh.x, khanh.y - 38);
+    }
+    if (scene.phase === "gather") {
+      // she comes over to his left side and takes his arm
+      if (ngocArrive(khanh.x - CLING_GAP, 0.6)) {
+        next("ask");
+        ngoc.dir = 1;
+        ghostSay("ask");
+      }
+    } else if (scene.phase === "ask") {
+      if (t === 50) {
+        const lens = PixelSprites.torchLens(khanh.x, khanh.y, { dir: 1 });
+        spawnSparkle(lens.x, lens.y, "#FFF3B0"); // click: the torch comes on
+      }
+      if (t >= ESCORT.ask) next("go");
+    } else if (scene.phase === "go") {
+      // to the door together, slowly, the torch lighting the way, her holding on to his arm
+      const arrived = khanhWalkTo(GUARD_X, 0.45);
+      ngoc.x = khanh.x - CLING_GAP;
+      ngoc.dir = 1;
+      if (arrived) next("out");
+    } else if (scene.phase === "out") {
+      if (ngocWalkTo(DOOR_X, 0.6)) next("wait");
+    } else if (scene.phase === "wait") {
+      // he stands guard with the light on; she calls from outside, he answers
+      if (t === ESCORT.call) ghostSay("call");
+      if (t === ESCORT.answer) ghostSay("answer");
+      if (t >= ESCORT.wait) next("back");
+    } else if (scene.phase === "back") {
+      // she runs back in, straight into his arms (11 px = where the hug sprite puts her)
+      if (ngocArrive(khanh.x - 11, 1.1)) {
+        next("thanks");
+        ngoc.dir = 1;
+        ghostSay("thanks");
+      }
+    } else if (scene.phase === "thanks") {
+      if (t % 30 === 10) spawnHeart(khanh.x - 6, khanh.y - 36);
+      if (t >= ESCORT.thanks) endScene(true);
+    }
+  }
+
+  // Tests: start a hidden scene now if it fits; returns whether it started
+  function startGhost(kind) {
+    if (kind === "escort" && canEscort()) startEscort();
+    else return false;
+    return true;
   }
 
   // Where to stand in front of the mirror: left of the tea table when the table stands in front of the mirror
@@ -2169,6 +2262,8 @@ window.RoomScene = (() => {
             startWater();
           } else if (together.length && Math.random() < 0.25) {
             startScene(together[Math.floor(Math.random() * together.length)]);
+          } else if (scene.cooldown === 0 && canEscort() && Math.random() < 0.2) {
+            startEscort(); // evening: she has to go out and is scared of ghosts
           } else if (roll < windowChance) {
             ngoc.mode = "toWindow";
           } else if (roll < windowChance + 0.22 && bong.mode === "free") {
@@ -3204,6 +3299,7 @@ window.RoomScene = (() => {
       sky: { kind: sky.kind, phase: sky.phase, timer: sky.timer, x: sky.x, y: sky.y, leaving: sky.leaving, wished: sky.wished, next: sky.next, rainSteps: sky.rainSteps },
       pendingOutfits: [...pendingOutfits],
       pendingReacts: [...pendingReacts],
+      ghost: { ...ghost, torch: Boolean(khanhLook()[1].torch) },
       routine: { ...routine, boxOut: boxOut(), laptop: laptopSeated(), mugDown: scene.kind === "laptop" && scene.lap },
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
@@ -3257,6 +3353,13 @@ window.RoomScene = (() => {
         if (scene.kind === "kiss") return t < KISS_AT ? ["idle", {}] : t < 80 ? ["kissed", {}] : ["happy", {}];
         if (ph === "down") return ["happy", {}];
       }
+      if (scene.kind === "escort") {
+        // the torch comes on once she has asked (and lights the way to the door); he sings when tapped at the door
+        const extra = { walk };
+        if (ph !== "gather" && ph !== "thanks" && !(ph === "ask" && scene.timer < 50)) extra.torch = { dir: 1 };
+        if (ghost.hum > 0) extra.sing = true;
+        return ["idle", extra];
+      }
       return ["idle", { walk }];
     }
     const extra = { walk };
@@ -3303,6 +3406,11 @@ window.RoomScene = (() => {
         if (scene.kind === "kiss") return t < 80 ? ["kiss", { side: -scene.side }] : ["shy", {}];
         if (ph === "down") return ["happy", {}];
       }
+      if (scene.kind === "escort") {
+        // holding on to his arm while she asks and on the way to the door (shivering when she stands still)
+        if (ph === "ask") return ["cling", { side: 1, tremble: !calmMotion() }];
+        if (ph === "go") return ["cling", { side: 1, walk: khanh.walking }];
+      }
       return [ngoc.state === "walk" ? "walk" : "idle", {}];
     }
     if (ngoc.mode === "read") return ["read", { wait: ngoc.wait > 0 }];
@@ -3338,6 +3446,27 @@ window.RoomScene = (() => {
       px(ctx, 123, 40, 2, 6, c);
       px(ctx, 121, 45, 3, 2, c);
       px(ctx, 120, 46, 2, 5, c);
+    }
+  }
+
+  // A torch beam (đèn pin): a soft cone of warm light from the lens towards (tx, ty), widening as it goes and fading
+  // out, with a brighter core. Drawn in 1-px strips across the beam, so it stays pixel art.
+  function drawTorchBeam(lx, ly, tx, ty, spread = 0.3) {
+    const dx = tx - lx;
+    const dy = ty - ly;
+    const len = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy))));
+    const across = Math.abs(dx) >= Math.abs(dy); // mostly sideways: vertical strips; mostly up / down: horizontal ones
+    for (let i = 0; i <= len; i++) {
+      const t = i / len;
+      const bx = lx + dx * t;
+      const by = ly + dy * t;
+      const fade = 1 - t * 0.6;
+      [[1 + i * spread, 0.15], [0.5 + i * spread * 0.45, 0.17]].forEach(([half, a]) => {
+        ctx.fillStyle = "rgba(255, 238, 170, " + (a * fade).toFixed(3) + ")";
+        const w = Math.max(1, Math.round(half * 2));
+        if (across) ctx.fillRect(Math.round(bx), Math.round(by - half), 1, w);
+        else ctx.fillRect(Math.round(bx - half), Math.round(by), w, 1);
+      });
     }
   }
 
@@ -3426,6 +3555,7 @@ window.RoomScene = (() => {
     //    (pixel-game convention), mirrored when Ngọc is on his left. Someone asleep is drawn in the bed instead; while
     //    getting in, the standing sprite fades out at the bedside as the sleeper fades in.
     const hugging = ngoc.mode === "hug";
+    const thanking = scene.kind === "escort" && scene.phase === "thanks"; // back from the door, she hugs him
     const sitting = seated();
     const combined = coupleCombined();
     const onLap = bong.mode === "toy" && bong.toy === "lap" && bong.phase === "lap";
@@ -3475,7 +3605,7 @@ window.RoomScene = (() => {
           purr: bong.purr
         })
       }]
-      : hugging
+      : hugging || thanking
       ? [{
         y: ngoc.y,
         draw: () => {
@@ -3651,6 +3781,12 @@ window.RoomScene = (() => {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
+    // Khánh's torch: the light is drawn over the night tint, so it really lights up the way to the door
+    if (kExtra.torch && khanh.mode !== "sleep" && !combined) {
+      const lens = PixelSprites.torchLens(khanh.x, khanh.y, kExtra.torch);
+      drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 46, lens.y + 10);
+    }
+
     // 6. Thunder / camera flash
     drawFlashes();
   }
@@ -3698,6 +3834,7 @@ window.RoomScene = (() => {
     startCouple, // a couple gesture from the picker: { ok, reason }
     react, // app.js: Ngọc finished a study round / a good Bánh Mì run / answered today's question
     startRoutine, // tests: a daily routine now (water / laptop / zoom / box), if it fits
+    startGhost, // tests: a hidden "Ngọc sợ ma" scene now (escort), if it fits
     COUPLE_KINDS: Object.keys(COUPLE),
     showOutfit,
     startActivity

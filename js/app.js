@@ -322,6 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
     if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
     if (who === "moment") return d.id || "";
+    if (who === "ghost") return { answer: "escort", hum: "hum" }[d.kind] || "";
     return "";
   }
 
@@ -1386,13 +1387,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc, Ngọc done
   // reading): lines only, never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
-  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky", "routine"];
+  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky", "routine", "ghost"];
   // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book, the daily routines) never
   // talk over a line already showing, or while a window covers the room
   const AUTO_MOMENTS = ["together", "thunder", "readDone", "routine"];
+  // Ngọc sợ ma: who says each line. The call and the answer at the door always show (they are the scene), but never
+  // under a window; the closing line waits for a free bubble.
+  const GHOST_SPEAKERS = { ask: "Ngọc 🥺", call: "Ngọc 😨", thanks: "Ngọc 🥰", answer: "Anh Khánh 🔦", hum: "Anh Khánh 🎶" };
+  const GHOST_QUIET = ["thanks"];
   function speakRoomMoment(who, detail) {
-    const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+    const modal = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+    const busy = !document.getElementById("speechBubble").classList.contains("hidden") || modal;
     if (AUTO_MOMENTS.includes(who) && busy) return;
+    if (who === "ghost" && (modal || (GHOST_QUIET.includes(detail.kind) && busy))) return;
     // rare sights: the rainbow / sparrow / butterfly arriving are automatic; a wish or shooing one away is a tap
     if (who === "sky" && !["wish", "sparrowShoo", "butterflyShoo"].includes(detail.kind) && busy) return;
     if (who === "mirror") {
@@ -1429,6 +1436,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const lines = detail.kind === "drop" ? (g.drop || {})[detail.where] : g[detail.kind];
       if (detail.kind === "pickup") AudioManager.playMeow();
       if (lines && lines.length) showSpeech("Bé Bông 🐱", pickRandom(lines).item);
+    } else if (who === "ghost") {
+      // Ngọc sợ ma (hidden): Khánh walks her to the door with a torch and stands guard. Lines only, nothing pays.
+      if (detail.kind === "hum") AudioManager.playClick();
+      const lines = (DATA.ghostLines || {})[detail.kind] || [];
+      if (lines.length) showSpeech(GHOST_SPEAKERS[detail.kind] || "Anh Khánh", pickRandom(lines).item);
     }
   }
 

@@ -181,6 +181,29 @@ window.PixelSprites = (() => {
       else rightDown();
     } else if (embracing || working) {
       // arms round Ngọc: drawn by drawBackHug / drawPiggyback (at the laptop: by drawKhanhLaptop)
+    } else if (extra.torch) {
+      // Đèn pin: held out at chest height on the torch.dir side (+1 = viewer right), the other arm hangs down. The arm
+      // stays ~8 px long like every other pose; torchLens() says where the light comes out (room.js draws the beam).
+      if (extra.torch.dir < 0) {
+        rightDown();
+        px(ctx, x + 1, y + 14, 3, 3, TOP);
+        px(ctx, x - 2, y + 15, 3, 2, FORE);
+        watch(x - 1, y + 15, 1);
+        px(ctx, x - 4, y + 14, 2, 3, SKIN);
+        px(ctx, x - 8, y + 14, 4, 3, "#4A4A55");
+        px(ctx, x - 8, y + 14, 4, 1, "#6A6A78");
+        px(ctx, x - 10, y + 13, 2, 5, "#4A4A55");
+        px(ctx, x - 11, y + 14, 1, 3, "#FFF3B0");
+      } else {
+        leftDown();
+        px(ctx, x + 18, y + 14, 3, 3, TOP);
+        px(ctx, x + 21, y + 15, 3, 2, FORE);
+        px(ctx, x + 24, y + 14, 2, 3, SKIN);
+        px(ctx, x + 26, y + 14, 4, 3, "#4A4A55");
+        px(ctx, x + 26, y + 14, 4, 1, "#6A6A78");
+        px(ctx, x + 30, y + 13, 2, 5, "#4A4A55");
+        px(ctx, x + 32, y + 14, 1, 3, "#FFF3B0");
+      }
     } else if (holding) {
       // left arm (viewer right) down and out: his hand holds hers
       leftDown();
@@ -366,10 +389,18 @@ window.PixelSprites = (() => {
     } else if (lively) {
       px(ctx, x + 9, y + 10, 4, 1, "#C65D6B");
       px(ctx, x + 10, y + 11, 2, 1, "#C65D6B");
+    } else if (extra.sing && frame % 20 < 10) {
+      px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // singing out loud ("la la la, anh vẫn ở đây")
     } else {
       px(ctx, x + 10, y + 10, 2, 1, "#B86B63");
     }
     if (armsAfterHead) armsAfterHead();
+  }
+
+  // Where the light leaves Khánh's torch (extra.torch of drawKhanh), so room.js can draw the beam from it
+  function torchLens(cx, by, torch) {
+    const d = torch && torch.dir < 0 ? -1 : 1;
+    return { x: Math.round(cx) + (d > 0 ? 22 : -23), y: Math.round(by) - 17, dir: d }; // the first pixel past the lens
   }
 
   // Up/down bob of the standing sprites (the room's festive hats follow it): lively states bounce, holding hands / a mug /
@@ -377,7 +408,7 @@ window.PixelSprites = (() => {
   function khanhBob(state, frame, extra = {}) {
     const prop = extra.prop || "";
     if (state === "stretch") return -1;
-    if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug") return 0;
+    if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug" || extra.torch) return 0;
     if (state === "five" || state === "pat" || state === "kissed" || state === "embrace" || state === "laptop") return 0;
     if (prop === "banhmi" || prop === "phone") return 0;
     if (state === "happy" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
@@ -389,7 +420,7 @@ window.PixelSprites = (() => {
     if (state === "kiss") return -2;
     if (state === "five" || state === "patted" || state === "backhugged") return 0;
     if (state === "stretch") return -1;
-    if (state === "hold" || extra.prop === "mug" || extra.prop === "banhmi") return 0;
+    if (state === "hold" || state === "cling" || extra.prop === "mug" || extra.prop === "banhmi") return 0;
     if (state === "happy" || state === "hug" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -443,6 +474,8 @@ window.PixelSprites = (() => {
   // hold = holds Khánh's hand (he stands 22 px to her left; her hand at x-2..0 / y+17..18); shy = hands over her cheeks,
   // blushing (tapped three times); extra.prop banhmi = a bánh mì in both hands (extra.bite / extra.chew); startle = jumps at a thunderclap, eyes wide; pose = hand on her hip and a V sign by
   // her face, winking (mirror, photo). extra.prop: fan | mug (extra.sip lifts it, extra.mug = colour); extra.walk = steps.
+  // cling = scared of ghosts (sợ ma): one hand on Khánh's arm (extra.side +1 = he is on her right, 0 = both hands at her
+  // chest), wide eyes glancing about, a drop of cold sweat; extra.tremble = a small shiver.
   // Couple gestures: five = high five, the arm towards Khánh (extra.side -1 = he is on her left) up, palm open
   // (extra.clap = hands touch); patted = he pats her head: eyes shut, deep blush; kiss = on tiptoe, eyes shut, lips
   // pursed towards him (extra.side); backhugged = he hugs her from behind: forearms come in front of her (drawBackHug
@@ -462,11 +495,14 @@ window.PixelSprites = (() => {
     const patted = state === "patted";
     const kissing = state === "kiss";
     const backhugged = state === "backhugged";
+    const clinging = state === "cling";
     const toLeft = (extra.side || -1) < 0; // Khánh is on her left (viewer's left)
     const prop = extra.prop || "";
     const lively = state === "happy" || state === "hug" || dancing || posing || fiving || patted || backhugged;
     const bob = ngocBob(state, frame, extra);
-    const x = Math.round(cx - 11 + ngocSway(state, frame));
+    // scared (sợ ma): a 1 px shiver now and then (room.js leaves it out when reduced motion is asked for)
+    const shiver = extra.tremble && frame % 8 < 2 ? 1 : 0;
+    const x = Math.round(cx - 11 + ngocSway(state, frame)) + shiver;
     const y = Math.round(by - 30 + bob);
     const SKIN = "#F8D2B8";
     const HAND = "#EDBB9C";
@@ -609,6 +645,36 @@ window.PixelSprites = (() => {
       px(ctx, x + 0, y + 16, 2, 2, FOREARM);
       px(ctx, x - 2, y + 17, 3, 2, SKIN);
       rightDown();
+    } else if (clinging) {
+      // sợ ma: the hand on Khánh's side clutches his arm (extra.side +1 = he is on her right), the other one is pressed
+      // to her chest; side 0 = both hands at her chest
+      const s = extra.side || 0;
+      const chestL = () => {
+        px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+        px(ctx, x + 1, y + 13, 3, 3, TEE);
+        px(ctx, x + 3, y + 15, 3, 2, FOREARM);
+        px(ctx, x + 6, y + 14, 2, 2, HAND);
+      };
+      const chestR = () => {
+        px(ctx, x + 18, y + 12, 3, 3, TEE);
+        px(ctx, x + 16, y + 15, 3, 2, FOREARM);
+        px(ctx, x + 14, y + 14, 2, 2, HAND);
+      };
+      if (s > 0) {
+        chestL();
+        px(ctx, x + 18, y + 12, 3, 3, TEE);
+        px(ctx, x + 20, y + 14, 2, 2, FOREARM);
+        px(ctx, x + 22, y + 14, 2, 3, HAND);
+      } else if (s < 0) {
+        chestR();
+        px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+        px(ctx, x + 1, y + 13, 3, 3, TEE);
+        px(ctx, x + 0, y + 14, 2, 2, FOREARM);
+        px(ctx, x - 2, y + 14, 2, 3, HAND);
+      } else {
+        chestL();
+        chestR();
+      }
     } else if (shy) {
       afterHead = () => {
         // hands up over her cheeks
@@ -769,7 +835,15 @@ window.PixelSprites = (() => {
     px(ctx, x + 16, y + 1, 2, 6, HAIR);
 
     // Eyes (behind glasses)
-    if (startled) {
+    if (clinging) {
+      // wide and glancing about (left, ahead, right), a drop of cold sweat at her temple
+      const look = [0, -1, 0, 1][Math.floor(frame / 45) % 4];
+      px(ctx, x + 6, y + 5, 3, 2, "#FFFFFF");
+      px(ctx, x + 13, y + 5, 3, 2, "#FFFFFF");
+      px(ctx, x + 7 + look, y + 5, 1, 2, "#2B1E1C");
+      px(ctx, x + 14 + look, y + 5, 1, 2, "#2B1E1C");
+      px(ctx, (extra.side || 0) > 0 ? x + 3 : x + 18, y + 3, 1, 2, "#9AD0F5"); // on the temple away from Khánh
+    } else if (startled) {
       // wide open
       px(ctx, x + 6, y + 5, 3, 2, "#2B1E1C");
       px(ctx, x + 13, y + 5, 3, 2, "#2B1E1C");
@@ -825,6 +899,11 @@ window.PixelSprites = (() => {
       px(ctx, toLeft ? x + 8 : x + 13, y + 10, 1, 1, "#D9566E");
     } else if (startled) {
       px(ctx, x + 10, y + 9, 2, 2, "#C65D6B"); // "ối!"
+    } else if (clinging) {
+      // a wobbly, worried little mouth
+      px(ctx, x + 9, y + 10, 1, 1, "#C9707A");
+      px(ctx, x + 10, y + 9, 2, 1, "#C9707A");
+      px(ctx, x + 12, y + 10, 1, 1, "#C9707A");
     } else if (lively) {
       px(ctx, x + 9, y + 9, 4, 1, "#C65D6B");
       px(ctx, x + 10, y + 10, 2, 1, "#C65D6B");
@@ -2509,6 +2588,7 @@ window.PixelSprites = (() => {
     khanhSway,
     khanhBob,
     ngocBob,
+    torchLens,
     drawHugCouple,
     drawPatHand,
     drawBackHug,

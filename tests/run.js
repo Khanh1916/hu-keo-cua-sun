@@ -684,7 +684,8 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["routine", { kind: "water" }], "water"], [["routine", { kind: "tea" }], "laptop"], [["routine", { kind: "zoom" }], "zoom"], [["routine", { kind: "box" }], "box"],
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
-    [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""]
+    [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
+    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -2128,12 +2129,14 @@ check("not now: hugs in a row smother Khánh (he fans himself), a tap while Ng�
     h.run(2500, hz);
     if (snap(h).look.ngoc[1].wait) out.push(`${hz} Hz: the finger stays up 2.5 s after the last tap`);
     let doneAt = null;
-    h.hook = (s, now) => { if (doneAt === null && h.taps.some((x) => x.who === "readDone")) doneAt = now; };
+    let modeAtDone = "";
+    // (the mode is read on the step readDone fires: later she may well pick up a book again)
+    h.hook = (s, now) => { if (doneAt === null && h.taps.some((x) => x.who === "readDone")) { doneAt = now; modeAtDone = s.ngoc.mode; } };
     h.run(6000, hz);
     if (doneAt === null) { out.push(`${hz} Hz: no readDone 8 s after the tap`); continue; }
     finish[hz] = doneAt - t0;
     if (finish[hz] < 5000 || finish[hz] > 6000) out.push(`${hz} Hz: she finished ${finish[hz]} ms after the tap (want ~5.5 s)`);
-    if (snap(h).ngoc.mode === "read") out.push(`${hz} Hz: still reading after readDone`);
+    if (modeAtDone === "read") out.push(`${hz} Hz: still reading after readDone`);
   }
   if (finish[60] && finish[120] && Math.abs(finish[60] - finish[120]) > 100) out.push(`finishing the page takes ${finish[60]} vs ${finish[120]} ms at 60 / 120 Hz`);
   // reading untapped ends quietly
@@ -3218,6 +3221,134 @@ check("daily routines: watering (morning), laptop + tea (afternoon), zoomies and
 })());
 
 // Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
+check("Ngọc sợ ma: in the evening Khánh walks her to the door with a torch and stands guard; she calls, he answers, a tap = he sings; once a night, only in view, nothing pays (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const allDecor = data.decorItems.map((d) => d.id);
+  const snap = (g) => g.R.snapshot();
+  const ghostKinds = (g) => g.taps.filter((x) => x.who === "ghost").map((x) => x.kind);
+  const freeNow = (s) => !s.scene.kind && s.ngoc.mode === "wander" && !["happy", "shy"].includes(s.ngoc.state) && s.khanh.mode === "free" && s.khanh.state === "idle";
+  const feetOf = (cells, tag) => {
+    const c = cells.get(tag);
+    if (!c) return new Set();
+    const maxY = Math.max(...[...c].map((i) => Math.floor(i / 240)));
+    return new Set([...c].filter((i) => Math.floor(i / 240) >= maxY - 2));
+  };
+
+  // 1) The whole walk at 60 and 120 Hz: she takes his arm, the torch comes on, to the door together, she goes out, he
+  //    waits at the door with the light on, she calls, he answers, she runs back and hugs him, it ends; once a night
+  const answerAt = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [20, 0], placed: allDecor, seed: 3 });
+    g.run(300, hz);
+    const t0 = g.clock.now;
+    if (!g.R.startGhost("escort")) { out.push(`${hz} Hz: the escort did not start at 20:00`); continue; }
+    if (!g.until((s) => s.scene.phase === "ask", 20000, hz)) { out.push(`${hz} Hz: she never came to take his arm`); continue; }
+    let s = snap(g);
+    if (s.look.ngoc[0] !== "cling" || s.look.ngoc[1].side !== 1) out.push(`${hz} Hz: asking, Ngọc looks ${JSON.stringify(s.look.ngoc)} (want cling, his arm on her right)`);
+    if (Math.round(s.khanh.x - s.ngoc.x) !== 12) out.push(`${hz} Hz: she holds his arm ${Math.round(s.khanh.x - s.ngoc.x)} px from him (want 12, on his left)`);
+    if (s.ghost.torch) out.push(`${hz} Hz: the torch is on before she has asked`);
+    if (!g.until((x) => x.scene.phase === "go", 5000, hz)) { out.push(`${hz} Hz: they never set off`); continue; }
+    if (!snap(g).ghost.torch) out.push(`${hz} Hz: no torch on the way to the door`);
+    if (!g.until((x) => x.scene.phase === "wait", 30000, hz)) { out.push(`${hz} Hz: they never reached the door`); continue; }
+    s = snap(g);
+    if (s.khanh.x !== 204) out.push(`${hz} Hz: Khánh stands guard at x ${s.khanh.x} (want 204)`);
+    if (s.ngoc.x < 250) out.push(`${hz} Hz: at the door Ngọc is still in the room (x ${s.ngoc.x})`);
+    if (!s.ghost.torch) out.push(`${hz} Hz: the torch went out while he stands guard`);
+    let answered = null;
+    g.hook = (x, now) => { if (answered === null && ghostKinds(g).includes("answer")) answered = now; };
+    if (!g.until((x) => x.scene.phase === "thanks", 20000, hz)) { out.push(`${hz} Hz: she never came back in`); continue; }
+    if (!snap(g).scene.combined) out.push(`${hz} Hz: no hug when she comes back`);
+    if (!g.until((x) => !x.scene.kind, 5000, hz)) { out.push(`${hz} Hz: the escort never ended`); continue; }
+    g.hook = null;
+    s = snap(g);
+    if (s.ngoc.mode !== "wander" || s.khanh.mode !== "free") out.push(`${hz} Hz: after the escort ${s.ngoc.mode}/${s.khanh.mode} (want wander/free)`);
+    if (ghostKinds(g).join() !== "ask,call,answer,thanks") out.push(`${hz} Hz: lines in order ${ghostKinds(g).join()} (want ask,call,answer,thanks)`);
+    if (answered !== null) answerAt[hz] = answered - t0;
+    // once a night: free again this evening → no second one; the next evening → yes
+    if (g.until(freeNow, 120000, hz) && g.R.startGhost("escort")) out.push(`${hz} Hz: a second escort the same evening`);
+    g.clock.now += 24 * 3600 * 1000;
+    if (!g.until(freeNow, 120000, hz) || !g.R.startGhost("escort")) out.push(`${hz} Hz: no escort the next evening`);
+  }
+  if (answerAt[60] && answerAt[120] && Math.abs(answerAt[60] - answerAt[120]) > 100) out.push(`he answers ${answerAt[60]} vs ${answerAt[120]} ms after the start at 60 / 120 Hz`);
+
+  // 2) When it may start: the evening only, not at bedtime, not while a window covers the room
+  let g = make({ at: [15, 0] });
+  g.run(300);
+  if (g.R.startGhost("escort")) out.push("an escort started at 15:00");
+  g = make({ at: [23, 0] });
+  g.run(300);
+  if (g.R.startGhost("escort")) out.push("an escort started at 23:00 (bedtime)");
+  g = make({ at: [20, 0], modal: { open: true } });
+  g.run(300);
+  if (g.R.startGhost("escort")) out.push("an escort started under a window (nobody would see it)");
+
+  // 3) It comes by itself in the evening, from Ngọc's idle pauses
+  g = make({ at: [19, 5], seed: 7 });
+  if (!g.until((s) => s.scene.kind === "escort", 15 * 60000)) out.push("no escort by itself in 15 min of evening");
+
+  // 4) At the door: a tap on Khánh = he sings (a "ghost"/hum line, not a chat with Khánh); his feet clear of all decor;
+  //    she shivers while asking unless reduced motion is asked for
+  g = make({ at: [20, 0], placed: allDecor, seed: 3 });
+  g.run(300);
+  g.R.startGhost("escort");
+  if (g.until((s) => s.scene.phase === "wait", 60000)) {
+    g.cells.clear();
+    g.record();
+    ["bong_bed", "bean_bag", "tea_table", "mirror", "cat_tree", "plant", "rug"].forEach((id) => {
+      const d = g.cells.get(`decor:${id}`);
+      const n = d ? [...feetOf(g.cells, "stand:khanh")].filter((i) => d.has(i)).length : 0;
+      if (n) out.push(`Khánh's feet on ${id} (${n} px) while he stands guard`);
+    });
+    const before = g.taps.length;
+    g.tapWho("khanh");
+    const after = g.taps.slice(before);
+    if (after.length !== 1 || after[0].who !== "ghost" || after[0].kind !== "hum") out.push(`a tap on Khánh at the door reported ${JSON.stringify(after)} (want one ghost/hum, no chat)`);
+    if (!snap(g).look.khanh[1].sing || !(snap(g).ghost.hum > 0)) out.push("tapped at the door, Khánh does not sing");
+    g.run(3500);
+    if (snap(g).ghost.hum !== 0) out.push("he never stops singing");
+  } else out.push("never reached the door with all decor placed");
+  for (const calm of [false, true]) {
+    const h = make({ at: [20, 0], seed: 3, reduceMotion: calm });
+    h.run(300);
+    h.R.startGhost("escort");
+    if (!h.until((s) => s.scene.phase === "ask", 20000)) continue;
+    if (Boolean(snap(h).look.ngoc[1].tremble) === calm) out.push(`reduced motion ${calm}: shiver ${snap(h).look.ngoc[1].tremble}`);
+  }
+
+  // 5) "Ôm anh" at the door brings her back in for a hug; 22:00 ends it and she comes in to go to bed
+  g = make({ at: [20, 0], seed: 3 });
+  g.run(300);
+  g.R.startGhost("escort");
+  if (g.until((s) => s.scene.phase === "wait", 60000)) {
+    g.R.triggerHug();
+    if (snap(g).scene.kind) out.push("\"Ôm anh\" did not end the escort");
+    if (!g.until((s) => s.ngoc.mode === "hug", 15000)) out.push("after \"Ôm anh\" at the door she never came back to hug him");
+  }
+  g = make({ at: [21, 59, 0], seed: 3 });
+  g.run(300);
+  g.R.startGhost("escort");
+  if (g.until((s) => s.scene.phase === "wait", 60000)) {
+    if (!g.until((s) => s.bedtime, 60000)) out.push("never reached 22:00");
+    else if (snap(g).scene.kind) out.push("22:00 did not end the escort");
+    else if (!g.until((s) => s.ngoc.mode === "sleep", 30000)) out.push("after 22:00 she never came in to bed");
+  }
+
+  // 6) Nothing pays: lines only (the "ghost" branch of speakRoomMoment), never under a window; every line exists
+  const speak = extractFunction(app, "speakRoomMoment");
+  const branch = speak.slice(speak.indexOf('who === "ghost"'));
+  if (!/const ROOM_MOMENTS = \[[^\]]*"ghost"/.test(app)) out.push("ghost lines are not routed to speakRoomMoment");
+  if (/addRewards|state\.(candy|xp)|grant/.test(speak)) out.push("speakRoomMoment pays something");
+  if (!/who === "ghost" && \(modal/.test(speak)) out.push("ghost lines are not held back under a window");
+  if (!/DATA\.ghostLines/.test(branch)) out.push("the ghost branch does not read GAME_DATA.ghostLines");
+  ["ask", "call", "answer", "hum", "thanks"].forEach((k) => {
+    const lines = (data.ghostLines || {})[k] || [];
+    if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
+    if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
+  });
+  return out;
+})());
+
 async function weatherCachingProblems() {
   const vm = require("vm");
   const out = [];

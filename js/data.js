@@ -233,8 +233,40 @@ window.GAME_DATA = {
     { id: "star", group: "Ngoài cửa sổ", emoji: "🌠", name: "Ước sao băng", hint: "Ngắm trời đêm thật kỹ" },
     { id: "rainbow", group: "Ngoài cửa sổ", emoji: "🌈", name: "Cầu vồng sau mưa", hint: "Đợi một cơn mưa tạnh" },
     { id: "sparrow", group: "Ngoài cửa sổ", emoji: "🐦", name: "Chim sẻ ghé thăm", hint: "Thỉnh thoảng nhìn bậu cửa sổ" },
-    { id: "butterfly", group: "Ngoài cửa sổ", emoji: "🦋", name: "Bướm đậu chậu cây", hint: "Có một vị khách nhỏ hay ghé chậu cây" }
+    { id: "butterfly", group: "Ngoài cửa sổ", emoji: "🦋", name: "Bướm đậu chậu cây", hint: "Có một vị khách nhỏ hay ghé chậu cây" },
+    { id: "escort", group: "Ngọc sợ ma", emoji: "🔦", name: "Anh canh cửa cho em", hint: "Buổi tối, ghé phòng và đợi một lát" },
+    { id: "hum", group: "Ngọc sợ ma", emoji: "🎶", name: "Hát cho em đỡ sợ", hint: "Chạm vào anh Khánh lúc anh đang đứng canh cửa" }
   ],
+  // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
+  // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
+  // thanks = she runs back and hugs him. Agent-written (section 22 of noi-dung-can-duyet.md).
+  ghostLines: {
+    ask: [
+      "Anh ơi… đi ra ngoài với em tí được không? Tối om thế này em sợ ma lắm 🥺",
+      "Anh đứng canh cửa cho em nhé, em đi tí thôi… đừng bỏ em đấy 🥺",
+      "Anh cầm đèn đi cùng em ra ngoài với, em không dám đi một mình đâu…"
+    ],
+    call: [
+      "Anh ơi… anh còn đứng đấy không đấy?",
+      "Anh đừng đi đâu đấy nhé! Nói gì đi cho em đỡ sợ…",
+      "Anh ơi, đèn vẫn sáng đấy chứ? Em nghe thấy tiếng gì lạ lắm…"
+    ],
+    answer: [
+      "Anh đây, anh vẫn đứng ngay cửa này, em cứ từ từ nhé 🔦",
+      "Có anh đứng đây rồi, ma nào dám lại gần em 💪",
+      "Anh đây mà, đèn vẫn sáng, anh không đi đâu cả"
+    ],
+    hum: [
+      "♪ La la la… anh vẫn đứng đây này… ♪ (anh Khánh hát to lên cho em yên tâm)",
+      "♪ Tò te tí te… ♪ Anh hát dở thế này thì ma cũng phải chạy mất dép 😆",
+      "♪ Hừm hừm hừm… ♪ Em nghe thấy anh hát chưa? Anh vẫn đứng đây nhé 🎶"
+    ],
+    thanks: [
+      "Xong rồi! Có anh canh cửa nên em chẳng sợ gì cả 🥰",
+      "Cảm ơn anh nhé, mai em vẫn gọi anh đi cùng đấy 🥰",
+      "Hú hồn… ôm anh cái cho hết sợ đã 🥰"
+    ]
+  },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
   // afternoon; Bông's evening zoomies and cardboard box): lines only, they pay nothing
   routineLines: {
