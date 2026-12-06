@@ -72,10 +72,11 @@ window.RoomScene = (() => {
   // slow-blinks back (a cat's "I love you"); drag her → she is picked up (legs dangling) and goes where she is dropped:
   // on the bed she naps, under the goldfish bowl she watches the fish, on the cat tree she naps on top, anywhere else she
   // falls to the floor and lands on her feet. Pays nothing. Hold / fall timing in fixed steps.
+  // A finger held 0.5 s on Khánh (awake) opens the couple-gesture list instead (app.js "couplePicker").
   const HOLD_STEPS = 30;
   const BLINK_STEPS = 120;
   const DRAG_START = 6; // canvas px the finger must move before she is picked up
-  const drag = { active: false, id: null, sx: 0, sy: 0, held: 0, blinked: false, carrying: false };
+  const drag = { active: false, id: null, sx: 0, sy: 0, held: 0, fired: false, carrying: false, target: "" };
   let suppressClickUntil = 0; // the click that follows a hold / drag is not a tap
 
   // Ngọc: wanders the room; "Ôm anh" sends her to Khánh for a hug (mode: wander | toKhanh | hug)
@@ -135,7 +136,27 @@ window.RoomScene = (() => {
     clock: { x0: 60, x1: 78, y0: 57, y1: 76 }, // wall_clock tap area
     bowl: { x0: 126, x1: 144, y0: 76, y1: 92 } // fish_bowl tap area
   };
-  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900 };
+  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0 };
+
+  // ---------- Couple gestures (cử chỉ thân mật): picked from the list that opens when a finger is held on Khánh ----------
+  // Each unlocks at an intimacy level (GAME_DATA.coupleActions; app.js checks the level). Nothing pays. They run as
+  // activities (mode "scene"), so "Ôm anh", thunder, 22:00 and the rest end them like any other. Ngọc comes over to his
+  // side (scene.side +1 = she stands on his right), then:
+  //   five = đập tay (a clap, sparkles) · pat = xoa đầu (his hand on her head, she shuts her eyes) · kiss = thơm má (on
+  //   tiptoe, a heart, he goes red, she hides her face) · slowdance = nhảy chậm (the hug sprite swaying, notes) ·
+  //   backhug = ôm từ phía sau (he hugs her from behind) · piggy = cõng (he carries her to one end of the room and back)
+  // gap = how far from Khánh she stands, act = steps the gesture lasts (piggy goes by distance instead).
+  const COUPLE = {
+    five: { gap: 22, act: 110 },
+    pat: { gap: 16, act: 200 },
+    kiss: { gap: 12, act: 160 },
+    slowdance: { gap: 11, act: 480 },
+    backhug: { gap: 7, act: 330 },
+    piggy: { gap: 12, act: 0 }
+  };
+  const FIVE_CLAP = 24; // steps into "act" when their hands meet
+  const KISS_AT = 20; // ... when her lips reach his cheek
+  const COUPLE_SPOT = { min: 92, max: 156 }; // the middle of the pair stays on the open floor
   const pendingOutfits = []; // who changed clothes: goes to the mirror once no modal covers the room
   // Thunderstorm (weather codes 95/96/99): a clap every 12–27 s; Ngọc jumps and runs to Khánh for a hug
   const storm = { next: 300, flash: 0, lastSpeech: -1e9 };
@@ -338,17 +359,39 @@ window.RoomScene = (() => {
     return Math.abs(p.x - bong.x) <= 14 && p.y >= bong.y - 20 && p.y <= bong.y + 6;
   }
 
+  // Khánh awake and up (not in bed, not getting in or out of it): a finger held on him opens the gesture list
+  function khanhHoldable() {
+    return !isBedtime() && (khanh.mode === "free" || khanh.mode === "scene");
+  }
+
+  function onKhanhStanding(p) {
+    return Math.abs(p.x - khanh.x) <= 16 && p.y >= khanh.y - 36 && p.y <= khanh.y + 6;
+  }
+
+  function onNgocStanding(p) {
+    return ngoc.mode !== "sleep" && Math.abs(p.x - ngoc.x) <= 12 && p.y >= ngoc.y - 32 && p.y <= ngoc.y + 4;
+  }
+
   function handlePointerDown(e) {
     if (e.button > 0 || drag.active) return;
     const p = canvasPoint(e);
-    if (!bongGrabbable() || !onBongStanding(p)) return;
-    Object.assign(drag, { active: true, id: e.pointerId, sx: p.x, sy: p.y, held: 0, blinked: false, carrying: false });
+    let target = "";
+    if (bongGrabbable() && onBongStanding(p)) target = "bong";
+    // (a tap where Ngọc and Khánh overlap is hers, so a hold there is too, unless they are mid-gesture)
+    else if (khanhHoldable() && onKhanhStanding(p) && (COUPLE[scene.kind] || !onNgocStanding(p))) target = "khanh";
+    if (!target) return;
+    Object.assign(drag, { active: true, id: e.pointerId, sx: p.x, sy: p.y, held: 0, fired: false, carrying: false, target });
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not every browser / test canvas has it */ }
   }
 
   function handlePointerMove(e) {
     if (!drag.active || e.pointerId !== drag.id) return;
     const p = canvasPoint(e);
+    if (drag.target === "khanh") {
+      // a hold, not a drag: a finger that moves away lets go (and the page may scroll again)
+      if (!drag.fired && Math.hypot(p.x - drag.sx, p.y - drag.sy) >= DRAG_START) drag.active = false;
+      return;
+    }
     if (!drag.carrying) {
       if (Math.hypot(p.x - drag.sx, p.y - drag.sy) < DRAG_START || !bongGrabbable()) return;
       pickUpBong();
@@ -361,7 +404,7 @@ window.RoomScene = (() => {
   function handlePointerUp(e) {
     if (!drag.active || e.pointerId !== drag.id) return;
     if (drag.carrying) dropBong();
-    if (drag.carrying || drag.blinked) suppressClickUntil = performance.now() + 500;
+    if (drag.carrying || drag.fired) suppressClickUntil = performance.now() + 500;
     drag.active = false;
     drag.carrying = false;
   }
@@ -811,6 +854,8 @@ window.RoomScene = (() => {
 
   function endScene(smile = true) {
     if (!scene.kind) return;
+    // stopped while she rides on his back: she slides down beside him
+    if (scene.kind === "piggy" && scene.phase !== "gather") ngoc.x = Math.max(70, Math.min(180, khanh.x + (khanh.x > 130 ? -12 : 12)));
     if (ngoc.mode === "scene") endNgocActivity(smile);
     if (khanh.mode === "scene") {
       khanh.mode = "free";
@@ -977,7 +1022,106 @@ window.RoomScene = (() => {
         if (scene.timer % 40 === 10) spawnSparkle(hasMirror ? 229 : p.x + 8, hasMirror ? 116 : p.y - 34);
         if (scene.timer >= 200) endScene(true);
       }
+    } else if (COUPLE[scene.kind]) {
+      updateCouple();
     }
+  }
+
+  // A couple gesture from the picker (app.js has checked the level). Ends whatever they were doing, like "Ôm anh".
+  // Returns { ok, reason } (reason "bedtime" when they are asleep / off to bed, "unknown" for a bad kind).
+  function startCouple(kind) {
+    if (!COUPLE[kind]) return { ok: false, reason: "unknown" };
+    const offToBed = (p) => p.mode === "sleep" || p.mode === "toBed";
+    if (isBedtime() || offToBed(khanh) || offToBed(ngoc)) return { ok: false, reason: "bedtime" };
+    endScene(false);
+    if (ngoc.mode !== "wander") endNgocActivity(false);
+    welcome.active = false;
+    welcome.long = false;
+    if (khanh.mode === "stretch") khanh.mode = "free";
+    khanh.puff = 0;
+    khanh.puffPending = false;
+    startScene(kind);
+    scene.side = ngoc.x >= khanh.x ? 1 : -1;
+    const gap = COUPLE[kind].gap;
+    const mid = Math.max(COUPLE_SPOT.min, Math.min(COUPLE_SPOT.max, Math.round((khanh.x + ngoc.x) / 2)));
+    scene.goal = Math.round(mid - (scene.side * gap) / 2); // Khánh's spot; hers is goal + side * gap
+    return { ok: true };
+  }
+
+  function coupleAct() {
+    if (onInteractFn) onInteractFn("couple", { kind: scene.kind });
+  }
+
+  function updateCouple() {
+    const c = COUPLE[scene.kind];
+    const s = scene.side;
+    const t = scene.timer;
+    const midX = () => Math.round((khanh.x + ngoc.x) / 2);
+    if (scene.phase === "gather") {
+      const a = khanhWalkTo(scene.goal, 0.5);
+      const b = ngocArrive(scene.goal + s * c.gap, 0.7);
+      if (a && b) {
+        scene.phase = scene.kind === "piggy" ? "hop" : "act";
+        scene.timer = 0;
+        ngoc.dir = -s;
+        coupleAct();
+      }
+      return;
+    }
+    const kind = scene.kind;
+    if (kind === "piggy") {
+      if (scene.phase === "hop") {
+        // she hops onto his back
+        if (t === 1) {
+          ngoc.x = khanh.x;
+          scene.home = Math.round(khanh.x);
+        }
+        if (t >= 24) {
+          scene.phase = "carry";
+          scene.timer = 0;
+          scene.goal = khanh.x > 124 ? COUPLE_SPOT.min : COUPLE_SPOT.max;
+        }
+      } else if (scene.phase === "carry" || scene.phase === "back") {
+        const arrived = khanhWalkTo(scene.goal, 0.4);
+        ngoc.x = khanh.x;
+        if (t % 70 === 35) spawnHeart(khanh.x + 4, khanh.y - 44);
+        if (arrived) {
+          if (scene.phase === "carry") {
+            scene.phase = "back";
+            scene.goal = scene.home;
+          } else {
+            scene.phase = "down";
+            scene.timer = 0;
+            ngoc.x = Math.max(70, Math.min(180, khanh.x + (khanh.x > 130 ? -12 : 12)));
+            ngoc.dir = ngoc.x > khanh.x ? -1 : 1;
+          }
+        }
+      } else if (t >= 45) {
+        endScene(true);
+      }
+      return;
+    }
+    if (kind === "five") {
+      if (t === FIVE_CLAP) {
+        const hx = khanh.x + s * 11;
+        for (let i = 0; i < 4; i++) spawnSparkle(hx + (i - 1.5) * 3, khanh.y - 30 - (i % 2) * 3, i % 2 ? "#FFFFFF" : "#FFE066");
+      }
+    } else if (kind === "pat") {
+      if (t % 60 === 40) spawnHeart(ngoc.x, ngoc.y - 36, "#F49CB8");
+    } else if (kind === "kiss") {
+      if (t === KISS_AT) for (let i = 0; i < 3; i++) spawnHeart(midX(), khanh.y - 34, i === 1 ? "#F49CB8" : "#E46B94");
+    } else if (kind === "slowdance") {
+      if (t % 45 === 10) spawnMusicNote(midX(), khanh.y - 40);
+      if (t % 90 === 60) spawnHeart(midX(), khanh.y - 38);
+    } else if (kind === "backhug") {
+      if (t % 60 === 30) spawnHeart(midX(), khanh.y - 38);
+    }
+    if (t >= c.act) endScene(true);
+  }
+
+  // Ngọc's / Khánh's sprite drawn as one with the other's (slow dance, back hug, piggyback): no hats then
+  function coupleCombined() {
+    return (scene.kind === "slowdance" || scene.kind === "backhug" || scene.kind === "piggy") && scene.phase !== "gather" && scene.phase !== "down";
   }
 
   // Where to stand in front of the mirror: left of the tea table when the table stands in front of the mirror
@@ -1479,10 +1623,15 @@ window.RoomScene = (() => {
       bong.stateTimer--;
       if (bong.stateTimer === 0) bong.state = "idle";
     }
-    // a finger held still on her for 0.5 s: she slow-blinks back
-    if (drag.active && !drag.carrying && !drag.blinked && ++drag.held >= HOLD_STEPS) {
-      drag.blinked = true;
-      if (bongGrabbable()) {
+    // a finger held still on her for 0.5 s: she slow-blinks back (on Khánh: the gesture list opens)
+    if (drag.active && !drag.carrying && !drag.fired && ++drag.held >= HOLD_STEPS) {
+      drag.fired = true;
+      if (drag.target === "khanh") {
+        if (khanhHoldable()) {
+          spawnHeart(khanh.x, khanh.y - 36);
+          if (onInteractFn) onInteractFn("couplePicker");
+        }
+      } else if (bongGrabbable()) {
         bong.blink = BLINK_STEPS;
         if (bong.mode === "free") {
           bong.targetX = bong.x;
@@ -2628,7 +2777,7 @@ window.RoomScene = (() => {
       khanh: view(khanh),
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
-      scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated() },
+      scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
       look: { khanh: khanhLook(), ngoc: ngocLook() },
       storm: { flash: storm.flash, next: storm.next },
       fishScare,
@@ -2670,6 +2819,13 @@ window.RoomScene = (() => {
       }
       if (scene.kind === "photo" && ph === "shoot") return ["idle", { prop: "camera" }];
       if (scene.kind === "mirror" && ph === "admire") return ["pose", {}];
+      if (COUPLE[scene.kind] && ph !== "gather") {
+        const t = scene.timer;
+        if (scene.kind === "five") return t < 60 ? ["five", { side: scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
+        if (scene.kind === "pat") return ["pat", { side: scene.side }];
+        if (scene.kind === "kiss") return t < KISS_AT ? ["idle", {}] : t < 80 ? ["kissed", {}] : ["happy", {}];
+        if (ph === "down") return ["happy", {}];
+      }
       return ["idle", { walk }];
     }
     const extra = { walk };
@@ -2701,6 +2857,13 @@ window.RoomScene = (() => {
       if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire")) return ["pose", {}];
+      if (COUPLE[scene.kind] && ph !== "gather") {
+        const t = scene.timer;
+        if (scene.kind === "five") return t < 60 ? ["five", { side: -scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
+        if (scene.kind === "pat") return ["patted", {}];
+        if (scene.kind === "kiss") return t < 80 ? ["kiss", { side: -scene.side }] : ["shy", {}];
+        if (ph === "down") return ["happy", {}];
+      }
       return [ngoc.state === "walk" ? "walk" : "idle", {}];
     }
     if (ngoc.mode === "read") return ["read", { wait: ngoc.wait > 0 }];
@@ -2821,6 +2984,7 @@ window.RoomScene = (() => {
     //    getting in, the standing sprite fades out at the bedside as the sleeper fades in.
     const hugging = ngoc.mode === "hug";
     const sitting = seated();
+    const combined = coupleCombined();
     const onLap = bong.mode === "toy" && bong.toy === "lap" && bong.phase === "lap";
     const onPerch = bong.mode === "toy" && (bong.toy === "tree" || bong.toy === "bed") && bong.phase === "nap";
     const [kState, kExtra] = khanhLook();
@@ -2833,7 +2997,29 @@ window.RoomScene = (() => {
       fn();
       ctx.globalAlpha = 1;
     };
-    const people = sitting
+    const s = scene.side;
+    const coupleSprite = !COUPLE[scene.kind] || scene.phase === "gather" ? null
+      : scene.kind === "slowdance"
+      ? () => {
+        // the hug sprite, swaying slowly from side to side
+        const sway = Math.round(Math.sin(scene.timer * 0.045));
+        PixelSprites.drawHugCouple(ctx, Math.round(khanh.x + s * 5 + sway), khanh.y + 1, frame, s < 0, worn.khanh, worn.ngoc);
+      }
+      : scene.kind === "backhug"
+      ? () => PixelSprites.drawBackHug(ctx, ngoc.x, ngoc.y, frame, -s, worn.khanh, worn.ngoc)
+      : scene.kind === "piggy" && scene.phase !== "down"
+      ? () => PixelSprites.drawPiggyback(ctx, khanh.x, khanh.y, frame, worn.khanh, worn.ngoc, { walk: khanh.walking })
+      : scene.kind === "pat"
+      ? () => {
+        // his arm goes over her: Khánh, Ngọc, then his hand on her head
+        PixelSprites.drawKhanh(ctx, khanh.x, khanh.y, kState, frame, worn.khanh, kExtra);
+        PixelSprites.drawNgoc(ctx, ngoc.x, ngoc.y, nDir, nState, frame, worn.ngoc, nExtra);
+        PixelSprites.drawPatHand(ctx, khanh.x, khanh.y, s, frame, worn.khanh);
+      }
+      : null;
+    const people = coupleSprite
+      ? [{ y: ngoc.y, draw: coupleSprite }]
+      : sitting
       ? [{
         // squeezed together on the bean bag (one sprite, like the hug); tea in their hands at tea time
         y: 181,
@@ -2903,7 +3089,7 @@ window.RoomScene = (() => {
     }
 
     // Ngọc's festive hat (birthdays & Noel), placed on top of her hair (not while she is in bed)
-    if (!hugging && !sitting && ngoc.mode !== "sleep" && (specialDay === "ngoc" || specialDay === "khanh" || specialDay === "noel")) {
+    if (!hugging && !sitting && !combined && ngoc.mode !== "sleep" && (specialDay === "ngoc" || specialDay === "khanh" || specialDay === "noel")) {
       const px = PixelSprites.px;
       const nbob = PixelSprites.ngocBob(nState, frame, nExtra);
       const nx = Math.round(ngoc.x + PixelSprites.ngocSway(nState, frame));
@@ -2922,7 +3108,7 @@ window.RoomScene = (() => {
 
     // Cute tiny party hat on Khánh Mini during birthdays! During a hug his head is the profile one in drawHugCouple
     // (centre 2 px towards Ngọc, same 48-frame squeeze bob), so the hat follows that head instead.
-    const khanhStanding = khanh.mode !== "sleep" && !sitting;
+    const khanhStanding = khanh.mode !== "sleep" && !sitting && !combined;
     const kSway = PixelSprites.khanhSway(kState, frame);
     const kBob = PixelSprites.khanhBob(kState, frame, kExtra);
     if ((specialDay === "ngoc" || specialDay === "khanh") && khanhStanding) {
@@ -3050,6 +3236,8 @@ window.RoomScene = (() => {
     welcomeBack,
     snapshot,
     startSky, // tests: a rare sight now, if it fits
+    startCouple, // a couple gesture from the picker: { ok, reason }
+    COUPLE_KINDS: Object.keys(COUPLE),
     showOutfit,
     startActivity
   };

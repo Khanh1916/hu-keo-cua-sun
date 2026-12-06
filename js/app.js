@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lastBackupReminder: "",
     nextMeetDate: "", // "YYYY-MM-DD" of the next time they meet (set in Cài đặt); drives the wall calendar
     meetGreetedDate: "", // meeting day whose greeting was already shown
+    coupleTipSeen: false, // the one-time "giữ tay lên anh Khánh" tip for the couple gestures was shown
     dailyAnswers: {}, // "YYYY-MM-DD" -> { q: question index, text } for "Câu hỏi hôm nay" (last 90 days kept)
     moodLog: {}, // "YYYY-MM-DD" -> last mood jar opened that day (miss | tired | sad | playful)
     dailyInteractions: {
@@ -96,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let state = loadState();
   let speechTimeout = null;
   let pendingWelcomeDays = 0; // days away before this visit (≥ 2 → a welcome-back hug, see greetWelcomeBack)
+  let couplePickerOpenedAt = 0; // a ghost click right after the hold that opened the gesture list must not close it
   let toastTimeout = null;
   let currentJarKey = null;
   const lastNoteIdx = {};
@@ -159,14 +161,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // UI Helpers
-  function showToast(msg) {
+  function showToast(msg, ms = 2800) {
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.classList.remove("hidden");
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
       el.classList.add("hidden");
-    }, 2800);
+    }, ms);
   }
 
   function showSpeech(speaker, text) {
@@ -199,6 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function addRewards(xpGain, candyGain) {
     state.candy += candyGain;
     state.xp += xpGain;
+    const levelBefore = state.level;
 
     let leveledUp = false;
     while (state.xp >= xpNeededForLevel(state.level)) {
@@ -210,7 +213,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (leveledUp) {
       AudioManager.playLevelUp();
-      showToast(`🎉 Lên Cấp ${state.level} thân mật! Tặng em +10 🍬`);
+      // a couple gesture unlocked by this level (held finger on Khánh in the room)
+      const unlocked = (DATA.coupleActions || []).filter((a) => a.level > levelBefore && a.level <= state.level);
+      const news = unlocked.length ? ` Mở cử chỉ mới: ${unlocked.map((a) => `${a.emoji} ${a.name}`).join(", ")} (giữ tay lên anh Khánh)` : "";
+      showToast(`🎉 Lên Cấp ${state.level} thân mật! Tặng em +10 🍬${news}`, news ? 5500 : 2800);
     }
 
     checkAchievements();
@@ -1350,6 +1356,11 @@ document.addEventListener("DOMContentLoaded", () => {
           di.lastTalkAt = now;
           addRewards(6, 2);
         }
+        maybeCoupleTip();
+      } else if (who === "couplePicker") {
+        openCouplePicker();
+      } else if (who === "couple") {
+        speakCouple(detail.kind);
       } else if (who === "bong") {
         handlePetBong(detail.asleep);
       } else if (who === "ngoc" && detail.reading) {
@@ -1395,6 +1406,64 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   );
+
+  // ---------- Couple gestures (cử chỉ thân mật): hold a finger on Khánh in the room → this list ----------
+  // Each one unlocks at an intimacy level (GAME_DATA.coupleActions) and the room plays it (RoomScene.startCouple).
+  // Nothing pays: the reward is the moment itself (and the next level has a new one).
+  function openCouplePicker() {
+    const grid = document.getElementById("coupleGrid");
+    grid.textContent = "";
+    (DATA.coupleActions || []).forEach((a) => {
+      const open = state.level >= a.level;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "couple-btn pixel-btn btn-cream" + (open ? "" : " locked");
+      btn.disabled = !open;
+      btn.setAttribute("aria-label", open ? a.name : `${a.name}: mở ở cấp ${a.level}`);
+      const icon = document.createElement("span");
+      icon.className = "couple-emoji";
+      icon.textContent = open ? a.emoji : "🔒";
+      const name = document.createElement("span");
+      name.className = "couple-name";
+      name.textContent = a.name;
+      btn.append(icon, name);
+      if (!open) {
+        const lock = document.createElement("span");
+        lock.className = "couple-lock";
+        lock.textContent = `Cấp ${a.level}`;
+        btn.append(lock);
+      } else {
+        btn.addEventListener("click", () => chooseCouple(a.id));
+      }
+      grid.appendChild(btn);
+    });
+    couplePickerOpenedAt = performance.now();
+    openModal("modalCouple");
+  }
+
+  function chooseCouple(id) {
+    closeModal("modalCouple");
+    const res = RoomScene.startCouple(id);
+    if (!res.ok) {
+      const lines = (DATA.coupleLines || {}).bedtime || ["Khuya rồi, mai mình làm nhé 😴"];
+      showSpeech("Anh Khánh 😴", pickRandom(lines).item);
+    }
+  }
+
+  // The room calls this when the gesture really starts (they are side by side)
+  function speakCouple(kind) {
+    const lines = (DATA.coupleLines || {})[kind];
+    if (!lines || !lines.length) return;
+    showSpeech(kind === "kiss" ? "Anh Khánh 😳" : "Anh Khánh 💞", pickRandom(lines).item);
+  }
+
+  // Once ever, after a tap on Khánh: how to open the list (it is only a long press, so say so)
+  function maybeCoupleTip() {
+    if (state.coupleTipSeen) return;
+    state.coupleTipSeen = true;
+    saveState();
+    setTimeout(() => showToast("💡 Mẹo: giữ tay lên anh Khánh để chọn cử chỉ thân mật 💞"), 1800);
+  }
 
   // Arcade Hub Setup (6 Mini-Games)
   let activeGameKey = "catch";
@@ -2088,6 +2157,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".modal-backdrop").forEach((bd) => {
     bd.addEventListener("click", (e) => {
       if (e.target === bd) {
+        if (bd.id === "modalCouple" && performance.now() - couplePickerOpenedAt < 400) return;
         closeModal(bd.id); // same cleanup as the ✕ button (stop games / speech)
       }
     });

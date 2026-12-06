@@ -145,6 +145,54 @@ window.GAME_DATA = {
       "(Chú bướm giật mình chao một vòng rồi bay vụt ra ngoài 🦋💨)"
     ]
   },
+  // Couple gestures (2026-12-06): hold a finger on Khánh in the room → a list; each one unlocks at an intimacy level
+  // (ascending; ids are the room's RoomScene.COUPLE_KINDS). Nothing pays. who = who speaks when it starts.
+  // Agent-written copy (section 20 of noi-dung-can-duyet.md).
+  coupleActions: [
+    { id: "five", name: "Đập tay", emoji: "🙌", level: 1 },
+    { id: "pat", name: "Xoa đầu", emoji: "🤲", level: 3 },
+    { id: "kiss", name: "Thơm má", emoji: "💋", level: 5 },
+    { id: "slowdance", name: "Nhảy chậm", emoji: "💃", level: 8 },
+    { id: "backhug", name: "Ôm từ phía sau", emoji: "🫂", level: 12 },
+    { id: "piggy", name: "Cõng em", emoji: "🎒", level: 16 }
+  ],
+  coupleLines: {
+    five: [
+      "Đập tay cái nào! Team mình là nhất 🙌",
+      "Bộp! Tay em bé xíu mà đập đau phết đấy 😆",
+      "Hôm nay em giỏi lắm, đập tay phát ăn mừng nào!"
+    ],
+    pat: [
+      "Ngoan nào, để anh xoa đầu cái 🥰",
+      "Đầu tròn tròn xinh xinh, xoa mãi không chán",
+      "Em vất vả rồi, anh xoa đầu cho đỡ mệt nhé"
+    ],
+    kiss: [
+      "Ơ… tự nhiên thơm má anh à? Thêm cái nữa đi 😳",
+      "Má anh đỏ hết lên rồi đây này 😳",
+      "Được thơm thế này thì anh đứng im cả ngày cũng được"
+    ],
+    slowdance: [
+      "Nhạc chậm, mình nhảy một bài nhé 🎶",
+      "Cứ giẫm chân anh thoải mái, anh không kêu đâu",
+      "Nhảy với em thì bài nào cũng thành bài anh thích nhất"
+    ],
+    backhug: [
+      "Bắt được em rồi nhé, đứng im cho anh ôm tí 🫂",
+      "Ôm từ đằng sau thế này thì em hết đường chạy nhé",
+      "Cho anh tựa vào một tí, hôm nay anh nhớ em lắm"
+    ],
+    piggy: [
+      "Lên đây anh cõng một vòng nào! Bám chắc vào nhé 🎒",
+      "Em nhẹ như bông ấy, cõng cả ngày cũng được",
+      "Đi đâu cũng được, miễn là em ở trên lưng anh"
+    ],
+    // asked while they are asleep / off to bed
+    bedtime: [
+      "Khuya rồi, mai mình làm nhé 😴",
+      "Hai đứa đi ngủ rồi, để mai anh chiều em nhé 😴"
+    ]
+  },
   // Gestures on Bông (2026-12-06): hold a finger on her (blink = she slow-blinks back), pick her up (pickup), drop her
   // (drop.<where>: bed / tree = cat tree / fish = under the goldfish bowl / floor). Nothing pays. Agent-written (section 20).
   bongGestureLines: {

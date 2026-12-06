@@ -677,6 +677,46 @@ body {
   line-height: 1.4;
 }
 
+/* Couple gestures (cử chỉ thân mật) */
+.couple-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.couple-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  min-width: 0;
+}
+
+.couple-btn.locked {
+  opacity: 0.55;
+  filter: grayscale(40%);
+  cursor: default;
+}
+
+.couple-emoji {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.couple-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.couple-lock {
+  font-size: 10.5px;
+  color: var(--pink-accent);
+  font-family: var(--font-pixel);
+}
+
 /* Food Grid */
 .food-grid {
   display: grid;

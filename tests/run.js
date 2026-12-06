@@ -2274,6 +2274,158 @@ check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stare
   return out;
 })());
 
+check("couple gestures: a held finger on Khánh opens the list; each gesture plays and ends (60 Hz = 120 Hz); levels gate them; nothing pays", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const acts = data.coupleActions || [];
+  const lines = data.coupleLines || {};
+
+  // Data: the list matches the room, levels ascend from 1, every gesture has lines
+  const kinds = make({ at: [10, 0] }).R.COUPLE_KINDS || [];
+  if (acts.map((a) => a.id).join() !== kinds.join()) out.push(`coupleActions ${acts.map((a) => a.id)} vs room ${kinds}`);
+  if (!acts.length || acts[0].level !== 1) out.push("the first gesture must be open from level 1");
+  acts.forEach((a, i) => {
+    if (!a.name || !a.emoji) out.push(`gesture ${a.id} needs a name and an emoji`);
+    if (i && a.level <= acts[i - 1].level) out.push(`gesture levels must ascend (${acts[i - 1].id} ${acts[i - 1].level} → ${a.id} ${a.level})`);
+    if ((lines[a.id] || []).length < 3) out.push(`coupleLines.${a.id} needs ≥ 3 lines`);
+  });
+  if (!(lines.bedtime || []).length) out.push("coupleLines.bedtime missing");
+
+  // A finger held 0.6 s on Khánh: the list opens once and the click after it is swallowed; a quick tap is a chat
+  const apart = (g) => g.until((x) => x.khanh.mode === "free" && Math.abs(x.ngoc.x - x.khanh.x) > 30, 30000);
+  let g = make({ at: [10, 0], seed: 5 });
+  g.run(300);
+  if (!apart(g)) out.push("Ngọc and Khánh never stood apart");
+  let p = snap(g).tap.khanh;
+  g.pointer("pointerdown", p);
+  g.run(600);
+  g.pointer("pointerup", p);
+  g.tap(p);
+  let ks = g.taps.filter((x) => x.who === "khanh" || x.who === "couplePicker").map((x) => x.who);
+  if (ks.join() !== "couplePicker") out.push(`holding Khánh reported ${ks} (want couplePicker, no chat)`);
+  g.run(1000);
+  apart(g);
+  p = snap(g).tap.khanh;
+  g.pointer("pointerdown", p);
+  g.run(150);
+  g.pointer("pointerup", p);
+  g.tap(p);
+  ks = g.taps.filter((x) => x.who === "khanh" || x.who === "couplePicker").map((x) => x.who);
+  if (ks.join() !== "couplePicker,khanh") out.push(`a quick tap on Khánh reported ${ks.slice(1)} (want one chat)`);
+  // a finger that slides off is not a hold
+  apart(g);
+  p = snap(g).tap.khanh;
+  g.pointer("pointerdown", p);
+  g.pointer("pointermove", { x: p.x + 9, y: p.y + 4 });
+  g.run(700);
+  g.pointer("pointerup", { x: p.x + 9, y: p.y + 4 });
+  if (g.taps.filter((x) => x.who === "couplePicker").length !== 1) out.push("a finger sliding off Khánh still opened the list");
+  // asleep: no list
+  const night = make({ at: [23, 30] });
+  night.run(300);
+  p = snap(night).tap.khanh;
+  night.pointer("pointerdown", p);
+  night.run(700);
+  night.pointer("pointerup", p);
+  if (night.taps.some((x) => x.who === "couplePicker")) out.push("holding Khánh asleep opened the gesture list");
+  const refused = night.R.startCouple("five");
+  if (!refused || refused.ok || refused.reason !== "bedtime") out.push(`startCouple at 23:30 → ${JSON.stringify(refused)} (want bedtime)`);
+  const bad = make({ at: [10, 0] }).R.startCouple("nope");
+  if (!bad || bad.ok || bad.reason !== "unknown") out.push(`startCouple("nope") → ${JSON.stringify(bad)}`);
+
+  // Each gesture: Ngọc comes over, one line when it really starts, the right poses, then back to normal
+  const want = {
+    five: (x, t) => (t < 400 ? x.look.khanh[0] === "five" && x.look.ngoc[0] === "five" : true),
+    pat: (x) => x.look.khanh[0] === "pat" && x.look.ngoc[0] === "patted",
+    kiss: (x, t) => (t > 400 && t < 1200 ? x.look.khanh[0] === "kissed" && x.look.ngoc[0] === "kiss" : true),
+    slowdance: (x) => x.scene.combined,
+    backhug: (x) => x.scene.combined,
+    piggy: (x) => x.scene.phase === "down" || x.scene.combined
+  };
+  const length = {};
+  for (const kind of kinds) {
+    for (const hz of [60, 120]) {
+      const h = make({ at: [10, 0], seed: 7 });
+      h.run(300, hz);
+      h.until((x) => x.khanh.mode === "free" && x.ngoc.mode === "wander", 30000, hz);
+      const r = h.R.startCouple(kind);
+      if (!r || !r.ok) { out.push(`${kind}: startCouple at 10:00 → ${JSON.stringify(r)}`); continue; }
+      if (!h.until((x) => x.scene.kind === kind && x.scene.phase !== "gather", 10000, hz)) { out.push(`${kind}: Ngọc never got to his side`); continue; }
+      const t0 = h.clock.now;
+      let bad = 0, end = null, maxK = 0, minK = 999, minN = 999, maxN = 0, ridden = true, clapped = false;
+      h.hook = (x, now) => {
+        if (end !== null) return;
+        if (!x.scene.kind) { end = now; return; }
+        if (!want[kind](x, now - t0)) bad++;
+        maxK = Math.max(maxK, x.khanh.x); minK = Math.min(minK, x.khanh.x); maxN = Math.max(maxN, x.ngoc.x); minN = Math.min(minN, x.ngoc.x);
+        if (kind === "piggy" && (x.scene.phase === "carry" || x.scene.phase === "back") && x.ngoc.x !== x.khanh.x) ridden = false;
+        if (kind === "five" && x.scene.timer > 30 && x.look.khanh[1] && x.look.khanh[1].clap) clapped = true;
+      };
+      h.run(15000, hz);
+      h.hook = null;
+      length[`${kind}@${hz}`] = end === null ? null : end - t0;
+      if (end === null) { out.push(`${kind} (${hz} Hz) never ended`); continue; }
+      if (bad) out.push(`${kind} (${hz} Hz): ${bad} steps with the wrong pose`);
+      if (hz === 60) {
+        const said = h.taps.filter((x) => x.who === "couple");
+        if (said.length !== 1 || said[0].kind !== kind) out.push(`${kind}: lines reported ${JSON.stringify(said)} (want one)`);
+        if (minK < 80 || maxK > 168 || minN < 68 || maxN > 182) out.push(`${kind}: Khánh ${minK}–${maxK}, Ngọc ${minN}–${maxN} (want them on the open floor)`);
+        if (kind === "piggy" && !ridden) out.push("piggy: Ngọc is not on his back while he walks");
+        if (kind === "piggy" && maxK - minK < 25) out.push(`piggy: Khánh only walked ${maxK - minK} px with her on his back`);
+        if (kind === "five" && !clapped) out.push("five: their hands never met");
+        const z = snap(h);
+        if (z.khanh.mode !== "free" || z.ngoc.mode !== "wander") out.push(`${kind}: afterwards Khánh ${z.khanh.mode} / Ngọc ${z.ngoc.mode}`);
+        if (Math.abs(z.ngoc.x - z.khanh.x) < 6 && kind === "piggy") out.push("piggy: she did not get down beside him");
+      }
+    }
+    const a = length[`${kind}@60`], b = length[`${kind}@120`];
+    if (a && b && Math.abs(a - b) > 60) out.push(`${kind} lasts ${a} vs ${b} ms at 60 / 120 Hz`);
+  }
+  if (length["five@60"] && (length["five@60"] < 1500 || length["five@60"] > 2500)) out.push(`five lasts ${length["five@60"]} ms`);
+  if (length["slowdance@60"] && (length["slowdance@60"] < 7000 || length["slowdance@60"] > 9000)) out.push(`slow dance lasts ${length["slowdance@60"]} ms (want ~8 s)`);
+
+  // "Ôm anh" ends a gesture (she hugs him instead); 22:00 ends one (off to bed)
+  g = make({ at: [10, 0], seed: 7 });
+  g.run(300);
+  g.R.startCouple("backhug");
+  g.until((x) => x.scene.kind === "backhug" && x.scene.phase === "act", 10000);
+  g.R.triggerHug();
+  if (snap(g).scene.kind || snap(g).ngoc.mode !== "toKhanh") out.push(`"Ôm anh" during a back hug: scene ${snap(g).scene.kind}, Ngọc ${snap(g).ngoc.mode}`);
+  g = make({ at: [21, 59, 55], seed: 7 });
+  g.run(100);
+  g.R.startCouple("piggy");
+  let carried = false;
+  g.hook = (x) => { if (x.scene.kind === "piggy" && x.scene.combined && !x.bedtime) carried = true; };
+  g.run(6000);
+  g.hook = null;
+  if (!carried) out.push("the 22:00 check never saw the piggyback start");
+  const z = snap(g);
+  if (z.scene.kind || !["toBed", "sleep"].includes(z.khanh.mode)) out.push(`22:00 during a piggyback: scene ${z.scene.kind}, Khánh ${z.khanh.mode}`);
+  if (Math.abs(z.ngoc.x - z.khanh.x) < 6 && z.ngoc.mode !== "sleep") out.push("22:00 during a piggyback left Ngọc inside Khánh");
+
+  // app.js: the list (textContent, level gate), lines, the tip, the level-up note; nothing pays
+  const fns = ["openCouplePicker", "chooseCouple", "speakCouple", "maybeCoupleTip"].map((n) => [n, extractFunction(app, n)]);
+  fns.forEach(([n, src]) => {
+    if (!src) out.push(`app.js has no ${n}`);
+    else if (/addRewards|state\.candy|state\.xp|grant/.test(src)) out.push(`${n} pays a reward`);
+  });
+  const picker = (fns[0] || [])[1] || "";
+  if (/innerHTML/.test(picker)) out.push("the gesture list is built with innerHTML");
+  if (!/const open = state\.level >= a\.level/.test(picker) || !/btn\.disabled = !open/.test(picker)) out.push("the gesture list does not lock gestures above the level");
+  if (!/RoomScene\.startCouple\(id\)/.test((fns[1] || [])[1] || "")) out.push("choosing a gesture does not start it in the room");
+  const cb = app.slice(app.indexOf("RoomScene.init("), app.indexOf("RoomScene.init(") + 4000);
+  if (!/who === "couplePicker"\) \{\s*openCouplePicker\(\)/.test(cb) || !/who === "couple"\) \{\s*speakCouple\(detail\.kind\)/.test(cb)) out.push("the room's couplePicker / couple are not routed");
+  if (!/bd\.id === "modalCouple" && performance\.now\(\) - couplePickerOpenedAt < 400\) return/.test(app)) out.push("a ghost click after the hold can close the gesture list at once");
+  if (!/coupleTipSeen: false/.test(app)) out.push("coupleTipSeen is not in DEFAULT_STATE");
+  if (!/a\.level > levelBefore && a\.level <= state\.level/.test(extractFunction(app, "addRewards"))) out.push("levelling up does not mention a newly opened gesture");
+  const html = read("index.html");
+  if (!/id="modalCouple"/.test(html) || !/aria-label="Đóng" data-close="modalCouple"/.test(html) || !/id="coupleGrid"/.test(html)) out.push("index.html: #modalCouple with a labelled ✕ and #coupleGrid");
+  ["drawPatHand", "drawBackHug", "drawPiggyback"].forEach((n) => { if (!room.includes(`PixelSprites.${n}(`)) out.push(`the room never draws ${n}`); });
+  if (!/drag\.target === "khanh"/.test(room)) out.push("holding Khánh is not handled");
+  return out;
+})());
+
 // Weather: saved weather younger than 15 min for the same place is reused; city names are cached; "📍 Vị trí" forces.
 async function weatherCachingProblems() {
   const vm = require("vm");

@@ -35,6 +35,10 @@ window.PixelSprites = (() => {
   // wall clock. extra.prop: fan (paper fan by his face) | mug (both hands, extra.sip lifts it, extra.mug = colour) |
   // camera (held up to his eyes) | teapot (arm out to the right, pouring: the stream lands 29 px right of cx).
   // extra.walk = legs step (walking hand in hand).
+  // Couple gestures (cử chỉ thân mật): five = high five, the arm on Ngọc's side (extra.side +1 = she is on his right)
+  // goes up, palm open (extra.clap = their hands touch); pat = only the arm away from her (drawPatHand draws the
+  // other one up beside her head, the hand on top, over her); kissed = she just kissed his cheek: eyes wide, deep blush, a small "o";
+  // embrace = no arms (drawBackHug / drawPiggyback draw them round her), eyes closed, smiling.
   function drawKhanh(ctx, cx, by, state = "idle", frame = 0, outfitId = "", extra = {}) {
     const o = outfitStyle(outfitId);
     const TOP = o.top || "#242229";
@@ -49,8 +53,13 @@ window.PixelSprites = (() => {
     const holding = state === "hold";
     const posing = state === "pose";
     const pointing = state === "point";
+    const fiving = state === "five";
+    const patting = state === "pat";
+    const kissed = state === "kissed";
+    const embracing = state === "embrace";
+    const toRight = (extra.side || 1) > 0; // Ngọc is on his right (viewer's right)
     const prop = extra.prop || "";
-    const lively = state === "happy" || dancing || posing;
+    const lively = state === "happy" || dancing || posing || fiving || patting || embracing;
     const bob = khanhBob(state, frame, extra);
     const x = Math.round(cx - 11 + khanhSway(state, frame));
     const y = Math.round(by - 32 + bob);
@@ -146,6 +155,27 @@ window.PixelSprites = (() => {
       px(ctx, x - 4, y + 5, 1, 1, SKIN); // finger
       watch(x - 2, y + 10);
       rightDown();
+    } else if (fiving) {
+      // high five: upper arm up from the shoulder, forearm and open palm above it; on the clap it leans 1 px to her hand
+      const c = extra.clap ? 1 : 0;
+      if (toRight) {
+        leftDown();
+        px(ctx, x + 18, y + 11, 3, 3, TOP);
+        px(ctx, x + 18 + c, y + 8, 3, 3, FORE);
+        px(ctx, x + 18 + c, y + 5, 3, 3, SKIN);
+      } else {
+        rightDown();
+        px(ctx, x + 1, y + 11, 3, 3, TOP);
+        px(ctx, x + 1 - c, y + 8, 3, 3, FORE);
+        watch(x + 1 - c, y + 9);
+        px(ctx, x + 1 - c, y + 5, 3, 3, SKIN);
+      }
+    } else if (patting) {
+      // the other arm hangs down; the one on her side is drawn over her by drawPatHand
+      if (toRight) leftDown();
+      else rightDown();
+    } else if (embracing) {
+      // arms round Ngọc: drawn by drawBackHug / drawPiggyback
     } else if (holding) {
       // left arm (viewer right) down and out: his hand holds hers
       leftDown();
@@ -248,6 +278,12 @@ window.PixelSprites = (() => {
       // Happy curved eyes behind glasses (eyes squeezed shut while stretching)
       px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 7, 3, 1, "#2B1E1C");
+    } else if (kissed) {
+      // wide eyes behind the glasses
+      px(ctx, x + 6, y + 7, 3, 2, "#2B1E1C");
+      px(ctx, x + 13, y + 7, 3, 2, "#2B1E1C");
+      px(ctx, x + 7, y + 7, 1, 1, "#FFFFFF");
+      px(ctx, x + 14, y + 7, 1, 1, "#FFFFFF");
     } else if (frame % 110 > 105) {
       // Blink
       px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
@@ -271,8 +307,18 @@ window.PixelSprites = (() => {
     px(ctx, x + 12, y + 6, 1, 4, "#181518"); // right inner
     px(ctx, x + 16, y + 6, 1, 4, "#181518"); // right outer
 
+    if (kissed) {
+      // blushing all the way to the ears
+      px(ctx, x + 5, y + 10, 3, 1, "#F27BA0");
+      px(ctx, x + 14, y + 10, 3, 1, "#F27BA0");
+      px(ctx, x + 4, y + 6, 1, 3, "#F27BA0"); // pink ears
+      px(ctx, x + 17, y + 6, 1, 3, "#F27BA0");
+    }
+
     // Mouth
-    if (stretching || (state === "eating" && frame % 12 < 6) || (pointing && frame % 20 < 10)) {
+    if (kissed) {
+      px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // "ơ…"
+    } else if (stretching || (state === "eating" && frame % 12 < 6) || (pointing && frame % 20 < 10)) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // yawn / chewing / talking
     } else if (lively) {
       px(ctx, x + 9, y + 10, 4, 1, "#C65D6B");
@@ -289,12 +335,15 @@ window.PixelSprites = (() => {
     const prop = extra.prop || "";
     if (state === "stretch") return -1;
     if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug") return 0;
+    if (state === "five" || state === "pat" || state === "kissed" || state === "embrace") return 0;
     if (state === "happy" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
 
   function ngocBob(state, frame, extra = {}) {
     if (state === "startle") return -3;
+    if (state === "kiss") return -2;
+    if (state === "five" || state === "patted" || state === "backhugged") return 0;
     if (state === "stretch") return -1;
     if (state === "hold" || extra.prop === "mug") return 0;
     if (state === "happy" || state === "hug" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
@@ -339,6 +388,10 @@ window.PixelSprites = (() => {
   // hold = holds Khánh's hand (he stands 22 px to her left; her hand at x-2..0 / y+17..18); shy = hands over her cheeks,
   // blushing (tapped three times); startle = jumps at a thunderclap, eyes wide; pose = hand on her hip and a V sign by
   // her face, winking (mirror, photo). extra.prop: fan | mug (extra.sip lifts it, extra.mug = colour); extra.walk = steps.
+  // Couple gestures: five = high five, the arm towards Khánh (extra.side -1 = he is on her left) up, palm open
+  // (extra.clap = hands touch); patted = he pats her head: eyes shut, deep blush; kiss = on tiptoe, eyes shut, lips
+  // pursed towards him (extra.side); backhugged = he hugs her from behind: forearms come in front of her (drawBackHug
+  // lays his arms across and puts her hands on them).
   function drawNgoc(ctx, cx, by, dir = 1, state = "idle", frame = 0, outfitId = "", extra = {}) {
     const o = outfitStyle(outfitId);
     const dancing = state === "dance";
@@ -348,8 +401,13 @@ window.PixelSprites = (() => {
     const shy = state === "shy";
     const startled = state === "startle";
     const posing = state === "pose";
+    const fiving = state === "five";
+    const patted = state === "patted";
+    const kissing = state === "kiss";
+    const backhugged = state === "backhugged";
+    const toLeft = (extra.side || -1) < 0; // Khánh is on her left (viewer's left)
     const prop = extra.prop || "";
-    const lively = state === "happy" || state === "hug" || dancing || posing;
+    const lively = state === "happy" || state === "hug" || dancing || posing || fiving || patted || backhugged;
     const bob = ngocBob(state, frame, extra);
     const x = Math.round(cx - 11 + ngocSway(state, frame));
     const y = Math.round(by - 30 + bob);
@@ -380,6 +438,11 @@ window.PixelSprites = (() => {
     px(ctx, x + 12, y + 22 - rUp, 3, 6, LEGS);
     px(ctx, x + 6, y + 28 - lUp, 5, 2, SLIPPER);
     px(ctx, x + 11, y + 28 - rUp, 5, 2, SLIPPER);
+    if (kissing) {
+      // on tiptoe (the whole sprite is 2 px up): only the toes reach the floor
+      px(ctx, x + 7, y + 30, 3, 2, SLIPPER);
+      px(ctx, x + 12, y + 30, 3, 2, SLIPPER);
+    }
 
     if (o.skirt) {
       // Flared skirt (váy) instead of shorts
@@ -460,6 +523,28 @@ window.PixelSprites = (() => {
         px(ctx, x + 19, y + 5, 2, 5, FOREARM);
         px(ctx, x + 19, y + 4, 2, 1, HAND);
       }
+    } else if (fiving) {
+      // high five: sleeve up from the shoulder, forearm and open palm above her head; on the clap it leans 1 px to him
+      const back = extra.clap ? 0 : 1;
+      if (toLeft) {
+        px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+        px(ctx, x + 1, y + 8, 3, 4, TEE);
+        px(ctx, x + 1 + back, y + 3, 2, 5, FOREARM);
+        px(ctx, x + 0 + back, y + 0, 3, 3, HAND);
+        rightDown();
+      } else {
+        leftDown();
+        px(ctx, x + 18, y + 8, 3, 4, TEE);
+        px(ctx, x + 19 - back, y + 3, 2, 5, FOREARM);
+        px(ctx, x + 19 - back, y + 0, 3, 3, HAND);
+      }
+    } else if (backhugged) {
+      // upper arms at her sides, forearms bent in front of her (his arms go across them)
+      px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+      px(ctx, x + 1, y + 13, 3, 3, TEE);
+      px(ctx, x + 3, y + 15, 3, 2, FOREARM);
+      px(ctx, x + 18, y + 12, 3, 4, TEE);
+      px(ctx, x + 16, y + 15, 3, 2, FOREARM);
     } else if (holding) {
       // viewer-left arm out to the side: her hand in his
       px(ctx, x + 2, y + 12, 2, 1, shoulderL);
@@ -583,7 +668,7 @@ window.PixelSprites = (() => {
       px(ctx, x + 6, y + 6, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 5, 2, 2, "#2B1E1C");
       px(ctx, x + 13, y + 5, 1, 1, "#FFFFFF");
-    } else if (lively || shy) {
+    } else if (lively || shy || kissing) {
       px(ctx, x + 6, y + 5, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 5, 3, 1, "#2B1E1C");
     } else if (reading) {
@@ -613,7 +698,7 @@ window.PixelSprites = (() => {
     px(ctx, x + 16, y + 4, 1, 4, FRAME); // right outer
 
     // Blush (má hồng), just under the frames; deeper when shy
-    if (shy) {
+    if (shy || patted || kissing || backhugged) {
       px(ctx, x + 5, y + 8, 3, 2, "#F27BA0");
       px(ctx, x + 14, y + 8, 3, 2, "#F27BA0");
     } else {
@@ -622,7 +707,11 @@ window.PixelSprites = (() => {
     }
 
     // Mouth
-    if (startled) {
+    if (kissing) {
+      // lips pursed towards his cheek
+      px(ctx, toLeft ? x + 8 : x + 12, y + 9, 2, 1, "#D9566E");
+      px(ctx, toLeft ? x + 8 : x + 13, y + 10, 1, 1, "#D9566E");
+    } else if (startled) {
       px(ctx, x + 10, y + 9, 2, 2, "#C65D6B"); // "ối!"
     } else if (lively) {
       px(ctx, x + 9, y + 9, 4, 1, "#C65D6B");
@@ -771,6 +860,151 @@ window.PixelSprites = (() => {
     px(ctx, nx + 4, ny + 19, 3, 1, TEE_FOLD); // sleeve hem, so it reads apart from the tee
     px(ctx, nx - 2, ny + 19, 6, 2, no.longSleeve ? TEE : N_SKIN);
     px(ctx, nx - 3, ny + 19, 1, 2, "#EDBB9C"); // fingertips, flush with the forearm
+  }
+
+  // ---------- Couple gestures (cử chỉ thân mật, unlocked by intimacy level) ----------
+  // Like drawHugCouple, a rectangle mirror around x = cx for the side-swapped version (the room never flips a whole canvas)
+  function mirrorCtx(realCtx, cx) {
+    return {
+      set fillStyle(v) { realCtx.fillStyle = v; },
+      fillRect: (x, y, w, h) => realCtx.fillRect(2 * cx - x - w, y, w, h)
+    };
+  }
+
+  // Xoa đầu: Khánh's arm goes up beside Ngọc's head and his hand rests on top of it (drawn after her). kcx / by =
+  // Khánh's feet, side +1 = she stands 16 px to his right (her floor line is 3 px lower). The hand rubs to and fro.
+  function drawPatHand(realCtx, kcx, by, side = 1, frame = 0, outfitId = "") {
+    const o = outfitStyle(outfitId);
+    const ctx = side < 0 ? mirrorCtx(realCtx, kcx) : realCtx;
+    const SKIN = "#F5C6A5";
+    const FORE = o.longSleeve ? (o.top || "#242229") : SKIN;
+    const x = Math.round(kcx - 11);
+    const y = Math.round(by - 32);
+    const rub = frame % 20 < 10 ? 0 : 1;
+    px(ctx, x + 18, y + 9, 3, 5, o.top || "#242229"); // sleeve, up from the shoulder
+    px(ctx, x + 19, y + 3, 3, 6, FORE); // forearm up past her temple
+    if (!o.longSleeve && side < 0) px(ctx, x + 19, y + 6, 3, 1, "#DCE3EC"); // his watch (right wrist) on this side
+    px(ctx, x + 21 + rub, y + 1, 7, 2, SKIN); // hand flat on top of her head
+    px(ctx, x + 27 + rub, y + 2, 1, 2, "#E7B491"); // fingertips curling over
+    px(ctx, x + 22 + rub, y + 1, 4, 1, "#F9D5BC"); // knuckle light
+  }
+
+  // Ôm từ phía sau: Ngọc in front (ncx), Khánh just behind her and 7 px to one side (side -1 = his head peeks out on
+  // the viewer's left), 2 px further back; his forearms cross in front of her, her hands rest on them. Eyes closed.
+  function drawBackHug(ctx, ncx, by, frame = 0, side = -1, khanhOutfit = "", ngocOutfit = "") {
+    const ko = outfitStyle(khanhOutfit);
+    const no = outfitStyle(ngocOutfit);
+    const kcx = ncx + side * 7;
+    drawKhanh(ctx, kcx, by - 2, "embrace", frame, khanhOutfit, {});
+    drawNgoc(ctx, ncx, by, side, "backhugged", frame, ngocOutfit, {});
+    const SLEEVE = ko.top || "#242229";
+    const FORE = ko.longSleeve ? SLEEVE : "#F5C6A5";
+    const x = Math.round(ncx - 11);
+    const y = Math.round(by - 30);
+    const sway = frame % 60 < 30 ? 0 : 1; // a slow rock
+    // the arm on the far side first, the one on his side on top; each forearm ~8 px, hands clasped at her middle
+    const leftArm = () => {
+      px(ctx, x + 1, y + 12, 3, 3, SLEEVE); // sleeve coming round her side
+      px(ctx, x + 3, y + 14 + sway, 8, 2, FORE);
+      if (!ko.longSleeve) px(ctx, x + 5, y + 14 + sway, 2, 2, "#DCE3EC"); // the watch: his right arm is on the viewer's left
+      px(ctx, x + 10, y + 14 + sway, 2, 2, "#F5C6A5");
+    };
+    const rightArm = () => {
+      px(ctx, x + 18, y + 12, 3, 3, SLEEVE);
+      px(ctx, x + 11, y + 15 + sway, 8, 2, FORE);
+      px(ctx, x + 10, y + 15 + sway, 2, 2, "#F5C6A5");
+    };
+    if (side < 0) { rightArm(); leftArm(); } else { leftArm(); rightArm(); }
+    // her hands on his forearms
+    const HAND = no.longSleeve ? (no.top || "#FFF6EA") : "#EDBB9C";
+    px(ctx, x + 5, y + 15 + sway, 2, 2, HAND);
+    px(ctx, x + 15, y + 16 + sway, 2, 2, HAND);
+    px(ctx, x + 5, y + 16 + sway, 2, 1, "#EDBB9C");
+    px(ctx, x + 15, y + 17 + sway, 2, 1, "#EDBB9C");
+  }
+
+  // Cõng: Khánh carries Ngọc on his back. Her head peeks over his right shoulder (viewer's right), her arms come over
+  // his shoulders and her hands meet on his chest, her knees stick out at his hips with the shins hanging (they swing
+  // while he walks), his hands hold her under the knees. kcx / by = Khánh's feet; extra.walk = his legs step.
+  function drawPiggyback(ctx, kcx, by, frame = 0, khanhOutfit = "", ngocOutfit = "", extra = {}) {
+    const ko = outfitStyle(khanhOutfit);
+    const no = outfitStyle(ngocOutfit);
+    const x = Math.round(kcx - 11);
+    const y = Math.round(by - 32 + (extra.walk && frame % 16 >= 8 ? 1 : 0));
+    const N_SKIN = "#F8D2B8";
+    const N_HAND = "#EDBB9C";
+    const N_HAIR = "#1B1416";
+    const N_HAIR_HI = "#3A2D31";
+    const TEE = no.top || "#FFF6EA";
+    const N_FORE = no.longSleeve ? TEE : N_SKIN;
+    const N_LEGS = no.legs || N_SKIN;
+    const SHORTS = no.skirt || (no.panel ? TEE : "#7FA7C9");
+    const K_TOP = ko.top || "#242229";
+    const BLACK = "#181518";
+    const swing = extra.walk ? (frame % 16 < 8 ? 1 : -1) : 0;
+
+    // ---- Ngọc behind him: head above his right shoulder, tee behind his shoulders ----
+    const hx = x + 9; // her head's left edge: its centre is 6 px right of his, over his right shoulder
+    const hy = y - 6; // her chin rests on his shoulder, just beside his hair
+    px(ctx, x + 8, y + 8, 17, 7, TEE); // her shoulders behind his
+    px(ctx, hx + 2, hy + 0, 10, 1, N_SKIN);
+    px(ctx, hx + 1, hy + 1, 12, 7, N_SKIN);
+    px(ctx, hx + 2, hy + 8, 10, 1, N_SKIN);
+    px(ctx, hx + 4, hy + 9, 6, 1, N_SKIN);
+    px(ctx, hx + 3, hy - 3, 8, 1, N_HAIR); // rounded crown
+    px(ctx, hx + 1, hy - 2, 12, 1, N_HAIR);
+    px(ctx, hx + 0, hy - 1, 14, 2, N_HAIR);
+    px(ctx, hx + 6, hy - 3, 2, 1, N_HAIR_HI);
+    px(ctx, hx + 0, hy + 0, 2, 6, N_HAIR);
+    px(ctx, hx + 12, hy + 0, 2, 6, N_HAIR);
+    // braid over her left shoulder, peeking out behind his
+    px(ctx, hx + 11, hy + 6, 3, 9, N_HAIR);
+    for (let i = 0; i < 4; i++) px(ctx, hx + 11 + (i % 2), hy + 6 + i * 2, 2, 1, N_HAIR_HI);
+    px(ctx, hx + 11, hy + 15, 3, 1, "#F49CB8");
+    // happy closed eyes, big glasses, blush, smile
+    px(ctx, hx + 2, hy + 4, 3, 1, "#2B1E1C");
+    px(ctx, hx + 9, hy + 4, 3, 1, "#2B1E1C");
+    px(ctx, hx + 1, hy + 3, 5, 1, BLACK);
+    px(ctx, hx + 1, hy + 6, 5, 1, BLACK);
+    px(ctx, hx + 1, hy + 3, 1, 4, BLACK);
+    px(ctx, hx + 5, hy + 3, 1, 4, BLACK);
+    px(ctx, hx + 6, hy + 4, 2, 1, BLACK);
+    px(ctx, hx + 8, hy + 3, 5, 1, BLACK);
+    px(ctx, hx + 8, hy + 6, 5, 1, BLACK);
+    px(ctx, hx + 8, hy + 3, 1, 4, BLACK);
+    px(ctx, hx + 12, hy + 3, 1, 4, BLACK);
+    px(ctx, hx + 2, hy + 7, 2, 1, "#F49CB8");
+    px(ctx, hx + 10, hy + 7, 2, 1, "#F49CB8");
+    px(ctx, hx + 5, hy + 8, 4, 1, "#C65D6B");
+
+    // ---- Khánh in front, arms drawn below ----
+    drawKhanh(ctx, kcx, by, "embrace", frame, khanhOutfit, { walk: extra.walk });
+
+    // ---- his upper arms at his sides (the forearms are under her thighs) ----
+    px(ctx, x + 1, y + 14, 3, 4, K_TOP);
+    px(ctx, x + 18, y + 14, 3, 4, K_TOP);
+
+    // ---- her legs round his waist: thighs out over his arms, knees bent, shins hanging (they swing as he walks) ----
+    const leg = (thighX, kneeX, s) => {
+      px(ctx, thighX, y + 17, 5, 3, SHORTS); // thigh in her shorts / skirt
+      px(ctx, thighX + (s < 0 ? 1 : 0), y + 19, 4, 1, no.skirtDk || "#6890B3"); // hem shadow
+      px(ctx, kneeX, y + 17, 3, 3, N_LEGS); // knee
+      px(ctx, kneeX + s * Math.max(0, swing * s), y + 20, 3, 5, N_LEGS); // shin
+      px(ctx, kneeX + s * Math.max(0, swing * s) + (s < 0 ? -1 : 0), y + 25, 4, 2, "#F7B6CC"); // slipper, toe out
+    };
+    leg(x - 1, x - 4, -1);
+    leg(x + 18, x + 23, 1);
+    // his hands just under her knees
+    px(ctx, x - 4, y + 20, 4, 1, "#F5C6A5");
+    px(ctx, x + 22, y + 20, 4, 1, "#F5C6A5");
+    if (!ko.longSleeve) px(ctx, x + 0, y + 20, 2, 1, "#DCE3EC"); // his watch peeking out
+
+    // ---- her arms over his shoulders, hands meeting on his chest ----
+    px(ctx, x + 4, y + 12, 3, 2, TEE); // sleeves on his shoulders
+    px(ctx, x + 15, y + 12, 3, 2, TEE);
+    px(ctx, x + 6, y + 14, 4, 2, N_FORE);
+    px(ctx, x + 12, y + 14, 4, 2, N_FORE);
+    px(ctx, x + 9, y + 14, 4, 2, N_HAND); // clasped hands
   }
 
   // ---------- Bedtime: the pair asleep in the bed on the left of the room ----------
@@ -1796,6 +2030,9 @@ window.PixelSprites = (() => {
     khanhBob,
     ngocBob,
     drawHugCouple,
+    drawPatHand,
+    drawBackHug,
+    drawPiggyback,
     drawMirrorReflection,
     drawBeanBagCouple,
     drawBedSleeper,
