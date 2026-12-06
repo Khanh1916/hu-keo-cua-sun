@@ -1663,10 +1663,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const ARCADE_FIRST_RUN_BONUS = 5;
   // Quán Bánh Mì is outside the mini-game balance above (owner, 2026-12-03): no ARCADE_DAILY_CANDY, no first-run bonus.
   // Its own door: candy earned in the run (1 per 4 orders, +1 per Khánh order, +3 for the daily special) capped per run,
-  // its own daily cap, and a one-off payment when a neighbour becomes khách quen (6 neighbours, 60 in total).
-  const BANHMI_MAX_CANDY = 12;
-  const BANHMI_DAILY_CANDY = 40;
-  const BANHMI_REGULAR_CANDY = 10;
+  // its own daily cap, and a one-off payment when a neighbour becomes khách quen (6 neighbours, 90 in total).
+  const BANHMI_MAX_CANDY = 22;
+  const BANHMI_DAILY_CANDY = 80;
+  const BANHMI_REGULAR_CANDY = 15;
 
   function banhMiCandyLeft() {
     syncDailyReset();
