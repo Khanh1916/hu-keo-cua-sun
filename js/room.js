@@ -137,7 +137,7 @@ window.RoomScene = (() => {
     clock: { x0: 60, x1: 78, y0: 57, y1: 76 }, // wall_clock tap area
     bowl: { x0: 126, x1: 144, y0: 76, y1: 92 } // fish_bowl tap area
   };
-  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "" };
+  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "", n: 0 };
 
   // ---------- Reactions to what Ngọc just did in the app (app.js RoomScene.react; nothing pays) ----------
   //   study  = she finished a study round → Khánh high-fives her (the "five" gesture with its own line)
@@ -220,6 +220,27 @@ window.RoomScene = (() => {
   const NIGHT = { open: 30, nudge: 70, wake: 150, torch: 20, call: 170, answer: 230, wait: 330, calm: 3600, roll: 600, chance: 0.15 };
   const CHECK = { under: 170, window: 140, clear: 90, chance: 0.6 }; // bed check (steps)
   const BEDTIME_SCENES = ["night", "bedcheck", "fright"]; // activities that run at bedtime (they end in bed)
+  const GHOST_SCENES = ["escort", "night", "bedcheck", "fright"]; // "Ngọc sợ ma": a tap never cuts one of these short
+
+  // ---- Hidden secrets (2026-12-07; nothing pays, app.js only writes Sổ khoảnh khắc moments and says the lines) ----
+  // Milestones (SpecialDays.milestone): on every 100th day together a ribbon over the window ("300 NGÀY") and three heart
+  // balloons tied to the bed post; a tap on either → the two of them take a selfie. On the 11th of the month the ribbon
+  // says "10 THÁNG"; a tap → Khánh brings her a cupcake with a candle, she makes a wish and blows it out.
+  const MS_BANNER = { x0: 86, x1: 154, y0: 3, y1: 19 };
+  const MS_BALLOONS = { x0: 2, x1: 28, y0: 56, y1: 100 };
+  const SELFIE = { k: 108, n: 126, flashes: [70, 140, 210], end: 270 };
+  const CANDLE = { gap: 30, wish: 150, blowAt: 24, blowEnd: 50, cheer: 150 };
+  let candleLit = false;
+
+  function getMilestone() {
+    return window.SpecialDays && window.SpecialDays.milestone ? window.SpecialDays.milestone() : null;
+  }
+
+  // 8/3 and 20/10 already hang their own ribbon over the window
+  function msBannerShown() {
+    const sd = getActiveSpecialDay();
+    return sd !== "women83" && sd !== "women2010";
+  }
   const ghost = { eveningDay: "", nightKey: "", checkKey: "", frightKey: "", hum: 0, startle: 0, dark: 0, calm: 0 };
   // the "ghost" at the window: a white plastic bag (phase fly → caught on the branch → away); fright scene steps
   const FRIGHT = { fly: 90, jump: 30, startle: 25, reveal: 50, light: 220, pout: 20, end: 130, hide: 50, cuddle: 170 };
@@ -578,6 +599,14 @@ window.RoomScene = (() => {
       sky.tx = 120;
       sky.ty = 38;
       if (onInteractFn) onInteractFn("sky", { kind: "butterflyShoo" });
+      return;
+    }
+
+    // Milestones: the ribbon over the window (and, on a 100th day, the balloons by the bed)
+    const ms = getMilestone();
+    const inRect = (b) => cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1;
+    if (ms && ((msBannerShown() && inRect(MS_BANNER)) || (ms.kind === "days" && inRect(MS_BALLOONS)))) {
+      tapMilestone(ms);
       return;
     }
 
@@ -982,6 +1011,7 @@ window.RoomScene = (() => {
     scene.timer = 0;
     scene.who = "";
     scene.cooldown = SCENE_COOLDOWN;
+    candleLit = false;
     if (bong.mode === "toy" && bong.toy === "lap") endBongToy(true); // hops down off her lap
     scene.lap = false;
   }
@@ -1023,6 +1053,42 @@ window.RoomScene = (() => {
   // Khánh says something when an activity really starts (app.js: GAME_DATA.togetherLines)
   function sayTogether(kind) {
     if (onInteractFn) onInteractFn("together", { kind });
+  }
+
+  // A hidden secret's line (app.js: GAME_DATA.secretLines); scene.n = the milestone's number of days / months
+  function secretSay(kind, extra = {}) {
+    if (onInteractFn) onInteractFn("secret", Object.assign({ kind, n: scene.n || 0 }, extra));
+  }
+
+  // A tap starts a secret scene at once, like the couple gestures, except at bedtime or during a "Ngọc sợ ma" scene
+  function forceScene(kind) {
+    const offToBed = (p) => p.mode === "sleep" || p.mode === "toBed";
+    if (isBedtime() || offToBed(khanh) || offToBed(ngoc) || GHOST_SCENES.includes(scene.kind)) return false;
+    endScene(false);
+    if (ngoc.mode !== "wander") endNgocActivity(false);
+    welcome.active = false;
+    welcome.long = false;
+    if (khanh.mode === "stretch") khanh.mode = "free";
+    khanh.puff = 0;
+    khanh.puffPending = false;
+    startScene(kind);
+    return true;
+  }
+
+  // The milestone ribbon / balloons: a selfie on a 100th day, the cupcake on the 11th. Busy or asleep: just a line.
+  function tapMilestone(ms) {
+    const kind = ms.kind === "days" ? "selfie" : "candle";
+    if (scene.kind === kind) return;
+    if (!forceScene(kind)) {
+      if (onInteractFn) onInteractFn("secret", { kind: ms.kind === "days" ? "milestone" : "monthTap", n: ms.n });
+      return;
+    }
+    scene.n = ms.n;
+    scene.side = 1;
+    if (kind === "candle") {
+      scene.goal = Math.max(76, Math.min(150, Math.round(ngoc.x) - CANDLE.gap));
+      candleLit = true;
+    }
   }
 
   function updateScene() {
@@ -1119,6 +1185,53 @@ window.RoomScene = (() => {
           spawnSparkle(ngoc.x, ngoc.y - 36);
         }
         if (scene.timer >= 230) endScene(true);
+      }
+    } else if (scene.kind === "selfie") {
+      // milestone selfie: side by side facing the viewer, his phone up at arm's length, three flashes
+      if (phase === "gather") {
+        const a = khanhWalkTo(SELFIE.k, 0.5);
+        const b = ngocArrive(SELFIE.n, 0.6);
+        if (a && b) {
+          scene.phase = "shoot";
+          scene.timer = 0;
+          secretSay("selfie");
+        }
+      } else {
+        if (SELFIE.flashes.includes(scene.timer)) {
+          scene.flash = 8;
+          spawnSparkle(khanh.x - 14, khanh.y - 34, "#FFFFFF");
+        }
+        if (scene.timer % 60 === 30) spawnHeart(Math.round((khanh.x + ngoc.x) / 2), khanh.y - 40);
+        if (scene.timer >= SELFIE.end) endScene(true);
+      }
+    } else if (scene.kind === "candle") {
+      // the 11th: he brings a cupcake with a lit candle, she closes her eyes and wishes, then blows it out
+      if (phase === "gather") {
+        const a = khanhWalkTo(scene.goal, 0.5);
+        const b = ngocArrive(scene.goal + CANDLE.gap, 0.6);
+        if (a && b) {
+          scene.phase = "wish";
+          scene.timer = 0;
+          secretSay("candle");
+        }
+      } else if (phase === "wish") {
+        if (scene.timer >= CANDLE.wish) {
+          scene.phase = "blow";
+          scene.timer = 0;
+        }
+      } else if (phase === "blow") {
+        if (scene.timer === CANDLE.blowAt) {
+          candleLit = false;
+          for (let i = 0; i < 3; i++) spawnDust(khanh.x + 13, khanh.y - 29 - i * 2);
+        }
+        if (scene.timer >= CANDLE.blowEnd) {
+          scene.phase = "cheer";
+          scene.timer = 0;
+          secretSay("candleDone");
+        }
+      } else {
+        if (scene.timer % 40 === 10) spawnHeart(khanh.x + 15, khanh.y - 38);
+        if (scene.timer >= CANDLE.cheer) endScene(true);
       }
     } else if (scene.kind === "mirror") {
       const p = scene.who === "ngoc" ? ngoc : khanh;
@@ -3419,6 +3532,51 @@ window.RoomScene = (() => {
     }
   }
 
+  // Milestone decor: the ribbon over the window ("300 NGÀY" / "10 THÁNG") and, on a 100th day, three heart balloons whose
+  // strings are tied to the bed post (they bob gently; still under reduced motion). Tapping either: tapMilestone.
+  function drawMilestoneDecor(ms) {
+    const px = PixelSprites.px;
+    if (msBannerShown()) {
+      px(ctx, 92, 6, 56, 12, "#E46B94");
+      px(ctx, 93, 7, 54, 10, "#FFF3C4");
+      px(ctx, 88, 8, 5, 8, "#E46B94");
+      px(ctx, 147, 8, 5, 8, "#E46B94");
+      px(ctx, 86, 10, 3, 4, "#FFF3C4");
+      px(ctx, 151, 10, 3, 4, "#FFF3C4");
+      px(ctx, 95, 9, 2, 2, "#F49CB8"); // little hearts at the ends
+      px(ctx, 143, 9, 2, 2, "#F49CB8");
+      ctx.fillStyle = "#4A302C";
+      ctx.font = "bold 8px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${ms.n} ${ms.kind === "days" ? "NGÀY" : "THÁNG"}`, 120, 15);
+      ctx.textAlign = "start";
+    }
+    if (ms.kind !== "days") return;
+    const knot = { x: 10, y: 113 }; // the top corner of the bed frame
+    const still = calmMotion();
+    [[3, 64, "#E46B94", "#F7A1C0", 0], [15, 58, "#F25C54", "#FF9A8F", 1.7], [9, 77, "#FFD166", "#FFF0B8", 3.4]].forEach(([bx, by0, color, shine, ph]) => {
+      const by = by0 + (still ? 0 : Math.round(Math.sin(frame * 0.04 + ph)));
+      // string: from the knot under the balloon down to the bed frame, one pixel per step
+      const sx = bx + 4, sy = by + 9;
+      const n = Math.max(Math.abs(knot.x - sx), Math.abs(knot.y - sy));
+      for (let i = 0; i <= n; i++) px(ctx, Math.round(sx + ((knot.x - sx) * i) / n), Math.round(sy + ((knot.y - sy) * i) / n), 1, 1, "#B8A39A");
+      // heart balloon (9 × 8) with a shine and a little knot
+      px(ctx, bx + 1, by, 3, 1, color);
+      px(ctx, bx + 5, by, 3, 1, color);
+      px(ctx, bx, by + 1, 9, 3, color);
+      px(ctx, bx + 1, by + 4, 7, 1, color);
+      px(ctx, bx + 2, by + 5, 5, 1, color);
+      px(ctx, bx + 3, by + 6, 3, 1, color);
+      px(ctx, bx + 4, by + 7, 1, 1, color);
+      px(ctx, bx + 1, by + 1, 2, 1, shine);
+      px(ctx, bx + 1, by + 2, 1, 1, shine);
+      px(ctx, bx + 3, by + 8, 3, 1, color); // knot
+    });
+    px(ctx, knot.x - 2, knot.y - 1, 2, 2, "#E46B94"); // a pink bow on the bed frame
+    px(ctx, knot.x + 1, knot.y - 1, 2, 2, "#E46B94");
+    px(ctx, knot.x, knot.y, 1, 1, "#C2457A");
+  }
+
   // 14/02: the anniversary hearts + bouquet, plus a heart-shaped box of chocolates on the floor
   function drawValentineDecor() {
     const px = PixelSprites.px;
@@ -3688,6 +3846,7 @@ window.RoomScene = (() => {
     return {
       bedtime: isBedtime(),
       frame,
+      secret: { candleLit, milestone: getMilestone() },
       ngoc: view(ngoc),
       khanh: view(khanh),
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
@@ -3738,6 +3897,8 @@ window.RoomScene = (() => {
         if (ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().khanh, sip: teaSip(0) }];
       }
       if (scene.kind === "photo" && ph === "shoot") return ["idle", { prop: "camera" }];
+      if (scene.kind === "selfie" && ph === "shoot") return ["happy", { prop: "selfie" }];
+      if (scene.kind === "candle") return [ph === "cheer" ? "happy" : "idle", { walk, prop: "cupcake", side: 1, lit: candleLit }];
       if (scene.kind === "mirror" && ph === "admire") return ["pose", {}];
       if (scene.kind === "banhmi") {
         if (ph === "give") return ["happy", { prop: "banhmi" }];
@@ -3820,7 +3981,12 @@ window.RoomScene = (() => {
       const ph = scene.phase;
       if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
-      if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire")) return ["pose", {}];
+      if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire") || (scene.kind === "selfie" && ph === "shoot")) return ["pose", {}];
+      if (scene.kind === "candle") {
+        if (ph === "wish") return ["wish", {}];
+        if (ph === "blow") return ["idle", { blow: scene.timer < CANDLE.blowAt + 10, side: -1 }];
+        if (ph === "cheer") return ["happy", {}];
+      }
       if (scene.kind === "laptop") {
         if (ph === "bring") return [ngoc.state === "walk" ? "walk" : "idle", { prop: "mug", mug: teaMugs().khanh }];
         if (ph === "give") return scene.timer < 30 ? ["happy", { prop: "mug", mug: teaMugs().khanh }] : ["happy", {}];
@@ -3993,6 +4159,8 @@ window.RoomScene = (() => {
       drawTrungThuDecor();
     }
 
+    const milestoneNow = getMilestone();
+    if (milestoneNow) drawMilestoneDecor(milestoneNow);
     if (getMeetDays(state) === 0) drawMeetSuitcase();
     drawSharedPlant(state, specialDay);
 

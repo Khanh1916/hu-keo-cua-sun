@@ -258,5 +258,28 @@ window.SpecialDays = (() => {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
-  return { getActive, daysUntil, localDateKey };
+  // Day N together: day 1 = GAME_DATA.anniversary (the HUD's "Ngày thứ N bên nhau"); 0 when the date is missing.
+  function daysTogether(now = new Date()) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((window.GAME_DATA && window.GAME_DATA.anniversary) || "");
+    if (!m) return 0;
+    const start = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(1, Math.round((today - start) / 86400000) + 1);
+  }
+
+  // A round number worth a small celebration in the room (it pays nothing anywhere): every 100th day together
+  // ({ kind: "days", n: 300 }), or the anniversary's day of the month ({ kind: "month", n: 10 } = "tròn 10 tháng"),
+  // except the anniversary itself (11/02 is its own special day). `key` names it for the once-only greeting.
+  function milestone(now = new Date()) {
+    if (window.previewMilestone) return window.previewMilestone;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((window.GAME_DATA && window.GAME_DATA.anniversary) || "");
+    if (!m) return null;
+    const days = daysTogether(now);
+    if (days >= 100 && days % 100 === 0) return { kind: "days", n: days, key: `d${days}` };
+    const months = (now.getFullYear() - Number(m[1])) * 12 + (now.getMonth() + 1 - Number(m[2]));
+    if (now.getDate() === Number(m[3]) && months > 0 && months % 12 !== 0) return { kind: "month", n: months, key: `m${months}` };
+    return null;
+  }
+
+  return { getActive, daysUntil, localDateKey, daysTogether, milestone };
 })();

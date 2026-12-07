@@ -320,6 +320,39 @@ check("Ngọc dances to the vinyl and reads by the bookshelf",
   [!/mode === "dance"/.test(room) && "room.js lacks the dance behaviour", !/ngoc\.mode = "dance"/.test(room.slice(room.indexOf("function triggerVinylSpin"))) && "tapping the vinyl doesn't start the dance",
    !/mode === "read"/.test(room) && "room.js lacks the reading behaviour", !/includes\("bookshelf"\)/.test(room) && "reading isn't tied to the bookshelf",
    !/state === "dance"/.test(sprites) && "drawNgoc lacks the dance pose", !/state === "read"/.test(sprites) && "drawNgoc lacks the reading pose"]);
+check("milestones: every 100th day together and the 11th of each month (not 11/02), shared by the HUD and the room", (() => {
+  const win = { GAME_DATA: { anniversary: data.anniversary } };
+  // eslint-disable-next-line no-new-func
+  Function("window", read("js/lunar.js"))(win);
+  const sd = win.SpecialDays;
+  const at = (d, h = 12) => new Date(`${d}T${String(h).padStart(2, "0")}:00:00`);
+  const out = [];
+  if (data.anniversary !== "2026-02-11") out.push(`the expected dates assume the anniversary 2026-02-11, not ${data.anniversary}`);
+  const days = { "2026-02-11": 1, "2026-05-21": 100, "2026-12-07": 300, "2027-02-11": 366 };
+  Object.entries(days).forEach(([d, n]) => { [0, 23].forEach((h) => { if (sd.daysTogether(at(d, h)) !== n) out.push(`daysTogether(${d} ${h}h) = ${sd.daysTogether(at(d, h))}, want ${n}`); }); });
+  const want = { "2026-05-21": "days:100", "2026-08-29": "days:200", "2026-12-07": "days:300", "2026-12-08": null, "2026-12-11": "month:10",
+    "2026-03-11": "month:1", "2027-01-11": "month:11", "2027-02-11": null, "2027-03-11": "month:13", "2026-02-11": null, "2026-02-12": null, "2028-11-05": null, "2028-11-06": "days:1000" };
+  Object.entries(want).forEach(([d, w]) => {
+    const ms = sd.milestone(at(d));
+    const got = ms ? `${ms.kind}:${ms.n}` : null;
+    if (got !== w) out.push(`milestone(${d}) = ${got}, want ${w}`);
+    if (ms && ms.key !== `${ms.kind === "days" ? "d" : "m"}${ms.n}`) out.push(`milestone(${d}).key = ${ms.key}`);
+  });
+  // one calendar: the HUD counts days with it, the room asks it, the greeting is once per milestone and pays nothing
+  if (!/SpecialDays\.daysTogether\(\)/.test(extractFunction(app, "getDaysTogether"))) out.push("app.js counts the days together on its own");
+  if (!/SpecialDays\.milestone/.test(extractFunction(room, "getMilestone"))) out.push("room.js does not ask SpecialDays.milestone");
+  const greet = extractFunction(app, "checkMilestone");
+  if (!/milestoneGreeted === ms\.key/.test(greet) || !/state\.milestoneGreeted = ms\.key/.test(greet)) out.push("the milestone greeting is not once per milestone");
+  if (/addRewards|candy/.test(greet)) out.push("the milestone greeting pays");
+  if (!/milestoneGreeted: ""/.test(app)) out.push("milestoneGreeted is not in DEFAULT_STATE");
+  const sl = data.secretLines || {};
+  ["days", "month"].forEach((k) => {
+    if (!sl.banner || !/\{n\}/.test(sl.banner[k] || "")) out.push(`secretLines.banner.${k} missing or without {n}`);
+    if (!sl.greet || !(sl.greet[k] || []).length) out.push(`secretLines.greet.${k} missing`);
+  });
+  ["milestone", "monthTap", "selfie", "candle", "candleDone"].forEach((k) => { if (!(sl[k] || []).length) out.push(`secretLines.${k} missing`); });
+  return out;
+})());
 check("special days: one shared calendar, right dates, data and decor for each", (() => {
   const win = {};
   // eslint-disable-next-line no-new-func
@@ -685,7 +718,8 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
-    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""]
+    [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""],
+    [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1463,7 +1497,7 @@ const roomHarness = (() => {
         querySelector: () => (opts.modal && opts.modal.open ? {} : null) // opts.modal = { open } fakes a modal over the room
       },
       GAME_DATA: data,
-      SpecialDays: { getActive: () => null, daysUntil: () => null, localDateKey: () => "2026-12-03" },
+      SpecialDays: { getActive: () => null, daysUntil: () => null, localDateKey: () => "2026-12-03", milestone: () => opts.milestone || null },
       matchMedia: () => ({ matches: Boolean(opts.reduceMotion), addEventListener() {} })
     };
     if (opts.weather) sb.WeatherEngine = { getWeather: () => opts.weather };
@@ -1525,6 +1559,114 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("milestone secrets in the room: the selfie on a 100th day, the cupcake on the 11th, nothing pays", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const allDecor = data.decorItems.map((d) => d.id);
+  const DAYS = { kind: "days", n: 300, key: "d300" };
+  const MONTH = { kind: "month", n: 10, key: "m10" };
+  const secrets = (g) => g.taps.filter((t) => t.who === "secret");
+  // an ordinary day: the ribbon and the balloons are not there to tap
+  let g = make({ at: [10, 0], placed: allDecor });
+  g.run(300);
+  g.tap({ x: 120, y: 10 });
+  g.tap({ x: 14, y: 70 });
+  g.run(100);
+  if (snap(g).scene.kind || secrets(g).length) out.push("the milestone ribbon / balloons answer a tap on an ordinary day");
+  // a 100th day: the balloons (or the ribbon) start the selfie at once; three flashes, both facing the viewer, same
+  // length at 60 and 120 Hz; it reports the selfie once with the number of days
+  const shootMs = {};
+  [60, 120].forEach((hz) => {
+    g = make({ at: [10, 0], placed: allDecor, milestone: DAYS, seed: 5 });
+    g.run(300);
+    g.tap(hz === 60 ? { x: 14, y: 70 } : { x: 120, y: 10 });
+    g.run(50);
+    if (snap(g).scene.kind !== "selfie") return out.push(`a tap on the ${hz === 60 ? "balloons" : "ribbon"} on a 100th day did not start the selfie (${snap(g).scene.kind})`);
+    let flashes = 0, last = 0, posed = 0, first = 0, end = 0;
+    g.hook = (sn, now) => {
+      if (sn.scene.flash === 8 && last !== 8) flashes++;
+      last = sn.scene.flash;
+      if (sn.scene.kind === "selfie" && sn.scene.phase === "shoot") {
+        if (!first) first = now;
+        end = now;
+        if (sn.look.khanh[1].prop === "selfie" && sn.look.ngoc[0] === "pose" && sn.ngoc.x > sn.khanh.x) posed++;
+      }
+    };
+    g.run(20000, hz);
+    g.hook = null;
+    shootMs[hz] = end - first;
+    if (flashes !== 3) out.push(`the selfie flashed ${flashes} times at ${hz} Hz, want 3`);
+    if (!posed) out.push(`no phone up / V sign during the selfie at ${hz} Hz`);
+    if (snap(g).scene.kind) out.push(`the selfie never ended at ${hz} Hz`);
+    const s = secrets(g);
+    if (s.length !== 1 || s[0].kind !== "selfie" || s[0].n !== 300) out.push(`the selfie reported ${JSON.stringify(s)}`);
+  });
+  if (Math.abs((shootMs[60] || 0) - (shootMs[120] || 0)) > 40 || !(shootMs[60] > 4000)) out.push(`the selfie lasts ${shootMs[60]} ms at 60 Hz, ${shootMs[120]} ms at 120 Hz`);
+  // at bedtime the balloons only get a line: they stay in bed
+  g = make({ at: [23, 30], placed: allDecor, milestone: DAYS });
+  g.run(500);
+  g.tap({ x: 14, y: 70 });
+  g.run(300);
+  if (snap(g).scene.kind || snap(g).ngoc.mode !== "sleep" || snap(g).khanh.mode !== "sleep") out.push("a tap on the balloons at night got them out of bed");
+  if (!secrets(g).some((t) => t.kind === "milestone" && t.n === 300)) out.push("a tap on the balloons at night says nothing");
+  // the 11th: the ribbon → he brings a lit cupcake, she wishes (eyes shut, hands together), blows it out, they cheer
+  const wishMs = {};
+  [60, 120].forEach((hz) => {
+    g = make({ at: [10, 0], placed: allDecor, milestone: MONTH, seed: 9 });
+    g.run(300);
+    g.tap({ x: 14, y: 70 });
+    g.run(50);
+    if (snap(g).scene.kind) out.push("the balloons answer a tap on the 11th (there are none)");
+    g.tap({ x: 120, y: 10 });
+    g.run(50);
+    if (snap(g).scene.kind !== "candle") return out.push(`a tap on the ribbon on the 11th did not bring the cupcake (${snap(g).scene.kind})`);
+    const phases = [];
+    let litWish = true, litAfter = false, wishLook = true, cake = true, gapOk = true, tWish = 0, tCheer = 0;
+    g.hook = (sn, now) => {
+      const ph = sn.scene.kind === "candle" ? sn.scene.phase : "";
+      if (ph && phases[phases.length - 1] !== ph) {
+        phases.push(ph);
+        if (ph === "wish") { tWish = now; if (Math.abs(sn.ngoc.x - sn.khanh.x - 30) > 0.01) gapOk = false; }
+        if (ph === "cheer") tCheer = now;
+      }
+      if (ph === "wish") {
+        if (!sn.secret.candleLit) litWish = false;
+        if (sn.look.ngoc[0] !== "wish") wishLook = false;
+      }
+      if (ph === "cheer" && sn.secret.candleLit) litAfter = true;
+      if (ph && ph !== "gather" && sn.look.khanh[1].prop !== "cupcake") cake = false;
+    };
+    g.run(20000, hz);
+    g.hook = null;
+    wishMs[hz] = tCheer - tWish;
+    if (phases.join(">") !== "gather>wish>blow>cheer") out.push(`the cupcake went ${phases.join(">")} at ${hz} Hz`);
+    if (!litWish || litAfter) out.push(`the candle: lit while she wishes ${litWish}, still lit after she blew ${litAfter}`);
+    if (!wishLook) out.push("Ngọc does not make a wish (eyes shut, hands together) while the candle burns");
+    if (!cake) out.push("Khánh is not holding the cupcake through the scene");
+    if (!gapOk) out.push("Ngọc is not 30 px to his right when she makes the wish");
+    if (snap(g).scene.kind || snap(g).secret.candleLit) out.push("the cupcake scene never ended / left the candle burning");
+    const s = secrets(g).map((t) => `${t.kind}:${t.n}`).join(",");
+    if (s !== "candle:10,candleDone:10") out.push(`the cupcake reported ${s}`);
+  });
+  if (Math.abs((wishMs[60] || 0) - (wishMs[120] || 0)) > 40 || !(wishMs[60] > 2500)) out.push(`wish → cheer takes ${wishMs[60]} ms at 60 Hz, ${wishMs[120]} ms at 120 Hz`);
+  // a second tap does not start it again
+  g = make({ at: [10, 0], placed: allDecor, milestone: MONTH });
+  g.run(300);
+  g.tap({ x: 120, y: 10 });
+  g.until((sn) => sn.scene.phase === "wish", 10000);
+  g.run(1000);
+  const tBefore = snap(g).scene.timer;
+  g.tap({ x: 120, y: 10 });
+  g.run(50);
+  if (snap(g).scene.phase !== "wish" || snap(g).scene.timer <= tBefore || secrets(g).filter((t) => t.kind === "candle").length !== 1) out.push(`a second tap on the ribbon restarted the cupcake (${snap(g).scene.phase}, step ${snap(g).scene.timer} after ${tBefore})`);
+  // static: drawn by the room, never paid by app.js
+  if (!/drawMilestoneDecor\(milestoneNow\)/.test(room)) out.push("the room does not draw the milestone decor");
+  const branch = (extractFunction(app, "speakRoomMoment").match(/who === "secret"\) \{[\s\S]*?\} else if/) || [""])[0];
+  if (!branch) out.push("speakRoomMoment has no secret branch");
+  if (/addRewards|candy|addXP/.test(branch)) out.push("a secret line pays");
+  return out;
+})());
 
 check("bedtime: asleep at night, sleepy pokes add up, cuddle in bed, morning stretch (60 Hz = 120 Hz)", (() => {
   const { make } = roomHarness;

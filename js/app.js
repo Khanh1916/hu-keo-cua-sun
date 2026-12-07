@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lastBackupReminder: "",
     nextMeetDate: "", // "YYYY-MM-DD" of the next time they meet (set in Cài đặt); drives the wall calendar
     meetGreetedDate: "", // meeting day whose greeting was already shown
+    milestoneGreeted: "", // SpecialDays.milestone() key ("d300" / "m10") whose greeting Khánh already said
     coupleTipSeen: false, // the one-time "giữ tay lên anh Khánh" tip for the couple gestures was shown
     seenMoments: [], // ids of GAME_DATA.moments seen in the room (Sổ khoảnh khắc)
     dailyAnswers: {}, // "YYYY-MM-DD" -> { q: question index, text } for "Câu hỏi hôm nay" (last 90 days kept)
@@ -144,11 +145,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function getDaysTogether() {
-    const start = new Date(`${DATA.anniversary}T00:00:00`);
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffMs = today.getTime() - start.getTime();
-    return Math.max(1, Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1);
+    return Math.max(1, window.SpecialDays.daysTogether());
+  }
+
+  function getMilestone() {
+    return window.SpecialDays.milestone();
   }
 
   function pickRandom(arr, prevIdx = -1) {
@@ -322,6 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
     if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
     if (who === "moment") return d.id || "";
+    if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle" }[d.kind] || "";
     if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip", clear: "bedCheck", reveal: "fright", hideAsleep: "fright" }[d.kind] || "";
     return "";
   }
@@ -453,6 +455,24 @@ document.addEventListener("DOMContentLoaded", () => {
     showSpeech("Anh Khánh 💕", DATA.meetLines.greeting);
   }
 
+  // Every 100th day together and the 11th of each month (SpecialDays.milestone): the room puts up a banner and Khánh
+  // says so once per milestone. Pays nothing: it comes by itself with the calendar, so it must not become a reward door.
+  function checkMilestone(tries = 0) {
+    const ms = getMilestone();
+    if (!ms || state.milestoneGreeted === ms.key) return;
+    // let a gift / meeting-day line finish first (and wait while a window covers the room), but not for ever
+    const busy = !document.getElementById("speechBubble").classList.contains("hidden") || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
+    if (busy && tries < 6) {
+      setTimeout(() => checkMilestone(tries + 1), 2500);
+      return;
+    }
+    state.milestoneGreeted = ms.key;
+    saveState();
+    RoomScene.triggerKhanhHappy("happy");
+    const lines = ((DATA.secretLines || {}).greet || {})[ms.kind] || [];
+    if (lines.length) showSpeech("Anh Khánh 💞", pickRandom(lines).item.replace("{n}", String(ms.n)));
+  }
+
   // Back after 2+ days away: Ngọc runs over to Khánh and hugs him (7+ days: a long hug, happy tears); at night a cuddle in
   // bed. Warm, never a guilt trip, and it pays nothing (staying away must not become a reward door).
   function welcomeTier(days) {
@@ -512,6 +532,12 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("greetingBanner").textContent = DATA.meetLines.banner;
       return;
     }
+    const ms = getMilestone();
+    const sl = DATA.secretLines || {};
+    if (ms && sl.banner && sl.banner[ms.kind]) {
+      document.getElementById("greetingBanner").textContent = sl.banner[ms.kind].replace("{n}", String(ms.n));
+      return;
+    }
     const key = getActiveSpecialDay();
     if (key && DATA.specialDays && DATA.specialDays[key]) {
       document.getElementById("greetingBanner").textContent = DATA.specialDays[key].banner;
@@ -531,7 +557,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderHUD() {
     const days = getDaysTogether();
-    document.getElementById("daysTogetherText").textContent = `Ngày thứ ${days} bên nhau`;
+    const ms = getMilestone();
+    document.getElementById("daysTogetherText").textContent = `${ms && ms.kind === "days" ? "🎉 " : ""}Ngày thứ ${days} bên nhau`;
     const meetDays = getMeetDays();
     const meetEl = document.getElementById("meetCountdownText");
     meetEl.classList.toggle("hidden", meetDays === null);
@@ -1387,7 +1414,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Room activities and small reactions (mirror, clock, thunder, goldfish, activities together, shy Ngọc, Ngọc done
   // reading): lines only, never XP or candy — they happen by themselves or on a tap, so they must not become a reward door.
-  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky", "routine", "ghost"];
+  const ROOM_MOMENTS = ["mirror", "clock", "thunder", "fish", "together", "readDone", "bongGesture", "sky", "routine", "ghost", "secret"];
   // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book, the daily routines) never
   // talk over a line already showing, or while a window covers the room
   const AUTO_MOMENTS = ["together", "thunder", "readDone", "routine"];
@@ -1400,6 +1427,10 @@ document.addEventListener("DOMContentLoaded", () => {
     scream: "Ngọc 😱", reveal: "Anh Khánh 🔦", pout: "Ngọc 😤", hideAsleep: "Anh Khánh 😴"
   };
   const GHOST_QUIET = ["thanks", "home"];
+  // Hidden secrets (2026-12-07): who says each line. Nothing pays.
+  const SECRET_SPEAKERS = {
+    selfie: "Anh Khánh 📸", milestone: "Anh Khánh 💞", monthTap: "Anh Khánh 💕", candle: "Anh Khánh 🕯️", candleDone: "Ngọc 🥰"
+  };
   function speakRoomMoment(who, detail) {
     const modal = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
     const busy = !document.getElementById("speechBubble").classList.contains("hidden") || modal;
@@ -1441,6 +1472,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const lines = detail.kind === "drop" ? (g.drop || {})[detail.where] : g[detail.kind];
       if (detail.kind === "pickup") AudioManager.playMeow();
       if (lines && lines.length) showSpeech("Bé Bông 🐱", pickRandom(lines).item);
+    } else if (who === "secret") {
+      // hidden secrets (milestone selfie, month candle, …): lines only, nothing pays
+      const lines = ((DATA.secretLines || {})[detail.kind] || []);
+      if (lines.length) showSpeech(SECRET_SPEAKERS[detail.kind] || "Anh Khánh", pickRandom(lines).item.replace("{n}", String(detail.n || "")));
     } else if (who === "ghost") {
       // Ngọc sợ ma (hidden): Khánh walks her to the door with a torch and stands guard. Lines only, nothing pays.
       if (detail.kind === "hum") AudioManager.playClick();
@@ -2576,6 +2611,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dateChanged) {
         if (checkSpecialDayEvent()) specialToastAtBoot = true;
         checkMeetDay();
+        setTimeout(() => checkMilestone(), 1600);
         if (pendingWelcomeDays) setTimeout(() => greetWelcomeBack(), 1200);
       }
       if (window.WeatherEngine) {

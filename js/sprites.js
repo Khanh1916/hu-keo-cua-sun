@@ -259,6 +259,34 @@ window.PixelSprites = (() => {
           watch(x + 3, y + 12, 2);
         };
       }
+    } else if (prop === "selfie") {
+      // selfie: the viewer-left arm (watch) up and out, the phone held high at arm's length facing the two of them
+      rightDown();
+      px(ctx, x + 1, y + 11, 3, 3, TOP);
+      px(ctx, x - 1, y + 7, 3, 4, FORE);
+      watch(x - 1, y + 9);
+      px(ctx, x - 2, y + 5, 3, 2, SKIN); // hand
+      px(ctx, x - 5, y + 0, 4, 7, "#2E2E38"); // phone (its back to the viewer)
+      px(ctx, x - 4, y + 1, 1, 1, "#9AD0F5"); // camera lens
+      px(ctx, x - 3, y + 1, 1, 1, "#FFFDF7"); // flash
+    } else if (prop === "cupcake") {
+      // a cupcake with one candle held out on his palm towards Ngọc (extra.side: +1 = she is on his right); the arm stays
+      // ~8 px long like the torch pose. extra.lit = the candle is burning (room.js puffs the smoke when she blows it out)
+      const cake = (cx0) => drawCupcake(ctx, cx0, y + 10, extra.lit, frame);
+      if (toRight) {
+        leftDown();
+        px(ctx, x + 18, y + 14, 3, 3, TOP);
+        px(ctx, x + 21, y + 15, 2, 2, FORE);
+        px(ctx, x + 22, y + 15, 6, 2, SKIN); // palm up under the cupcake
+        cake(x + 21);
+      } else {
+        rightDown();
+        px(ctx, x + 1, y + 14, 3, 3, TOP);
+        px(ctx, x - 1, y + 15, 2, 2, FORE);
+        watch(x - 1, y + 15, 1);
+        px(ctx, x - 6, y + 15, 6, 2, SKIN);
+        cake(x - 7);
+      }
     } else if (prop === "phone") {
       // reading his phone at his chest: the viewer-right arm bent up, the phone in that hand
       leftDown();
@@ -433,7 +461,7 @@ window.PixelSprites = (() => {
     if (state === "stretch") return -1;
     if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug" || extra.torch) return 0;
     if (state === "five" || state === "pat" || state === "kissed" || state === "embrace" || state === "laptop") return 0;
-    if (prop === "banhmi" || prop === "phone") return 0;
+    if (prop === "banhmi" || prop === "phone" || prop === "selfie" || prop === "cupcake") return 0;
     if (state === "happy" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -443,7 +471,7 @@ window.PixelSprites = (() => {
     if (state === "kiss") return -2;
     if (state === "five" || state === "patted" || state === "backhugged") return 0;
     if (state === "stretch") return -1;
-    if (state === "hold" || state === "cling" || extra.prop === "mug" || extra.prop === "banhmi") return 0;
+    if (state === "hold" || state === "cling" || state === "wish" || extra.blow || extra.prop === "mug" || extra.prop === "banhmi") return 0;
     if (state === "happy" || state === "hug" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -451,6 +479,26 @@ window.PixelSprites = (() => {
   // Sideways sway while dancing (the room's festive hats follow it)
   function khanhSway(state, frame) {
     return state === "dance" ? (frame % 24 < 12 ? -1 : 1) : 0;
+  }
+
+  // A cupcake (7 wide) whose wrapper bottom sits at y + 5: pink frosting, a striped candle, a flickering flame when lit.
+  // x = left edge, y = top of the frosting; the candle and flame stand above it.
+  function drawCupcake(ctx, x, y, lit, frame) {
+    px(ctx, x + 1, y + 2, 5, 3, "#F2A65A"); // paper wrapper
+    px(ctx, x + 2, y + 2, 1, 3, "#E08A3C");
+    px(ctx, x + 4, y + 2, 1, 3, "#E08A3C");
+    px(ctx, x, y, 7, 2, "#FF9EC4"); // frosting
+    px(ctx, x + 1, y - 1, 5, 1, "#FFC2DA");
+    px(ctx, x + 1, y + 1, 1, 1, "#FFFFFF"); // sprinkles
+    px(ctx, x + 5, y, 1, 1, "#8CE09A");
+    px(ctx, x + 3, y - 4, 1, 3, "#9AD0F5"); // candle
+    px(ctx, x + 3, y - 3, 1, 1, "#FFFFFF");
+    if (lit) {
+      const f = frame % 12 < 6 ? 0 : 1;
+      px(ctx, x + 3, y - 6 - f, 1, 2 + f, "#FFD166"); // flame
+      px(ctx, x + 3, y - 5, 1, 1, "#FF8C42");
+      px(ctx, x + 2, y - 6, 3, 2, "rgba(255, 224, 102, 0.35)"); // glow
+    }
   }
 
   // A bánh mì (9×3, crust with the filling peeking out of the slit) at (x, y)
@@ -519,6 +567,7 @@ window.PixelSprites = (() => {
     const kissing = state === "kiss";
     const backhugged = state === "backhugged";
     const clinging = state === "cling";
+    const wishing = state === "wish"; // making a wish: eyes closed, hands clasped under her chin
     const toLeft = (extra.side || -1) < 0; // Khánh is on her left (viewer's left)
     const prop = extra.prop || "";
     const lively = state === "happy" || state === "hug" || dancing || posing || fiving || patted || backhugged;
@@ -668,6 +717,19 @@ window.PixelSprites = (() => {
       px(ctx, x + 0, y + 16, 2, 2, FOREARM);
       px(ctx, x - 2, y + 17, 3, 2, SKIN);
       rightDown();
+    } else if (wishing) {
+      // upper arms at her sides, forearms up to the middle, hands together under her chin (drawn after the head)
+      px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+      px(ctx, x + 1, y + 13, 3, 3, TEE);
+      px(ctx, x + 3, y + 14, 3, 2, FOREARM);
+      px(ctx, x + 18, y + 12, 3, 4, TEE);
+      px(ctx, x + 16, y + 14, 3, 2, FOREARM);
+      afterHead = () => {
+        px(ctx, x + 6, y + 12, 3, 2, FOREARM);
+        px(ctx, x + 13, y + 12, 3, 2, FOREARM);
+        px(ctx, x + 9, y + 11, 4, 3, HAND);
+        px(ctx, x + 10, y + 11, 2, 1, SKIN); // fingertips
+      };
     } else if (clinging) {
       // sợ ma: the hand on Khánh's side clutches his arm (extra.side +1 = he is on her right), the other one is pressed
       // to her chest; side 0 = both hands at her chest
@@ -884,8 +946,8 @@ window.PixelSprites = (() => {
       // looking down at the book
       px(ctx, x + 7, y + 6, 2, 1, "#2B1E1C");
       px(ctx, x + 13, y + 6, 2, 1, "#2B1E1C");
-    } else if (state === "sleepy" || stretching || (prop === "mug" && extra.sip) || frame % 130 > 125) {
-      // sleepy / stretching / sipping = eyes closed (blink pose held)
+    } else if (state === "sleepy" || stretching || wishing || extra.blow || (prop === "mug" && extra.sip) || frame % 130 > 125) {
+      // sleepy / stretching / wishing / blowing / sipping = eyes closed (blink pose held)
       px(ctx, x + 6, y + 6, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 6, 3, 1, "#2B1E1C");
     } else {
@@ -922,12 +984,17 @@ window.PixelSprites = (() => {
       px(ctx, toLeft ? x + 8 : x + 13, y + 10, 1, 1, "#D9566E");
     } else if (startled) {
       px(ctx, x + 10, y + 9, 2, 2, "#C65D6B"); // "ối!"
+    } else if (extra.blow) {
+      // cheeks puffed, lips rounded: "phù…"
+      px(ctx, toLeft ? x + 9 : x + 11, y + 9, 2, 2, "#C65D6B");
+      px(ctx, x + 5, y + 8, 3, 2, "#F49CB8");
+      px(ctx, x + 14, y + 8, 3, 2, "#F49CB8");
     } else if (clinging) {
       // a wobbly, worried little mouth
       px(ctx, x + 9, y + 10, 1, 1, "#C9707A");
       px(ctx, x + 10, y + 9, 2, 1, "#C9707A");
       px(ctx, x + 12, y + 10, 1, 1, "#C9707A");
-    } else if (lively) {
+    } else if (lively || wishing) {
       px(ctx, x + 9, y + 9, 4, 1, "#C65D6B");
       px(ctx, x + 10, y + 10, 2, 1, "#C65D6B");
     } else if (shy) {

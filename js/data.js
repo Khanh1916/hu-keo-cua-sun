@@ -238,7 +238,9 @@ window.GAME_DATA = {
     { id: "hum", group: "Ngọc sợ ma", emoji: "🎶", name: "Hát cho em đỡ sợ", hint: "Chạm vào anh Khánh lúc anh đang đứng canh cửa" },
     { id: "nightTrip", group: "Ngọc sợ ma", emoji: "🌙", name: "Nửa đêm có anh dậy cùng", hint: "Quá nửa đêm, để hai đứa ngủ yên một lúc trong phòng" },
     { id: "bedCheck", group: "Ngọc sợ ma", emoji: "🛏️", name: "Soi gầm giường", hint: "Ghé phòng lúc 10 giờ tối, khi hai đứa đi ngủ" },
-    { id: "fright", group: "Ngọc sợ ma", emoji: "👻", name: "Con ma túi ni lông", hint: "Buổi tối, gõ khẽ vào cửa sổ ba lần liền" }
+    { id: "fright", group: "Ngọc sợ ma", emoji: "👻", name: "Con ma túi ni lông", hint: "Buổi tối, gõ khẽ vào cửa sổ ba lần liền" },
+    { id: "milestone", group: "Bí mật", emoji: "📸", name: "Ảnh tròn trăm ngày", hint: "Ngày tròn 100, 200, 300… ngày bên nhau, chạm vào chùm bóng bay" },
+    { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
@@ -328,6 +330,53 @@ window.GAME_DATA = {
       "Ừm… lại đây anh ôm… không có gì đâu, ngủ đi em… 😴",
       "Gió thổi thôi mà… có anh đây rồi 😴",
       "Chui vào chăn rồi à… lại đây, anh ôm cho hết sợ 😴"
+    ]
+  },
+  // Hidden secrets (2026-12-07; nothing pays). Milestones (SpecialDays.milestone): every 100th day together and the 11th
+  // of each month. banner = the greeting banner, greet = Khánh once per milestone ({n} = days / months), milestone = a
+  // tap on the balloons while they are busy or asleep (monthTap: the ribbon on the 11th), selfie = the milestone photo starts, candle = Khánh brings a
+  // cupcake on the 11th, candleDone = Ngọc has blown it out. Agent-written (section 23 of noi-dung-can-duyet.md).
+  secretLines: {
+    banner: {
+      days: "🎉 Hôm nay tròn {n} ngày bên nhau rồi đấy!",
+      month: "🕯️ Hôm nay tròn {n} tháng bên nhau 💕"
+    },
+    greet: {
+      days: [
+        "Tròn {n} ngày rồi đấy em ơi! Cảm ơn em đã ở bên anh từng ấy ngày 💞",
+        "{n} ngày bên nhau rồi… nhanh thật đấy. Mình chụp một tấm kỷ niệm nhé? Chạm vào chùm bóng bay ấy 🎈",
+        "Hôm nay là ngày thứ {n} của hai đứa. Anh vẫn thương em như ngày đầu, à không, nhiều hơn 💞"
+      ],
+      month: [
+        "Tròn {n} tháng rồi em ơi 🕯️ Anh có cái bánh nhỏ cho em đấy, chạm vào dải ruy băng trên cửa sổ nhé!",
+        "Hôm nay mình tròn {n} tháng đấy, nhớ không? Anh nhớ 💕",
+        "{n} tháng bên nhau rồi. Cảm ơn em vì tháng nào cũng có em 🕯️"
+      ]
+    },
+    milestone: [
+      "Tròn {n} ngày rồi đấy, nhanh ghê 💞",
+      "Để lát nữa mình chụp ảnh kỷ niệm {n} ngày nhé 📸",
+      "{n} ngày… anh vẫn muốn thêm nhiều trăm ngày nữa 💞"
+    ],
+    monthTap: [
+      "Tròn {n} tháng rồi đấy em 💕",
+      "Mai anh mang bánh tròn {n} tháng cho em nhé 🕯️",
+      "{n} tháng rồi… anh nhớ từng tháng một đấy 💕"
+    ],
+    selfie: [
+      "Nào, nhìn vào đây! Kỷ niệm {n} ngày, cười lên nào 📸",
+      "Một, hai, ba… {n} ngày bên nhau! 📸💞",
+      "Chụp thêm tấm nữa nhé, tấm này để dành lúc nhớ em 📸"
+    ],
+    candle: [
+      "Tròn {n} tháng rồi, ước một điều rồi thổi nến đi em 🕯️",
+      "Bánh nhỏ thôi nhưng là của hai đứa. Ước đi em 🕯️",
+      "Nhắm mắt lại, ước gì đi, anh đứng đây chờ 🕯️"
+    ],
+    candleDone: [
+      "Em ước rồi, nhưng không nói đâu… mà chắc anh cũng đoán được 🥰",
+      "Tròn {n} tháng rồi đấy anh. Tháng sau cũng phải có bánh nhé 🥰",
+      "Phù… tắt rồi! Điều ước của em có anh trong đấy 🥰"
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
