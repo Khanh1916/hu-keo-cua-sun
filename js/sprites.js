@@ -2511,6 +2511,49 @@ window.PixelSprites = (() => {
     for (const [dx, dy, len, col] of runs) px(ctx, cx + dx, cy + dy, len, 1, col);
   }
 
+  // The full moon brought close (Chú Cuội): a plain bright disc with a darker rim and a faint glow, so the banyan tree
+  // and Chú Cuội (drawCuoi) are its only shadows, as in the folk picture. Stays within r + 2 of the centre.
+  function drawCloseMoon(ctx, cx, cy, r) {
+    for (let dy = -r - 1; dy <= r + 1; dy++) {
+      const g = Math.floor(Math.sqrt(Math.max(0, (r + 2) * (r + 2) - dy * dy)) + 0.5);
+      px(ctx, cx - g, cy + dy, g * 2 + 1, 1, "rgba(255, 244, 200, 0.16)");
+    }
+    for (let dy = -r; dy <= r; dy++) {
+      const h = Math.floor(Math.sqrt(r * r - dy * dy) + 0.5);
+      px(ctx, cx - h, cy + dy, h * 2 + 1, 1, "#F3DE9E");
+      if (h > 1) px(ctx, cx - h + 1, cy + dy, h * 2 - 1, 1, Math.abs(dy) < r - 1 ? "#FFF3C6" : "#F8E8B2");
+    }
+    px(ctx, cx - Math.round(r * 0.5), cy - Math.round(r * 0.6), 2, 1, "#FFFBEA"); // a bright glint
+  }
+
+  // Chú Cuội under the banyan tree (cây đa), the shadow Vietnamese children see on the full moon: a soft silhouette laid
+  // over drawCloseMoon (r ≥ 12) centred at (cx, cy); everything stays within 11 px of the centre.
+  function drawCuoi(ctx, cx, cy) {
+    const TREE = "rgba(150, 124, 78, 0.6)";
+    const MAN = "rgba(110, 86, 52, 0.75)";
+    // canopy
+    px(ctx, cx - 6, cy - 9, 6, 1, TREE);
+    px(ctx, cx - 8, cy - 8, 10, 1, TREE);
+    px(ctx, cx - 9, cy - 7, 12, 1, TREE);
+    px(ctx, cx - 10, cy - 6, 13, 1, TREE);
+    px(ctx, cx - 9, cy - 5, 11, 1, TREE);
+    px(ctx, cx - 7, cy - 4, 3, 1, TREE);
+    px(ctx, cx - 3, cy - 4, 4, 1, TREE);
+    // trunk, hanging roots, the ground
+    px(ctx, cx - 4, cy - 4, 2, 11, TREE);
+    px(ctx, cx - 6, cy - 3, 1, 5, TREE);
+    px(ctx, cx - 1, cy - 3, 1, 4, TREE);
+    px(ctx, cx - 9, cy + 7, 18, 1, TREE);
+    px(ctx, cx - 6, cy + 6, 2, 1, TREE);
+    // Chú Cuội sitting against the trunk, knees up, facing it
+    px(ctx, cx + 3, cy - 1, 2, 1, MAN); // head
+    px(ctx, cx + 2, cy, 4, 2, MAN);
+    px(ctx, cx + 2, cy + 3, 3, 3, MAN); // body (a gap of moonlight under the head)
+    px(ctx, cx + 1, cy + 4, 1, 2, MAN); // arm round his knees
+    px(ctx, cx - 1, cy + 4, 2, 2, MAN); // knees up
+    px(ctx, cx - 1, cy + 6, 6, 1, MAN); // legs
+  }
+
   // ---------- Sky kit: gradient, stars, clouds, sun ----------
   // Every piece below draws only (no state, no Math.random); anything that moves takes the caller's fixed-step frame.
 
@@ -2732,6 +2775,8 @@ window.PixelSprites = (() => {
     drawDecor,
     drawCatchItem,
     drawMoon,
+    drawCuoi,
+    drawCloseMoon,
     drawSkyBands,
     drawStars,
     drawSoftCloud,

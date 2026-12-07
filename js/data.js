@@ -241,7 +241,8 @@ window.GAME_DATA = {
     { id: "fright", group: "Ngọc sợ ma", emoji: "👻", name: "Con ma túi ni lông", hint: "Buổi tối, gõ khẽ vào cửa sổ ba lần liền" },
     { id: "milestone", group: "Bí mật", emoji: "📸", name: "Ảnh tròn trăm ngày", hint: "Ngày tròn 100, 200, 300… ngày bên nhau, chạm vào chùm bóng bay" },
     { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" },
-    { id: "wish1111", group: "Bí mật", emoji: "✨", name: "Điều ước 11:11", hint: "Đúng 11:11 hoặc 22:22, chạm vào đồng hồ hay cửa sổ" }
+    { id: "wish1111", group: "Bí mật", emoji: "✨", name: "Điều ước 11:11", hint: "Đúng 11:11 hoặc 22:22, chạm vào đồng hồ hay cửa sổ" },
+    { id: "cuoi", group: "Bí mật", emoji: "🌕", name: "Chú Cuội trên cung trăng", hint: "Đêm trăng tròn, chạm khẽ vào mặt trăng ba lần" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
@@ -337,7 +338,8 @@ window.GAME_DATA = {
   // of each month. banner = the greeting banner, greet = Khánh once per milestone ({n} = days / months), milestone = a
   // tap on the balloons while they are busy or asleep (monthTap: the ribbon on the 11th), selfie = the milestone photo starts, candle = Khánh brings a
   // cupcake on the 11th, candleDone = Ngọc has blown it out. wish = 11:11 / 22:22 ({t}), they wish together; wishDone =
-  // Ngọc after the wish; wishAsleep = 22:22 with both asleep, Khánh mumbles. Agent-written (section 23 of noi-dung-can-duyet.md).
+  // Ngọc after the wish; wishAsleep = 22:22 with both asleep, Khánh mumbles. cuoi = three taps on the full moon (cuoiAsleep:
+  // Khánh is asleep). Agent-written (section 23 of noi-dung-can-duyet.md).
   secretLines: {
     banner: {
       days: "🎉 Hôm nay tròn {n} ngày bên nhau rồi đấy!",
@@ -389,6 +391,16 @@ window.GAME_DATA = {
       "…ừm… {t} à… anh ước… em ngủ thật ngon… 😴",
       "…ước rồi… mai anh kể… ngủ đi em… 😴",
       "…{t}… điều anh ước… đang nằm ngay bên cạnh rồi… 😴"
+    ],
+    cuoi: [
+      "Trăng tròn kìa em, thấy chú Cuội ngồi gốc cây đa chưa? 🌕",
+      "Chú Cuội lại ngồi gốc đa rồi kìa… chắc chú cũng đang nhớ ai đấy 🌕",
+      "Nhìn kỹ mà xem, có cả cây đa với chú Cuội trên trăng đấy 🌕"
+    ],
+    cuoiAsleep: [
+      "…trăng tròn à… chú Cuội… chào chú… 😴",
+      "…ừm… trăng sáng thế… có chú Cuội trông cho rồi… ngủ đi em… 😴",
+      "…cây đa… chú Cuội… mai anh kể em nghe… 😴"
     ],
     candleDone: [
       "Em ước rồi, nhưng không nói đâu… mà chắc anh cũng đoán được 🥰",

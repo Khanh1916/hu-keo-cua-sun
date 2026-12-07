@@ -236,6 +236,11 @@ window.RoomScene = (() => {
   // the bed and both smile in their sleep. Once per slot a day (kept in memory: a reload only lets her wish again).
   const WISH = { k: 106, n: 124, hold: 240, after: 100, bedFx: 240 };
   const wish = { done: "", bedFx: 0 };
+  // Chú Cuội: on a full-moon night (the moon in the window ≥ 95 % lit, not raining) three quick taps on the moon bring it
+  // close: it grows in the top-right pane and the banyan tree with Chú Cuội under it shows on its face for ~5.5 s, then
+  // it drifts back (no growing under reduced motion: it is simply big for that time).
+  const CUOI = { x: 143, y: 37, near: 8, cx: 139, cy: 40, r: 13, grow: 30, hold: 330 };
+  const cuoi = { taps: 0, memory: 0, timer: 0 }; // timer counts up from 1 while it shows
 
   function getMilestone() {
     return window.SpecialDays && window.SpecialDays.milestone ? window.SpecialDays.milestone() : null;
@@ -634,6 +639,7 @@ window.RoomScene = (() => {
     // fall through (nothing else is on the glass).
     const onGlass = cx >= WIN_GLASS.x0 && cx <= WIN_GLASS.x1 && cy >= WIN_GLASS.y0 && cy <= WIN_GLASS.y1;
     if (onGlass && tapWish()) return; // 11:11 / 22:22: a wish
+    if (onGlass && tapMoon(cx, cy)) return; // full moon: Chú Cuội
     if (onGlass && registerWindowTap()) return;
 
     // Up in the night / checking under the bed / the ghost at the window (Ngọc sợ ma): a tap on them changes nothing,
@@ -1094,8 +1100,44 @@ window.RoomScene = (() => {
     return true;
   }
 
+  function moonLitNow() {
+    return window.Amlich && window.Amlich.moonAge ? window.Amlich.moonAge(new Date()).lit : 0.5;
+  }
+
+  // The full moon is in the window right now (the same rule as drawWindowSky, plus ≥ 95 % lit)
+  function fullMoonShowing() {
+    const slot = windowSkySlot(new Date());
+    const weather = window.WeatherEngine ? WeatherEngine.getWeather() : null;
+    return (slot === "night" || slot === "twilight") && !(weather && weather.isRaining) && moonLitNow() >= 0.95;
+  }
+
+  // A tap on the full moon (true = it took the tap): the third within 2.5 s brings Chú Cuội
+  function tapMoon(cx, cy) {
+    if (Math.abs(cx - CUOI.x) > CUOI.near || Math.abs(cy - CUOI.y) > CUOI.near || !fullMoonShowing()) return false;
+    if (cuoi.timer > 0) return true;
+    cuoi.taps = cuoi.memory > 0 ? cuoi.taps + 1 : 1;
+    cuoi.memory = 150;
+    if (cuoi.taps >= 3) {
+      cuoi.taps = 0;
+      cuoi.memory = 0;
+      cuoi.timer = 1;
+      secretSay(khanh.mode === "sleep" ? "cuoiAsleep" : "cuoi");
+    }
+    return true;
+  }
+
+  // How close the moon is (0 = its usual place and size, 1 = big with Chú Cuội on it)
+  function cuoiView() {
+    const t = cuoi.timer;
+    const g = CUOI.grow;
+    const k = t <= 0 ? 0 : calmMotion() ? 1 : t < g ? t / g : t < g + CUOI.hold ? 1 : Math.max(0, 1 - (t - g - CUOI.hold) / g);
+    return { k, x: Math.round(CUOI.x + (CUOI.cx - CUOI.x) * k), y: Math.round(CUOI.y + (CUOI.cy - CUOI.y) * k), r: Math.round(5 + (CUOI.r - 5) * k) };
+  }
+
   // Effects of the secrets that run on their own (fixed step)
   function updateSecrets() {
+    if (cuoi.memory > 0) cuoi.memory--;
+    if (cuoi.timer > 0 && ++cuoi.timer > CUOI.grow * 2 + CUOI.hold) cuoi.timer = 0;
     if (wish.bedFx > 0) {
       wish.bedFx--;
       if (wish.bedFx % 16 === 0) spawnSparkle(18 + Math.random() * 40, 118, "#FFE066");
@@ -3003,7 +3045,15 @@ window.RoomScene = (() => {
         // the faint ones only once the sky is fully dark
         const stars = slot === "night" ? WINDOW_STARS : WINDOW_STARS.filter((st) => st[2] >= 2);
         PixelSprites.drawStars(ctx, stars, frame, calm, wx, wy);
-        if (slot !== "dawn") PixelSprites.drawMoon(ctx, wx + 61, wy + 13, 5, moonPhaseNow());
+        if (slot !== "dawn") {
+          const v = cuoiView();
+          if (v.k > 0) {
+            PixelSprites.drawCloseMoon(ctx, v.x, v.y, v.r);
+            if (v.k === 1) PixelSprites.drawCuoi(ctx, v.x, v.y);
+          } else {
+            PixelSprites.drawMoon(ctx, wx + 61, wy + 13, 5, moonPhaseNow());
+          }
+        }
       } else {
         const sun = windowSunPos(now, wx, wy);
         const pal = slot === "day"
@@ -3910,7 +3960,7 @@ window.RoomScene = (() => {
     return {
       bedtime: isBedtime(),
       frame,
-      secret: { candleLit, milestone: getMilestone(), wish: { ...wish } },
+      secret: { candleLit, milestone: getMilestone(), wish: { ...wish }, cuoi: { ...cuoi, view: cuoiView(), full: fullMoonShowing() } },
       ngoc: view(ngoc),
       khanh: view(khanh),
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },

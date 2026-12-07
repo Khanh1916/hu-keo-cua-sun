@@ -720,7 +720,8 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
     [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""],
     [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
-    [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""]
+    [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""],
+    [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1502,6 +1503,7 @@ const roomHarness = (() => {
       matchMedia: () => ({ matches: Boolean(opts.reduceMotion), addEventListener() {} })
     };
     if (opts.weather) sb.WeatherEngine = { getWeather: () => opts.weather };
+    if (opts.moon) sb.Amlich = { moonAge: () => opts.moon }; // e.g. { age: 14.8, phase: 0.5, lit: 1 } = full moon
     sb.window = sb;
     vm.createContext(sb);
     vm.runInContext(spritesSrc, sb);
@@ -1520,7 +1522,7 @@ const roomHarness = (() => {
     wrap("drawMirrorReflection", () => "reflection");
     wrap("drawKhanhLaptop", () => "laptop");
     wrap("drawCardboardBox", () => "box");
-    [["drawSkyBands", "bands"], ["drawStars", "stars"], ["drawSoftCloud", "cloud"], ["drawSun", "sun"], ["drawMoon", "moon"]].forEach(([n, k]) => wrap(n, () => `sky:${k}`));
+    [["drawSkyBands", "bands"], ["drawStars", "stars"], ["drawSoftCloud", "cloud"], ["drawSun", "sun"], ["drawMoon", "moon"], ["drawCloseMoon", "closeMoon"], ["drawCuoi", "cuoi"]].forEach(([n, k]) => wrap(n, () => `sky:${k}`));
     vm.runInContext(roomSrc, sb);
     const R = sb.RoomScene;
     const state = {
@@ -1623,6 +1625,71 @@ check("11:11 / 22:22: a tap on the wall clock or the window glass is a wish (awa
   g.run(50);
   if (snap(g).scene.kind === "wish") out.push("an empty wall (no clock) made a wish");
   if (!/state === "wish"/.test(sprites.slice(sprites.indexOf("function drawKhanh"), sprites.indexOf("function torchLens")))) out.push("drawKhanh has no wish pose");
+  return out;
+})());
+check("Chú Cuội: on a full-moon night three quick taps on the moon bring it close with the banyan and Chú Cuội on it, then it drifts back (60 Hz = 120 Hz); nothing pays", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const FULL = { age: 14.8, phase: 0.5, lit: 1 };
+  const moonTap = { x: 143, y: 37 };
+  const said = (g) => g.taps.filter((t) => t.who === "secret" && /^cuoi/.test(t.kind)).map((t) => t.kind).join(",");
+  const tapThrice = (g, gapMs = 300) => { for (let i = 0; i < 3; i++) { g.tap(moonTap); g.run(gapMs); } };
+  const shownMs = {};
+  [60, 120].forEach((hz) => {
+    const g = make({ at: [20, 30], moon: FULL });
+    g.run(500);
+    g.tap(moonTap);
+    g.run(300);
+    g.tap(moonTap);
+    g.run(300);
+    if (snap(g).secret.cuoi.timer) out.push("two taps on the moon brought Chú Cuội");
+    g.tap(moonTap);
+    let first = 0, last = 0;
+    g.hook = (sn, now) => { if (sn.secret.cuoi.timer > 0) { if (!first) first = now; last = now; } };
+    g.run(1000, hz);
+    g.cells.clear();
+    g.record();
+    const v = snap(g).secret.cuoi.view;
+    if (v.k !== 1 || v.r !== 13) out.push(`1 s after the third tap the moon is not close (k ${v.k}, r ${v.r})`);
+    const inPane = (set) => [...set].every((c) => { const x = c % 240, y = Math.floor(c / 240); return x >= 122 && x < 158 && y >= 24 && y < 57; });
+    ["closeMoon", "cuoi"].forEach((k) => {
+      const set = g.cells.get(`sky:${k}`);
+      if (!set) out.push(`no ${k} drawn while Chú Cuội shows`);
+      else if (!inPane(set)) out.push(`${k} paints outside the top-right window pane`);
+    });
+    if (g.cells.get("sky:moon")) out.push("the small moon is still drawn while it is close");
+    g.run(9000, hz);
+    g.hook = null;
+    shownMs[hz] = last - first;
+    if (snap(g).secret.cuoi.timer) out.push(`Chú Cuội never went away at ${hz} Hz`);
+    if (said(g) !== "cuoi") out.push(`Chú Cuội reported ${said(g)}`);
+  });
+  if (Math.abs((shownMs[60] || 0) - (shownMs[120] || 0)) > 40 || !(shownMs[60] > 6000)) out.push(`Chú Cuội shows ${shownMs[60]} ms at 60 Hz, ${shownMs[120]} ms at 120 Hz`);
+  // slow taps, a moon that is not full, daytime, rain: nothing
+  let g = make({ at: [20, 30], moon: FULL });
+  g.run(500);
+  tapThrice(g, 3000);
+  if (snap(g).secret.cuoi.timer || said(g)) out.push("taps 3 s apart brought Chú Cuội");
+  [[{ at: [20, 30], moon: { age: 9, phase: 0.3, lit: 0.6 } }, "a gibbous moon"], [{ at: [12, 0], moon: FULL }, "daytime"],
+   [{ at: [20, 30], moon: FULL, weather: { isRaining: true, code: 61 } }, "rain"]].forEach(([opts, what]) => {
+    g = make(opts);
+    g.run(500);
+    tapThrice(g);
+    if (snap(g).secret.cuoi.timer || said(g)) out.push(`three taps on the moon brought Chú Cuội (${what})`);
+  });
+  // asleep: he mumbles, they stay in bed
+  g = make({ at: [23, 30], moon: FULL });
+  g.run(500);
+  tapThrice(g);
+  g.run(500);
+  if (said(g) !== "cuoiAsleep" || snap(g).ngoc.mode !== "sleep" || snap(g).khanh.mode !== "sleep") out.push(`asleep, Chú Cuội: ${said(g)}, ${snap(g).ngoc.mode} / ${snap(g).khanh.mode}`);
+  // reduced motion: no growing, simply close at once
+  g = make({ at: [20, 30], moon: FULL, reduceMotion: true });
+  g.run(500);
+  tapThrice(g, 100);
+  g.run(20);
+  if (snap(g).secret.cuoi.view.k !== 1) out.push("under reduced motion the moon grows instead of simply being close");
   return out;
 })());
 check("milestone secrets in the room: the selfie on a 100th day, the cupcake on the 11th, nothing pays", (() => {
