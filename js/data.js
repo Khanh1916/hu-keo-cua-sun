@@ -245,7 +245,8 @@ window.GAME_DATA = {
     { id: "cuoi", group: "Bí mật", emoji: "🌕", name: "Chú Cuội trên cung trăng", hint: "Đêm trăng tròn, chạm khẽ vào mặt trăng ba lần" },
     { id: "bellyTrap", group: "Bí mật", emoji: "🐾", name: "Cái bẫy bụng mèo", hint: "Lúc Bông nằm ngửa phơi bụng, thử xoa bụng xem" },
     { id: "laser", group: "Bí mật", emoji: "🔴", name: "Chấm đỏ bí ẩn", hint: "Giữ yên ngón tay trên sàn nhà một lúc rồi kéo đi" },
-    { id: "paw", group: "Bí mật", emoji: "🪟", name: "Dấu chân trên màn hình", hint: "Để yên không chạm gì chừng hai phút xem Bông làm gì" }
+    { id: "paw", group: "Bí mật", emoji: "🪟", name: "Dấu chân trên màn hình", hint: "Để yên không chạm gì chừng hai phút xem Bông làm gì" },
+    { id: "party", group: "Bí mật", emoji: "🪩", name: "Tiệc nhảy bí mật", hint: "Chạm lần lượt bốn góc phòng: trên trái → trên phải → dưới phải → dưới trái" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
@@ -344,6 +345,16 @@ window.GAME_DATA = {
   // Ngọc after the wish; wishAsleep = 22:22 with both asleep, Khánh mumbles. cuoi = three taps on the full moon (cuoiAsleep:
   // Khánh is asleep). Agent-written (section 23 of noi-dung-can-duyet.md).
   secretLines: {
+    party: [
+      "Ơ, ai bật nhạc thế? Thôi kệ, nhảy thôi em ơi! 🪩",
+      "Tiệc bí mật của nhà mình! Bông cũng nhảy kìa 😂",
+      "Đèn đổi màu rồi! Nắm tay anh nào, nhảy đi 💃🕺"
+    ],
+    partyDone: [
+      "Mệt mà vui ghê 😆",
+      "Lần sau lại mở tiệc nữa nhé anh! 🪩",
+      "Bông nhảy còn đẹp hơn anh đấy 😝"
+    ],
     banner: {
       days: "🎉 Hôm nay tròn {n} ngày bên nhau rồi đấy!",
       month: "🕯️ Hôm nay tròn {n} tháng bên nhau 💕"

@@ -2302,7 +2302,14 @@ window.PixelSprites = (() => {
         const bulbs = [14, 30, 46, 62, 78, 166, 182, 198, 214, 228];
         px(ctx, 8, 12, 74, 1, "#6E4A42");
         px(ctx, 162, 12, 70, 1, "#6E4A42");
+        const PARTY = ["#FF6B9A", "#FFD166", "#7AE582", "#5BC0EB", "#B388FF"]; // the four-corner party: every colour, fast
         bulbs.forEach((bx, idx) => {
+          if (opts.party) {
+            const col = PARTY[(Math.floor(frame / 8) + idx) % PARTY.length];
+            px(ctx, bx - 1, 12, 5, 5, "rgba(255, 255, 255, 0.3)");
+            px(ctx, bx, 13, 3, 3, col);
+            return;
+          }
           const glow = ((Math.floor(frame / 18) + idx) % 2 === 0);
           const col = glow ? "#FFE680" : "#FFC2D8";
           if (glow) {

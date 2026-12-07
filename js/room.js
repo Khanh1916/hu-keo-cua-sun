@@ -259,6 +259,13 @@ window.RoomScene = (() => {
   // side by side, eyes shut and hands together, while golden sparkles drift down; asleep (22:22) gold sparkles rise over
   // the bed and both smile in their sleep. Once per slot a day (kept in memory: a reload only lets her wish again).
   const WISH = { k: 106, n: 124, hold: 240, after: 100, bedFx: 240 };
+  // The four-corner code (a hidden one): tap the room's corners in turn — top left, top right, bottom right, bottom left —
+  // all within 4 s → a secret dance party: the fairy lights change colour, coloured spots sweep the room, the record player
+  // plays by itself and all three of them dance. The hint is in Sổ khoảnh khắc. Pays nothing.
+  const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]]; // [right, bottom] in tap order
+  const CORNER = { size: 22, within: 240 };
+  const PARTY = { k: 106, n: 132, bong: 119, dance: 480, after: 90 };
+  const corner = { step: 0, start: 0 };
   const wish = { done: "", bedFx: 0 };
   // Chú Cuội: on a full-moon night (the moon in the window ≥ 95 % lit, not raining) three quick taps on the moon bring it
   // close: it grows in the top-right pane and the banyan tree with Chú Cuội under it shows on its face for ~5.5 s, then
@@ -621,6 +628,10 @@ window.RoomScene = (() => {
     if (performance.now() < suppressClickUntil) {
       suppressClickUntil = 0;
       return;
+    }
+    {
+      const p = canvasPoint(e);
+      if (tapCorner(p.x, p.y)) return; // the four-corner code: a dance party
     }
     const { x: cx, y: cy } = canvasPoint(e);
 
@@ -1136,6 +1147,54 @@ window.RoomScene = (() => {
     return true;
   }
 
+  // A tap in one of the room's corners: the next step of the code, or the code broken. True = the party started (the
+  // fourth tap is taken); any other tap goes on as usual.
+  function tapCorner(cx, cy) {
+    const s = CORNER.size;
+    const rx = cx >= 240 - s ? 1 : cx <= s ? 0 : -1;
+    const ry = cy >= 200 - s ? 1 : cy <= s ? 0 : -1;
+    const want = CORNERS[corner.step];
+    if (rx < 0 || ry < 0) {
+      corner.step = 0;
+      return false;
+    }
+    if (rx === CORNERS[0][0] && ry === CORNERS[0][1] && !(corner.step && rx === want[0] && ry === want[1])) {
+      corner.step = 1; // (top left always starts it again)
+      corner.start = frame;
+      return false;
+    }
+    if (!corner.step || rx !== want[0] || ry !== want[1] || frame - corner.start > CORNER.within) {
+      corner.step = 0;
+      return false;
+    }
+    corner.step++;
+    if (corner.step < CORNERS.length) return false;
+    corner.step = 0;
+    if (!forceScene("party")) return false; // asleep / busy with a ghost: nothing
+    if (bong.mode === "toy" && !bongCurledUp() && !bongInBox()) endBongToy(false);
+    if (bong.mode === "free") startBongToy("party"); // (napping, she sleeps through it)
+    return true;
+  }
+
+  // The party's lights are on (not with reduced motion: the room keeps still)
+  function partyLights() {
+    return scene.kind === "party" && scene.phase === "dance" && !calmMotion();
+  }
+
+  // Coloured spots sweeping the walls and the floor (drawn over the night tint, like the torch)
+  function drawPartyLights() {
+    if (!partyLights()) return;
+    const px = PixelSprites.px;
+    const t = scene.timer;
+    ["255, 107, 154", "255, 209, 102", "91, 192, 235", "179, 136, 255"].forEach((rgb, i) => {
+      const x = Math.round(120 + Math.sin(t * 0.035 + i * 1.7) * 92);
+      const y = Math.round(118 + Math.cos(t * 0.05 + i * 2.3) * 52);
+      const c = `rgba(${rgb}, 0.2)`;
+      px(ctx, x - 7, y - 3, 14, 6, c);
+      px(ctx, x - 4, y - 6, 8, 12, c);
+    });
+  }
+
   function moonLitNow() {
     return window.Amlich && window.Amlich.moonAge ? window.Amlich.moonAge(new Date()).lit : 0.5;
   }
@@ -1343,6 +1402,31 @@ window.RoomScene = (() => {
           spawnHeart(ngoc.x, ngoc.y - 36);
         }
       } else if (scene.timer >= WISH.after) {
+        endScene(true);
+      }
+    } else if (scene.kind === "party") {
+      // the four-corner code: a dance party for three
+      if (phase === "gather") {
+        const a = khanhWalkTo(PARTY.k, 0.7);
+        const b = ngocArrive(PARTY.n, 0.8);
+        if (a && b) {
+          scene.phase = "dance";
+          scene.timer = 0;
+          secretSay("party");
+        }
+      } else if (phase === "dance") {
+        if (scene.timer % 30 === 0) {
+          if (placedHas("mck_vinyl")) spawnMusicNote(180, 92); // the record player plays by itself
+          spawnMusicNote(PARTY.k + 13 + ((scene.timer / 30) % 2) * 8, 118);
+        }
+        if (scene.timer % 45 === 20 && !calmMotion()) spawnSparkle(30 + Math.random() * 180, 20 + Math.random() * 60, ["#FF6B9A", "#FFD166", "#5BC0EB", "#B388FF"][(scene.timer / 45 | 0) % 4]);
+        if (scene.timer >= PARTY.dance) {
+          scene.phase = "done";
+          scene.timer = 0;
+          secretSay("partyDone");
+          spawnHeart(Math.round((khanh.x + ngoc.x) / 2), khanh.y - 40);
+        }
+      } else if (scene.timer >= PARTY.after) {
         endScene(true);
       }
     } else if (scene.kind === "candle") {
@@ -2323,6 +2407,21 @@ window.RoomScene = (() => {
       updateBongLaser();
     } else if (t === "paw") {
       updateBongPaw();
+    } else if (t === "party") {
+      // she trots over between them and hops to the music, turning this way and that
+      if (scene.kind !== "party") {
+        endBongToy(true);
+      } else if (bong.phase === "walk") {
+        if (bongWalkTo(PARTY.bong)) {
+          bong.phase = "wait";
+          bong.state = "idle";
+        }
+      } else if (scene.phase === "dance") {
+        bong.state = bong.timer % 40 < 24 ? "happy" : "idle";
+        if (bong.timer % 40 === 0) bong.dir = -bong.dir;
+      } else {
+        bong.state = "idle";
+      }
     } else if (t === "belly") {
       if (bong.phase === "roll") {
         // on her back, paws in the air, tail swishing slowly; she rolls back over if nobody touches her belly
@@ -4264,6 +4363,7 @@ window.RoomScene = (() => {
       ngoc: view(ngoc),
       khanh: view(khanh),
       laser: { ...laser },
+      party: { lights: partyLights(), corner: corner.step },
       paw: { idle: paw.idle, prints: paw.prints.map((p) => ({ ...p })) },
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, dir: bong.dir, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
@@ -4315,6 +4415,7 @@ window.RoomScene = (() => {
       if (scene.kind === "photo" && ph === "shoot") return ["idle", { prop: "camera" }];
       if (scene.kind === "selfie" && ph === "shoot") return ["happy", { prop: "selfie" }];
       if (scene.kind === "wish" && ph !== "gather") return [ph === "wish" ? "wish" : "happy", {}];
+      if (scene.kind === "party" && ph !== "gather") return [ph === "dance" ? "dance" : "happy", {}];
       if (scene.kind === "candle") return [ph === "cheer" ? "happy" : "idle", { walk, prop: "cupcake", side: 1, lit: candleLit }];
       if (scene.kind === "mirror" && ph === "admire") return ["pose", {}];
       if (scene.kind === "banhmi") {
@@ -4400,6 +4501,7 @@ window.RoomScene = (() => {
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire") || (scene.kind === "selfie" && ph === "shoot")) return ["pose", {}];
       if (scene.kind === "wish" && ph !== "gather") return [ph === "wish" ? "wish" : "happy", {}];
+      if (scene.kind === "party" && ph !== "gather") return [ph === "dance" ? "dance" : "happy", {}];
       if (scene.kind === "candle") {
         if (ph === "wish") return ["wish", {}];
         if (ph === "blow") return ["idle", { blow: scene.timer < CANDLE.blowAt + 10, side: -1 }];
@@ -4534,7 +4636,7 @@ window.RoomScene = (() => {
     drawSparrow();
 
     // 2. Background & Wall Decor
-    if (placed.includes("fairy_lights")) PixelSprites.drawDecor(ctx, "fairy_lights", frame, placed);
+    if (placed.includes("fairy_lights")) PixelSprites.drawDecor(ctx, "fairy_lights", frame, placed, { party: partyLights() });
     if (placed.includes("photo")) PixelSprites.drawDecor(ctx, "photo", frame, placed);
     if (placed.includes("bookshelf")) PixelSprites.drawDecor(ctx, "bookshelf", frame, placed);
     if (placed.includes("plant")) PixelSprites.drawDecor(ctx, "plant", frame, placed);
@@ -4834,6 +4936,7 @@ window.RoomScene = (() => {
       else drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 46, lens.y + 10);
     }
 
+    drawPartyLights();
     drawPawPrints();
 
     // 6. Thunder / camera flash

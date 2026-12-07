@@ -722,7 +722,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
     [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""],
     [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"],
-    [["bongGesture", { kind: "laser" }], "laser"], [["bongGesture", { kind: "paw" }], "paw"], [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
+    [["secret", { kind: "party" }], "party"], [["secret", { kind: "partyDone" }], ""], [["bongGesture", { kind: "laser" }], "laser"], [["bongGesture", { kind: "paw" }], "paw"], [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1563,6 +1563,86 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("four-corner code: top left → top right → bottom right → bottom left within 4 s starts a secret dance party (all three dance, the fairy lights change colour, the record plays); wrong order or too slow = nothing, the taps go on as usual; not at night; calm under reduced motion; nothing pays (60 Hz = 120 Hz)", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const TL = { x: 5, y: 5 }, TR = { x: 235, y: 5 }, BR = { x: 235, y: 195 }, BL = { x: 5, y: 192 };
+  const parties = (g) => g.taps.filter((t) => t.who === "secret" && t.kind === "party");
+  const code = (g, seq, gap, hz = 60) => seq.forEach((p, i) => { if (i) g.run(gap, hz); g.tap(p); });
+  const decor = ["fairy_lights", "mck_vinyl", "plant"];
+  const danceMs = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [15, 0], seed: 4, placed: decor });
+    g.run(300, hz);
+    g.until((s) => s.bong.mode === "free", 30000, hz);
+    const n = g.taps.length;
+    code(g, [TL, TR, BR, BL], 500, hz);
+    if (snap(g).scene.kind !== "party") { out.push(`the four corners in order did not start the party (${hz} Hz): ${snap(g).scene.kind}`); continue; }
+    if (g.taps.slice(n).some((t) => t.who === "plant")) out.push("the fourth tap (bottom left) also tapped the plant");
+    if (snap(g).bong.toy !== "party") out.push(`Bông did not join the party (${snap(g).bong.mode}/${snap(g).bong.toy})`);
+    const seen = new Set();
+    let t0 = null, t1 = null, lights = false, bongHop = false;
+    g.hook = (s, now) => {
+      if (s.scene.kind !== "party") return;
+      if (s.scene.phase === "dance") {
+        if (t0 === null) t0 = now;
+        t1 = now;
+        seen.add(`${s.look.khanh[0]}/${s.look.ngoc[0]}`);
+        if (s.party.lights) lights = true;
+        if (s.bong.state === "happy") bongHop = true;
+      }
+    };
+    g.run(14000, hz);
+    g.hook = null;
+    danceMs[hz] = t1 - t0;
+    if (hz !== 60) continue;
+    if (!seen.has("dance/dance") || seen.size !== 1) out.push(`while dancing they looked ${[...seen]} (want dance/dance)`);
+    if (!lights) out.push("the party lights never came on");
+    if (!bongHop) out.push("Bông did not hop to the music");
+    if (snap(g).scene.kind) out.push(`the party never ended (${snap(g).scene.kind}/${snap(g).scene.phase})`);
+    if (snap(g).bong.toy === "party") out.push("Bông kept dancing after the party");
+    const said = g.taps.filter((t) => t.who === "secret").map((t) => t.kind);
+    if (said.join() !== "party,partyDone") out.push(`party lines: ${said} (want party, partyDone)`);
+  }
+  if (!(danceMs[60] > 7500 && danceMs[60] < 8500 && Math.abs(danceMs[60] - danceMs[120]) <= 50)) out.push(`dance ${danceMs[60]} ms at 60 Hz vs ${danceMs[120]} at 120 Hz (want ~8 s both)`);
+  // wrong order, too slow, a stray tap in between: nothing, and the last tap is the plant's as usual
+  for (const [label, seq, gap] of [["wrong order", [TL, BR, TR, BL], 400], ["too slow", [TL, TR, BR, BL], 1500], ["a tap in the middle", [TL, TR, { x: 120, y: 100 }, BR, BL], 300]]) {
+    const g = make({ at: [15, 0], seed: 4, placed: decor });
+    g.run(300);
+    code(g, seq, gap);
+    g.run(100);
+    if (snap(g).scene.kind === "party" || parties(g).length) out.push(`${label}: the party started`);
+    if (!g.taps.some((t) => t.who === "plant")) out.push(`${label}: the bottom-left tap did not reach the plant`);
+  }
+  // starting over from the top left mid-code still works
+  let g = make({ at: [15, 0], seed: 4 });
+  g.run(300);
+  code(g, [TL, TR, TL, TR, BR, BL], 400);
+  if (snap(g).scene.kind !== "party") out.push("top left again mid-code did not start the code over");
+  // not at night (asleep): nothing
+  g = make({ at: [23, 30], seed: 4 });
+  g.run(300);
+  code(g, [TL, TR, BR, BL], 400);
+  if (snap(g).scene.kind === "party" || parties(g).length) out.push("the party started at bedtime");
+  // reduced motion: they still dance, but no sweeping lights / colour cycling
+  g = make({ at: [15, 0], seed: 4, placed: decor, reduceMotion: true });
+  g.run(300);
+  code(g, [TL, TR, BR, BL], 400);
+  let calmLights = false;
+  g.hook = (s) => { if (s.party.lights) calmLights = true; };
+  g.run(12000);
+  g.hook = null;
+  if (!parties(g).length) out.push("no party under reduced motion");
+  if (calmLights) out.push("the party lights flashed under reduced motion");
+  const room = read("js/room.js");
+  if (!/drawDecor\(ctx, "fairy_lights", frame, placed, \{ party: partyLights\(\) \}\)/.test(room)) out.push("the fairy lights do not know about the party");
+  if (!/if \(opts\.party\)/.test(read("js/sprites.js"))) out.push("the fairy lights sprite has no party colours");
+  if (!/drawPartyLights\(\);/.test(room)) out.push("the party lights are not drawn");
+  const sl = data.secretLines || {};
+  ["party", "partyDone"].forEach((k) => { if ((sl[k] || []).length < 3) out.push(`secretLines.${k} has < 3 lines`); });
+  return out;
+})());
 check("left alone: after 2 minutes with no touch (room in view) Bông walks up to the front and pats the screen, leaving paw prints that fade; any touch starts the 2 minutes again; not under a window, not at night; nothing pays (60 Hz = 120 Hz)", (() => {
   const out = [];
   const make = roomHarness.make;
