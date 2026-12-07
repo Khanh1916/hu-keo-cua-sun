@@ -321,7 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "react") return "r_" + d.kind;
     if (who === "routine") return d.kind === "tea" ? "laptop" : d.kind;
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
-    if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" || d.kind === "laser" ? d.kind : "";
+    if (who === "bongGesture") return ["blink", "pickup", "laser", "paw"].includes(d.kind) ? d.kind : "";
     if (who === "bong") return d.part === "belly" ? "bellyTrap" : "";
     if (who === "moment") return d.id || "";
     if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle", wish: "wish1111", wishAsleep: "wish1111", cuoi: "cuoi", cuoiAsleep: "cuoi" }[d.kind] || "";

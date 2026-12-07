@@ -722,7 +722,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
     [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""],
     [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"],
-    [["bongGesture", { kind: "laser" }], "laser"], [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
+    [["bongGesture", { kind: "laser" }], "laser"], [["bongGesture", { kind: "paw" }], "paw"], [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1563,6 +1563,69 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("left alone: after 2 minutes with no touch (room in view) Bông walks up to the front and pats the screen, leaving paw prints that fade; any touch starts the 2 minutes again; not under a window, not at night; nothing pays (60 Hz = 120 Hz)", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const paws = (g) => g.taps.filter((t) => t.who === "bongGesture" && t.kind === "paw");
+  // when does she start, at 60 and 120 Hz (she may finish something of her own first)
+  const startAt = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [15, 0], seed: 4 });
+    g.run(115000, hz);
+    if (snap(g).bong.toy === "paw" || paws(g).length) out.push(`she pawed the screen before 2 minutes (${hz} Hz)`);
+    let t = null;
+    g.hook = (s, now) => { if (t === null && s.bong.toy === "paw") t = now; };
+    g.run(25000, hz);
+    g.hook = null;
+    startAt[hz] = t === null ? null : t - new Date(2026, 11, 3, 15, 0).getTime();
+  }
+  if (startAt[60] === null || startAt[60] < 119900 || startAt[60] > 140000) out.push(`left alone she started at ${startAt[60]} ms (want from 120 s)`);
+  if (startAt[60] !== null && Math.abs(startAt[60] - startAt[120]) > 50) out.push(`start at 60 Hz ${startAt[60]} vs 120 Hz ${startAt[120]} ms`);
+  // the whole visit: up to the front, up on her hind legs patting, prints left on the glass, back to her strip, prints fade
+  let g = make({ at: [15, 0], seed: 5, placed: ["bean_bag"] }); // (seed 5: she starts over by the bean bag, x 162)
+  g.run(119000);
+  const seen = new Set();
+  let maxY = 0, maxPrints = 0, frontX = null;
+  g.hook = (s) => {
+    if (s.bong.toy !== "paw") return;
+    seen.add(s.bong.phase + ":" + s.bong.state);
+    maxY = Math.max(maxY, s.bong.y);
+    maxPrints = Math.max(maxPrints, s.paw.prints.length);
+    if (s.bong.phase === "pat") frontX = s.bong.x;
+  };
+  if (!g.until((s) => s.bong.toy === "paw", 30000)) out.push("left alone 2.5 minutes she never came to the screen");
+  if (!g.until((s) => s.bong.toy !== "paw", 20000)) out.push("she never left the screen");
+  g.hook = null;
+  ["walk:walk", "pat:reach", "back:walk"].forEach((k) => { if (!seen.has(k)) out.push(`never saw ${k} (${[...seen]})`); });
+  if (maxY < 193) out.push(`she only came down to y ${maxY} (want the front, 194)`);
+  if (maxPrints < 3) out.push(`${maxPrints} paw prints on the glass (want a few)`);
+  if (frontX === null || frontX > 146) out.push(`at the front she stood at x ${frontX} (the bean bag is at 156+)`);
+  if (paws(g).length !== 1) out.push(`the visit reported ${paws(g).length}× (want once)`);
+  if (snap(g).bong.mode !== "free" || snap(g).bong.y !== 164) out.push(`afterwards Bông ${snap(g).bong.mode} at y ${snap(g).bong.y}`);
+  if (!snap(g).paw.prints.length) out.push("the paw prints were gone as soon as she left");
+  g.run(8000);
+  if (snap(g).paw.prints.length) out.push("the paw prints never faded");
+  // a touch starts the 2 minutes again; the page-level listeners are there too
+  g = make({ at: [15, 0], seed: 4 });
+  g.run(100000);
+  g.tap({ x: 4, y: 4 });
+  g.run(30000);
+  if (paws(g).length || snap(g).bong.toy === "paw") out.push("a tap 30 s ago did not start the 2 minutes again");
+  if (!g.until((s) => s.bong.toy === "paw", 120000)) out.push("after a tap, 2 more minutes alone and she never came");
+  const room = read("js/room.js");
+  if (!/document\.addEventListener\("pointerdown", touchedApp, true\)/.test(room) || !/document\.addEventListener\("keydown", touchedApp, true\)/.test(room)) out.push("a touch or a key elsewhere on the page does not count");
+  if (!/drawPawPrints\(\);\s*\/\/ 6\. Thunder/.test(room)) out.push("the paw prints are not drawn over the room");
+  // not under a window, not at night
+  const covered = make({ at: [15, 0], seed: 4, modal: { open: true } });
+  covered.run(180000);
+  if (paws(covered).length || snap(covered).bong.toy === "paw") out.push("she pawed the screen under a window");
+  const night = make({ at: [23, 30], seed: 4 });
+  night.run(150000);
+  if (paws(night).length) out.push("she pawed the screen at night");
+  if (!((data.bongGestureLines || {}).paw || []).length) out.push("bongGestureLines.paw missing");
+  return out;
+})());
 check("laser dot: a finger held still on the open floor for 0.5 s, then dragged → a red dot; Bông trots after it, crouches, pounces and pins it; let go → she looks round, then plays on; a quick tap still sends Khánh, a finger that moves first lets the page scroll; nothing pays (60 Hz = 120 Hz)", (() => {
   const out = [];
   const make = roomHarness.make;

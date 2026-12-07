@@ -87,6 +87,12 @@ window.RoomScene = (() => {
   const laser = { on: false, x: 0, y: 0, pounced: false };
   const BONG_LOW = ["belly", "trap", "crouch", "pounce", "pin"]; // lying down / chasing: no festive hat on top
 
+  // Left alone (a hidden one): nobody has touched the app for 2 minutes with the room in view → Bông walks right up to the
+  // front, stands up and pats the screen with her front paws, leaving faint paw prints on the "glass", then wanders back;
+  // the prints fade. Any touch on the page starts the 2 minutes again. Pays nothing.
+  const PAW = { idle: 7200, pat: 200, fade: 420, front: 194, down: 0.6 };
+  const paw = { idle: 0, prints: [] };
+
   // Gestures on Bông (pointer events; a plain tap still goes through "click"): hold a finger on her for 0.5 s → she
   // slow-blinks back (a cat's "I love you"); drag her → she is picked up (legs dangling) and goes where she is dropped:
   // on the bed she naps, under the goldfish bowl she watches the fish, on the cat tree she naps on top, anywhere else she
@@ -319,6 +325,9 @@ window.RoomScene = (() => {
     // while a finger is on Bông the page must not scroll, and a long press must not open the image menu
     canvas.addEventListener("touchmove", (e) => { if (drag.active && (drag.target !== "floor" || drag.fired) && e.cancelable) e.preventDefault(); }, { passive: false });
     canvas.addEventListener("contextmenu", (e) => { if (drag.active) e.preventDefault(); });
+    // any touch or key anywhere on the page: she is not alone (Bông paws the screen only after 2 minutes of nothing)
+    document.addEventListener("pointerdown", touchedApp, true);
+    document.addEventListener("keydown", touchedApp, true);
     if (!rafId) {
       // Opened at night: already in bed. Opened early in the morning: just got up, stretching by the bed.
       settleForClock(true);
@@ -507,6 +516,7 @@ window.RoomScene = (() => {
   }
 
   function handlePointerDown(e) {
+    touchedApp();
     if (e.button > 0 || drag.active) return;
     const p = canvasPoint(e);
     let target = "";
@@ -607,6 +617,7 @@ window.RoomScene = (() => {
   }
 
   function handleCanvasClick(e) {
+    touchedApp();
     if (performance.now() < suppressClickUntil) {
       suppressClickUntil = 0;
       return;
@@ -2310,6 +2321,8 @@ window.RoomScene = (() => {
       }
     } else if (t === "laser") {
       updateBongLaser();
+    } else if (t === "paw") {
+      updateBongPaw();
     } else if (t === "belly") {
       if (bong.phase === "roll") {
         // on her back, paws in the air, tail swishing slowly; she rolls back over if nobody touches her belly
@@ -2391,7 +2404,7 @@ window.RoomScene = (() => {
   function canLaser() {
     if (isBedtime() || laser.on) return false;
     if (bong.mode === "free") return true;
-    return bong.mode === "toy" && !bongCurledUp() && !bongInBox() && !["zoom", "lap", "laser"].includes(bong.toy);
+    return bong.mode === "toy" && !bongCurledUp() && !bongInBox() && !["zoom", "lap", "laser", "paw"].includes(bong.toy);
   }
 
   // Open floor: not on anyone, not on the plant, the tea table, the bean bag or the box
@@ -2483,6 +2496,63 @@ window.RoomScene = (() => {
       bong.state = bong.timer % 60 < 40 ? "lookUp" : "idle";
       if (bong.timer % 50 === 25) bong.dir = -bong.dir;
       if (bong.timer >= LASER.search) endBongToy(false);
+    }
+  }
+
+  // ---- Left alone: Bông paws the screen ----
+  function touchedApp() {
+    paw.idle = 0;
+  }
+
+  function updatePawIdle() {
+    if (!isCoveredByModal()) paw.idle++; // only while the room is in view
+    if (paw.idle >= PAW.idle && bongFree() && !isBedtime()) {
+      paw.idle = 0;
+      startBongToy("paw");
+      // to the front, clear of the bean bag
+      bong.runX = Math.max(60, Math.min(placedHas("bean_bag") ? 146 : 180, Math.round(bong.x)));
+    }
+    for (const p of paw.prints) p.life--;
+    if (paw.prints.length && paw.prints[0].life <= 0) paw.prints = paw.prints.filter((p) => p.life > 0);
+  }
+
+  function updateBongPaw() {
+    if (bong.phase === "walk") {
+      // over to her spot, then right up to the front of the room
+      if (!bongWalkTo(bong.runX)) return;
+      bong.state = "walk";
+      bong.y = Math.min(PAW.front, bong.y + PAW.down);
+      if (bong.y >= PAW.front) {
+        bong.phase = "pat";
+        bong.timer = 0;
+      }
+    } else if (bong.phase === "pat") {
+      // up on her hind legs, patting the glass: a print where each paw lands (left, right, left, right)
+      bong.state = "reach";
+      if (bong.timer % 30 === 20 && bong.timer < 140) {
+        const left = paw.prints.length % 2 === 0;
+        paw.prints.push({ x: Math.round(bong.x) + (left ? -4 : 4), y: PAW.front - 22 + (bong.timer % 60 === 20 ? 0 : 2), life: PAW.fade });
+      }
+      if (bong.timer === 30 && onInteractFn) onInteractFn("bongGesture", { kind: "paw" });
+      if (bong.timer >= PAW.pat) bong.phase = "back";
+    } else if (bong.phase === "back") {
+      bong.state = "walk";
+      bong.y = Math.max(164, bong.y - PAW.down);
+      if (bong.y <= 164) endBongToy(false);
+    }
+  }
+
+  // Paw prints on the glass: over everything, even the night tint (they are on the screen, not in the room)
+  function drawPawPrints() {
+    const px = PixelSprites.px;
+    for (const p of paw.prints) {
+      const a = (Math.min(1, p.life / 120) * 0.55).toFixed(3);
+      const c = "rgba(255, 246, 250, " + a + ")";
+      px(ctx, p.x - 2, p.y + 1, 5, 3, c); // pad
+      px(ctx, p.x - 1, p.y + 4, 3, 1, c);
+      px(ctx, p.x - 2, p.y - 1, 1, 1, c); // toes
+      px(ctx, p.x, p.y - 2, 1, 1, c);
+      px(ctx, p.x + 2, p.y - 1, 1, 1, c);
     }
   }
 
@@ -2828,6 +2898,7 @@ window.RoomScene = (() => {
     updateKhanh(bedtime);
 
     // Update Bé Bông
+    updatePawIdle();
     if (bong.bellyCool > 0) bong.bellyCool--;
     if (bong.stateTimer > 0) {
       bong.stateTimer--;
@@ -4193,6 +4264,7 @@ window.RoomScene = (() => {
       ngoc: view(ngoc),
       khanh: view(khanh),
       laser: { ...laser },
+      paw: { idle: paw.idle, prints: paw.prints.map((p) => ({ ...p })) },
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, dir: bong.dir, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
       scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
@@ -4761,6 +4833,8 @@ window.RoomScene = (() => {
       else if (aim === "down") drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 34, lens.y + 20, 0.36);
       else drawTorchBeam(lens.x, lens.y, lens.x + lens.dir * 46, lens.y + 10);
     }
+
+    drawPawPrints();
 
     // 6. Thunder / camera flash
     drawFlashes();
