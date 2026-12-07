@@ -242,7 +242,8 @@ window.GAME_DATA = {
     { id: "milestone", group: "Bí mật", emoji: "📸", name: "Ảnh tròn trăm ngày", hint: "Ngày tròn 100, 200, 300… ngày bên nhau, chạm vào chùm bóng bay" },
     { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" },
     { id: "wish1111", group: "Bí mật", emoji: "✨", name: "Điều ước 11:11", hint: "Đúng 11:11 hoặc 22:22, chạm vào đồng hồ hay cửa sổ" },
-    { id: "cuoi", group: "Bí mật", emoji: "🌕", name: "Chú Cuội trên cung trăng", hint: "Đêm trăng tròn, chạm khẽ vào mặt trăng ba lần" }
+    { id: "cuoi", group: "Bí mật", emoji: "🌕", name: "Chú Cuội trên cung trăng", hint: "Đêm trăng tròn, chạm khẽ vào mặt trăng ba lần" },
+    { id: "bellyTrap", group: "Bí mật", emoji: "🐾", name: "Cái bẫy bụng mèo", hint: "Lúc Bông nằm ngửa phơi bụng, thử xoa bụng xem" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
@@ -451,6 +452,30 @@ window.GAME_DATA = {
   },
   // Gestures on Bông (2026-12-06): hold a finger on her (blink = she slow-blinks back), pick her up (pickup), drop her
   // (drop.<where>: bed / tree = cat tree / fish = under the goldfish bowl / floor). Nothing pays. Agent-written (section 20).
+  // Bông touched in one place (head / chin / tail), or on her belly while she lies on her back (the belly trap).
+  // Same pet reward as any tap on her; only the line changes.
+  bongPartLines: {
+    head: [
+      "Rừ rừ… (Bông nhắm tịt mắt, cụp tai xuống cho em xoa đầu 😽)",
+      "(Bông ấn đầu vào tay em, kêu grừ grừ như cái máy nhỏ)",
+      "Meo~ (xoa đầu thích thế, Bông lim dim luôn)"
+    ],
+    chin: [
+      "(Bông ngửa cổ lên cho em gãi cằm, mắt híp lại 😽)",
+      "Rừ rừ… (Bông dụi cằm qua lại vào tay em, còn đòi thêm)",
+      "(Gãi đúng chỗ rồi! Bông nghiêng đầu, rừ rừ to hẳn lên)"
+    ],
+    tail: [
+      "Meo! (Ai cho động vào đuôi? Bông xù đuôi, quẫy quẫy rồi bỏ đi 😾)",
+      "(Bông quay lại lườm em một cái, đuôi phất phất phật ý 😾)",
+      "Hừ! (Đuôi là chỗ cấm nhé sen, Bông ngúng nguẩy đi chỗ khác)"
+    ],
+    belly: [
+      "Meo!! (Sập bẫy rồi! Bông ôm chặt tay em, đạp đạp mấy cái rồi chạy biến 🙀)",
+      "(Phơi bụng là tin em thôi, chứ không phải cho xoa đâu nhé! Bông cào khẽ một cái rồi chuồn mất 😼)",
+      "(Bông ôm tay em cắn yêu một cái, đạp đạp hai chân sau rồi vọt đi mất 😹)"
+    ]
+  },
   bongGestureLines: {
     blink: [
       "(Bông nheo mắt thật chậm nhìn lại em — mèo đang nói \"thương em\" đấy 😽)",

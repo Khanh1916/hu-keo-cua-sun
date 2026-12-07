@@ -1938,10 +1938,66 @@ window.PixelSprites = (() => {
       return;
     }
 
+    if (state === "belly" || state === "trap") {
+      // On her back, paws in the air, the head on the side she was facing. "trap": a hand on her belly → the front
+      // paws clasp it and the hind legs kick (a real cat's belly trap). The wardrobe accessory is left off lying down.
+      const m = (dx, dy, w, h, c) => px(ctx, dir >= 0 ? x + dx : x + 16 - dx - w, y + dy, w, h, c);
+      const trap = state === "trap";
+      const D = "#3B2420";
+      px(ctx, cx - 8, by - 2, 16, 2, "rgba(74, 48, 44, 0.18)");
+      const swish = Math.round(Math.sin(frame * (trap ? 0.5 : 0.08)));
+      m(-3, 11 + swish, 4, 2, "#EE9E42"); // tail along the floor
+      m(-5, 10 + swish, 2, 2, W);
+      m(1, 8, 11, 5, W); // body, belly up
+      m(2, 7, 9, 1, W);
+      m(3, 12, 8, 1, "#F1A245"); // the golden back shows against the floor
+      m(4, 8, 5, 2, "#FCE7E4"); // soft belly
+      m(5, 7, 1, 1, "#FCE7E4");
+      m(7, 7, 1, 1, "#FCE7E4");
+      const kick = trap ? (frame % 8 < 4 ? 1 : -1) : 0;
+      m(2, 3 + kick, 2, 4, W); // hind legs up, pink toe beans on top
+      m(2, 3 + kick, 2, 1, "#F6A8BE");
+      m(5, 4 - kick, 2, 3, W);
+      m(5, 4 - kick, 2, 1, "#F6A8BE");
+      if (trap) {
+        m(7, 2, 5, 2, W); // front paws clasped round the hand
+        m(7, 4, 1, 3, W);
+        m(11, 4, 1, 3, W);
+        m(8, 2, 1, 1, "#F6A8BE");
+        m(10, 2, 1, 1, "#F6A8BE");
+      } else {
+        m(8, 5, 2, 3, W); // front paws curled on her chest
+        m(9, 4, 2, 1, W);
+        m(10, 6, 1, 2, W);
+      }
+      m(11, 7, 6, 6, W); // head upside down: chin up, ears on the floor
+      m(11, 11, 3, 2, "#EE9E42");
+      m(16, 12, 1, 1, "#F5B864");
+      m(11, 13, 2, 1, "#EE9E42");
+      m(15, 13, 2, 1, W);
+      m(15, 13, 1, 1, "#F6A8BE");
+      m(12, 8, 4, 2, "#FFFFFF"); // muzzle
+      m(13, 9, 2, 1, "#F48CA8"); // nose (under the mouth now)
+      m(13, 7, 1, 1, "#D6828E");
+      m(14, 7, 1, 1, "#D6828E");
+      if (trap) {
+        m(12, 10, 1, 2, D); // eyes wide open
+        m(15, 10, 1, 2, D);
+        m(12, 10, 1, 1, "#FFFFFF");
+        m(15, 10, 1, 1, "#FFFFFF");
+      } else {
+        m(12, 10, 2, 1, D); // content, half shut
+        m(14, 10, 2, 1, D);
+        m(14, 10, 1, 1, "#FFFFFF");
+      }
+      return;
+    }
+
     // Shadow
     px(ctx, cx - 6, by - 2, 12, 2, "rgba(74, 48, 44, 0.18)");
 
-    // Wagging tail (yellow-gold & white tip)
+    // Wagging tail (yellow-gold & white tip); annoyed (tail touched): puffed up and lashing
+    const lash = state === "annoyed";
     const tailWag = Math.round(Math.sin(frame * 0.14) * 1.5);
     if (state === "reach") {
       // up on her hind legs: tail on the floor, tip curling up; front paws take turns patting the wall
@@ -1968,7 +2024,14 @@ window.PixelSprites = (() => {
       drawBongAccessory(ctx, x, y - 4, accessoryId, dir);
       return;
     }
-    if (dir >= 0) {
+    if (lash) {
+      // sticks out from her side, then straight up, puffed; lashes a pixel side to side
+      const t = (dx, dy, w, h, c) => px(ctx, dir >= 0 ? x + dx : x + 16 - dx - w, y + dy, w, h, c);
+      const out = frame % 10 < 5 ? -1 : 0;
+      t(-2, 8, 5, 2, "#EE9E42");
+      t(-3 + out, 3, 3, 7, "#EE9E42");
+      t(-3 + out, 1, 3, 2, W);
+    } else if (dir >= 0) {
       px(ctx, x + 1, y + 7 + tailWag, 3, 2, "#EE9E42");
       px(ctx, x + 0, y + 5 + tailWag, 2, 3, W);
     } else {
@@ -1986,18 +2049,50 @@ window.PixelSprites = (() => {
     px(ctx, x + 4, y + 12 - step, 2, 2, W);
     px(ctx, x + 10, y + 12 + (step ? -1 : 0), 2, 2, W);
 
-    // Head (white + golden ear/forehead patch)
-    px(ctx, x + 3, y + 2, 10, 6, W);
-    // Ears
-    px(ctx, x + 3, y + 0, 3, 2, "#EE9E42"); // left ear golden
-    px(ctx, x + 10, y + 0, 3, 2, W); // right ear white
-    px(ctx, x + 11, y + 1, 1, 1, "#F6A8BE"); // inner pink ear
-    px(ctx, x + 4, y + 1, 1, 1, "#F6A8BE");
+    // Head (white + golden ear/forehead patch). A hand on her head presses it down a pixel and her ears go flat; a chin
+    // scratch lifts it and she rubs side to side; annoyed, the ears go flat too.
+    const hy = y + (state === "headPet" ? 1 : state === "chin" ? -1 : 0);
+    const hx = x + (state === "chin" && frame % 24 >= 12 ? 1 : 0);
+    px(ctx, hx + 3, hy + 2, 10, 6, W);
+    if (state === "headPet" || lash) {
+      px(ctx, hx + 1, hy + 2, 3, 1, "#EE9E42"); // ears flat out to the sides
+      px(ctx, hx + 12, hy + 2, 3, 1, W);
+      px(ctx, hx + 12, hy + 2, 1, 1, "#F6A8BE");
+    } else {
+      px(ctx, hx + 3, hy + 0, 3, 2, "#EE9E42"); // left ear golden
+      px(ctx, hx + 10, hy + 0, 3, 2, W); // right ear white
+      px(ctx, hx + 11, hy + 1, 1, 1, "#F6A8BE"); // inner pink ear
+      px(ctx, hx + 4, hy + 1, 1, 1, "#F6A8BE");
+    }
     // Golden mixed patch on top-left of head
-    px(ctx, x + 3, y + 2, 4, 2, "#EE9E42");
-    px(ctx, x + 9, y + 2, 3, 1, "#F5B864");
+    px(ctx, hx + 3, hy + 2, 4, 2, "#EE9E42");
+    px(ctx, hx + 9, hy + 2, 3, 1, "#F5B864");
 
     // Eyes
+    if (state === "headPet" || state === "chin" || lash) {
+      if (lash) {
+        px(ctx, hx + 5, hy + 5, 2, 1, "#3B2420"); // narrowed
+        px(ctx, hx + 9, hy + 5, 2, 1, "#3B2420");
+        px(ctx, hx + 6, hy + 4, 1, 1, "#3B2420");
+        px(ctx, hx + 9, hy + 4, 1, 1, "#3B2420");
+      } else if (state === "chin") {
+        px(ctx, hx + 5, hy + 4, 2, 1, "#4A302C"); // ^^
+        px(ctx, hx + 9, hy + 4, 2, 1, "#4A302C");
+      } else {
+        px(ctx, hx + 4, hy + 5, 3, 1, "#3B2420"); // shut, content
+        px(ctx, hx + 9, hy + 5, 3, 1, "#3B2420");
+      }
+      px(ctx, hx + 6, hy + 5, 4, 3, "#FFFFFF");
+      px(ctx, hx + 7, hy + 5, 2, 1, "#F48CA8");
+      if (lash) px(ctx, hx + 7, hy + 7, 2, 1, "#B5475E"); // a little hiss
+      else {
+        px(ctx, hx + 7, hy + 7, 1, 1, "#D6828E");
+        px(ctx, hx + 9, hy + 7, 1, 1, "#D6828E");
+      }
+      if (state === "chin") px(ctx, hx + 6, hy + 8, 4, 1, "#FFFFFF"); // chin up
+      drawBongAccessory(ctx, hx, hy, accessoryId, dir);
+      return;
+    }
     if (state === "happy") {
       px(ctx, x + 5, y + 4, 2, 1, "#4A302C");
       px(ctx, x + 9, y + 4, 2, 1, "#4A302C");

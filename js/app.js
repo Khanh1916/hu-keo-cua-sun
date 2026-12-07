@@ -322,6 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "routine") return d.kind === "tea" ? "laptop" : d.kind;
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
     if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
+    if (who === "bong") return d.part === "belly" ? "bellyTrap" : "";
     if (who === "moment") return d.id || "";
     if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle", wish: "wish1111", wishAsleep: "wish1111", cuoi: "cuoi", cuoiAsleep: "cuoi" }[d.kind] || "";
     if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip", clear: "bedCheck", reveal: "fright", hideAsleep: "fright" }[d.kind] || "";
@@ -1335,9 +1336,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastPetTime = 0;
 
   // asleep = Bông is curled up for the night: same reward rules, sleepy lines instead
-  function handlePetBong(asleep = false) {
+  function handlePetBong(asleep = false, part = "") {
     AudioManager.playMeow();
-    RoomScene.triggerBongHappy();
+    if (!part) RoomScene.triggerBongHappy(); // a tap on her head / chin / tail / belly plays its own scene in the room
     state.petCount++;
 
     syncDailyReset();
@@ -1389,6 +1390,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (asleep && DATA.sleepLines) speech = pickRandom(DATA.sleepLines.bong).item;
+    else if (part && DATA.bongPartLines && DATA.bongPartLines[part]) speech = pickRandom(DATA.bongPartLines[part]).item;
     showSpeech("Bé Bông 🐱", speech);
   }
 
@@ -1521,7 +1523,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (who === "react") {
         speakReact(detail.kind);
       } else if (who === "bong") {
-        handlePetBong(detail.asleep);
+        handlePetBong(detail.asleep, detail.part);
       } else if (who === "ngoc" && detail.reading) {
         // Tapped while she reads: "đợi em đọc nốt trang" (no XP/candy)
         AudioManager.playClick();

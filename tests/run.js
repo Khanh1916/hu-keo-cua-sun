@@ -721,7 +721,8 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""],
     [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
     [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""],
-    [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"]
+    [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"],
+    [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1562,6 +1563,107 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("Bông's body: a tap on her head / chin / tail gets its own scene; on her back a hand on her belly is a trap (clasp, kick, dash off); still the one pet tap, nothing new pays (60 Hz = 120 Hz)", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const settle = (g, hz = 60) => g.until((s) => s.bong.mode === "free" && s.bong.state === "idle" && s.bong.y === 164 && s.bong.x >= 80 && s.bong.x <= 160, 90000, hz);
+  const bongTaps = (g, from) => g.taps.slice(from).filter((t) => t.who === "bong");
+  let g = make({ at: [10, 0], seed: 4 });
+  g.run(300);
+  // head / chin / tail, then the old pet on her back (the default tap point)
+  for (const [part, dx, dy, look] of [["head", 0, -11, "headPet"], ["chin", 0, -6, "chin"], ["tail", -9, -6, "annoyed"], ["back", 0, -4, "happy"]]) {
+    if (!settle(g)) { out.push(`Bông never stood still before the ${part} tap`); break; }
+    const b = snap(g).bong;
+    const n = g.taps.length;
+    g.tap({ x: b.x + dx * (b.dir >= 0 ? 1 : -1), y: b.y + dy });
+    const t = bongTaps(g, n);
+    if (t.length !== 1) { out.push(`a tap on her ${part} reported ${t.length} pets`); continue; }
+    if ((t[0].part || "back") !== part) out.push(`a tap on her ${part} reported part "${t[0].part}"`);
+    if (t[0].asleep) out.push(`a tap on her ${part} said she was asleep`);
+    if (snap(g).bong.state !== look) out.push(`after the ${part} tap she looks "${snap(g).bong.state}" (want "${look}")`);
+    if (part === "tail") {
+      g.run(800);
+      if (Math.abs(snap(g).bong.x - b.x) > 0.5) out.push("touched on the tail she walked off before lashing it");
+      g.run(3500);
+      if (Math.abs(snap(g).bong.x - b.x) < 30) out.push(`touched on the tail she does not walk off (${b.x} → ${snap(g).bong.x})`);
+    } else {
+      g.run(1200);
+      if (snap(g).bong.x !== b.x) out.push(`she walked away during the ${part} scene`);
+      g.run(1500);
+      if (snap(g).bong.state === look) out.push(`the ${part} scene never ends`);
+    }
+  }
+  // on her back: rolls over where she stands, a tap on her belly = the trap, then she dashes off ≥ 50 px
+  if (!settle(g)) out.push("Bông never stood still before rolling over");
+  if (!g.R.startBongSecret("belly")) out.push("Bông would not roll onto her back on the open floor at 10:00");
+  g.run(50);
+  let s = snap(g).bong;
+  if (s.toy !== "belly" || s.state !== "belly" || s.phase !== "roll") out.push(`rolled over: ${s.mode}/${s.toy}/${s.phase}/${s.state}`);
+  if (g.R.startBongSecret("belly")) out.push("she rolled over again right away (want ≥ 60 s apart)");
+  const x0 = s.x;
+  let n = g.taps.length;
+  g.tap({ x: x0 + 2, y: 159 });
+  let t = bongTaps(g, n);
+  if (t.length !== 1 || t[0].part !== "belly") out.push(`a tap on her belly reported ${JSON.stringify(t)}`);
+  if (snap(g).bong.phase !== "trap") out.push(`a tap on her belly: phase ${snap(g).bong.phase} (want trap)`);
+  g.run(600);
+  if (snap(g).bong.state !== "trap" || snap(g).bong.x !== x0) out.push("the trap did not hold her in place, clasping and kicking");
+  n = g.taps.length;
+  g.tap({ x: x0 + 2, y: 159 });
+  if (g.taps.length !== n) out.push("a tap mid-trap was reported again");
+  if (!g.until((sn) => sn.bong.mode === "free", 6000)) out.push("she never got up after the trap");
+  if (Math.abs(snap(g).bong.x - x0) < 50) out.push(`after the trap she did not dash off (${x0} → ${snap(g).bong.x})`);
+  if (snap(g).bong.x < 64 || snap(g).bong.x > 179) out.push(`she dashed off the floor (${snap(g).bong.x})`);
+  if (g.R.startBongSecret("belly")) out.push("back on her feet she rolled over again at once (want ≥ 60 s apart)");
+  // left alone she rolls back over by herself after ~7 s, no trap
+  g = make({ at: [15, 0], seed: 9 });
+  g.run(300);
+  settle(g);
+  g.R.startBongSecret("belly");
+  n = g.taps.length;
+  let trapped = false;
+  g.hook = (sn) => { if (sn.bong.phase === "trap") trapped = true; };
+  if (!g.until((sn) => sn.bong.mode === "free", 9000)) out.push("left alone on her back she never rolls back over");
+  g.hook = null;
+  if (trapped || g.taps.length !== n) out.push("left alone she still sprang the trap");
+  // the trap lasts as long at 120 Hz
+  const trapMs = {};
+  for (const hz of [60, 120]) {
+    const h = make({ at: [10, 0], seed: 4 });
+    h.run(300, hz);
+    settle(h, hz);
+    h.R.startBongSecret("belly");
+    h.run(100, hz);
+    let a = null, z = null;
+    h.hook = (sn, now) => { if (a === null && sn.bong.phase === "trap") a = now; if (a !== null && z === null && sn.bong.phase === "run") z = now; };
+    h.tap({ x: snap(h).bong.x + 2, y: 159 });
+    h.run(3000, hz);
+    trapMs[hz] = z - a;
+  }
+  if (!(trapMs[60] > 1200 && Math.abs(trapMs[60] - trapMs[120]) <= 20)) out.push(`trap length 60 Hz ${trapMs[60]} ms vs 120 Hz ${trapMs[120]} ms`);
+  // she rolls over by herself now and then; never at bedtime
+  let rolled = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    const h = make({ at: [10, 0], seed });
+    h.run(300);
+    if (h.until((sn) => sn.bong.toy === "belly", 300000)) rolled++;
+  }
+  if (rolled < 4) out.push(`Bông rolled onto her back by herself in ${rolled}/4 runs of 5 min`);
+  const night = make({ at: [23, 30], seed: 4 });
+  night.run(300);
+  if (night.R.startBongSecret("belly")) out.push("she rolled onto her back at bedtime");
+  // the app: the same pet (same rewards), a line per part, the room plays the part's scene instead of the hop
+  const app = read("js/app.js");
+  const pet = extractFunction(app, "handlePetBong");
+  if (!/handlePetBong\(detail\.asleep, detail\.part\)/.test(app)) out.push("the app does not pass the touched part to handlePetBong");
+  if (!/if \(!part\) RoomScene\.triggerBongHappy\(\)/.test(pet)) out.push("handlePetBong still makes her hop over the part's scene");
+  if ((pet.match(/addRewards\(/g) || []).length !== 2 || !/addRewards\(10, 3\)/.test(pet) || !/addRewards\(3, 1\)/.test(pet)) out.push("petting Bông pays differently now");
+  if (!/DATA\.bongPartLines\[part\]/.test(pet)) out.push("handlePetBong has no line per part");
+  const pl = data.bongPartLines || {};
+  ["head", "chin", "tail", "belly"].forEach((k) => { if ((pl[k] || []).length < 3) out.push(`bongPartLines.${k} has < 3 lines`); });
+  return out;
+})());
 check("11:11 / 22:22: a tap on the wall clock or the window glass is a wish (awake: together, eyes shut; asleep: smiles), once per slot, nothing pays (60 Hz = 120 Hz)", (() => {
   const out = [];
   const make = roomHarness.make;
@@ -2239,11 +2341,12 @@ check("room reactions: thunder, shy Ngọc, wall clock, goldfish, dancing to the
     g.run(300);
     counted = 0;
     for (let i = 0; i < 4; i++) {
-      const wandering = snap(g).ngoc.mode === "wander";
+      // wait (≥ 3 s after the last tap) until she wanders with Bông out of the way: Bông in front of her takes the tap
+      if (!g.until((s) => s.ngoc.mode === "wander" && Math.abs(s.bong.x - s.ngoc.x) > 18, 20000)) break;
       const before = g.taps.length;
       g.tapWho("ngoc");
-      const hit = g.taps.length > before && g.taps[g.taps.length - 1].who === "ngoc"; // (Bông may stand in front of her)
-      if (wandering && hit) {
+      const hit = g.taps.length > before && g.taps[g.taps.length - 1].who === "ngoc";
+      if (hit) {
         counted++;
         if (snap(g).ngoc.taps !== 1) out.push(`a tap 3 s after the last one counts as tap ${snap(g).ngoc.taps}`);
       }
@@ -3175,10 +3278,10 @@ check("couple gestures: a held finger on Khánh opens the list; each gesture pla
       if (!r || !r.ok) { out.push(`${kind}: startCouple at 10:00 → ${JSON.stringify(r)}`); continue; }
       if (!h.until((x) => x.scene.kind === kind && x.scene.phase !== "gather", 10000, hz)) { out.push(`${kind}: Ngọc never got to his side`); continue; }
       const t0 = h.clock.now;
-      let bad = 0, end = null, maxK = 0, minK = 999, minN = 999, maxN = 0, ridden = true, clapped = false;
+      let bad = 0, end = null, maxK = 0, minK = 999, minN = 999, maxN = 0, ridden = true, clapped = false, endGap = 0;
       h.hook = (x, now) => {
         if (end !== null) return;
-        if (!x.scene.kind) { end = now; return; }
+        if (!x.scene.kind) { end = now; endGap = Math.abs(x.ngoc.x - x.khanh.x); return; }
         if (!want[kind](x, now - t0)) bad++;
         maxK = Math.max(maxK, x.khanh.x); minK = Math.min(minK, x.khanh.x); maxN = Math.max(maxN, x.ngoc.x); minN = Math.min(minN, x.ngoc.x);
         if (kind === "piggy" && (x.scene.phase === "carry" || x.scene.phase === "back") && x.ngoc.x !== x.khanh.x) ridden = false;
@@ -3199,7 +3302,7 @@ check("couple gestures: a held finger on Khánh opens the list; each gesture pla
         const z = snap(h);
         // (at 10:00 she may go and water the plant afterwards: that is her own morning routine)
         if (z.khanh.mode !== "free" || !["wander", "toPlant", "water", "fromPlant"].includes(z.ngoc.mode)) out.push(`${kind}: afterwards Khánh ${z.khanh.mode} / Ngọc ${z.ngoc.mode}`);
-        if (Math.abs(z.ngoc.x - z.khanh.x) < 6 && kind === "piggy") out.push("piggy: she did not get down beside him");
+        if (endGap < 6 && kind === "piggy") out.push("piggy: she did not get down beside him");
       }
     }
     const a = length[`${kind}@60`], b = length[`${kind}@120`];

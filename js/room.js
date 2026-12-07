@@ -66,8 +66,17 @@ window.RoomScene = (() => {
     blink: 0, // steps left in a slow blink (a finger held on her)
     vy: 0, // falling speed after a drop
     landToy: "", // what she does once she lands (fish = watch the goldfish)
-    leg: 0 // the zoomies: which stretch of the run she is on
+    leg: 0, // the zoomies: which stretch of the run she is on
+    bellyCool: 0, // steps before she may roll onto her back again
+    runX: 0 // the belly trap: where she dashes off to
   };
+
+  // Bông's body (a hidden one): a tap on her head → eyes shut, ears flat, purring; under her chin → she lifts it and rubs
+  // side to side; on her tail → it puffs up and lashes, then she walks off. Now and then she rolls onto her back, paws in
+  // the air, and a hand on her belly is a trap: she clasps it, kicks, then dashes away (what real cats do: a belly shown is
+  // trust, not an invitation). Every part is still the same "bong" tap, so petting pays exactly as before.
+  const BONG_REACT = ["happy", "headPet", "chin", "annoyed"]; // she stays put while one of these plays
+  const BELLY = { roll: 420, trap: 80, cool: 3600, chance: 0.12, run: 1.6 }; // 7 s on her back, 1.3 s trap, ≥ 60 s apart
 
   // Gestures on Bông (pointer events; a plain tap still goes through "click"): hold a finger on her for 0.5 s → she
   // slow-blinks back (a cat's "I love you"); drag her → she is picked up (legs dangling) and goes where she is dropped:
@@ -627,8 +636,12 @@ window.RoomScene = (() => {
       ? Math.abs(cx - bongCurl.x) <= 9 && cy >= bongCurl.y - 10 && cy <= bongCurl.y + 2
       : Math.abs(cx - bong.x) <= 14 && cy >= bong.y - 20 && cy <= bong.y + 6;
     if (onBong) {
-      triggerBongHappy();
-      if (onInteractFn) onInteractFn("bong", { asleep: bong.mode === "sleep" || ((bong.toy === "tree" || bong.toy === "bed") && Boolean(bongCurl)) });
+      if (bong.mode === "toy" && bong.toy === "belly" && bong.phase !== "roll") return; // mid-trap / dashing off
+      const part = bongCurl ? "" : bongPart(cx, cy);
+      if (part && part !== "back") bongPartReact(part);
+      else triggerBongHappy();
+      const asleep = bong.mode === "sleep" || ((bong.toy === "tree" || bong.toy === "bed") && Boolean(bongCurl));
+      if (onInteractFn) onInteractFn("bong", part && part !== "back" ? { asleep, part } : { asleep });
       return;
     }
 
@@ -975,7 +988,7 @@ window.RoomScene = (() => {
 
   const ngocFree = () => ngoc.mode === "wander" && ngoc.state !== "happy" && ngoc.state !== "shy";
   const khanhFree = () => khanh.mode === "free" && khanh.state === "idle" && khanh.puff === 0;
-  const bongFree = () => bong.mode === "free" && bong.state !== "happy";
+  const bongFree = () => bong.mode === "free" && !BONG_REACT.includes(bong.state);
 
   // Whether an activity can start now (decor placed, time of day, both of them free, none running)
   function canStart(kind) {
@@ -2283,7 +2296,89 @@ window.RoomScene = (() => {
           scene.lap = true;
         }
       }
+    } else if (t === "belly") {
+      if (bong.phase === "roll") {
+        // on her back, paws in the air, tail swishing slowly; she rolls back over if nobody touches her belly
+        bong.state = "belly";
+        if (bong.timer >= BELLY.roll) endBongToy(false);
+      } else if (bong.phase === "trap") {
+        bong.state = "trap";
+        if (bong.timer >= BELLY.trap) {
+          // springs up and dashes off to the other side
+          bong.phase = "run";
+          bong.timer = 0;
+          const away = bong.x < 122 ? 1 : -1;
+          bong.runX = Math.max(64, Math.min(179, bong.x + away * 64));
+          bong.dir = away;
+          spawnBang(bong.x, bong.y - 22);
+        }
+      } else if (bong.phase === "run") {
+        const dx = bong.runX - bong.x;
+        bong.state = "walk";
+        bong.dir = dx >= 0 ? 1 : -1;
+        bong.x += Math.max(-BELLY.run, Math.min(BELLY.run, dx));
+        if (bong.timer % 5 === 0) spawnDust(bong.x - bong.dir * 7, 163);
+        if (Math.abs(dx) <= BELLY.run) endBongToy(false);
+      }
     }
+  }
+
+  // She rolls onto her back where she stands (only on the open floor, not at her own bed)
+  function canBelly() {
+    return bong.mode === "free" && bong.bellyCool === 0 && !isBedtime() && bong.x >= 64 && bong.x <= 179 && bong.y === 164;
+  }
+
+  function startBelly() {
+    startBongToy("belly");
+    bong.phase = "roll";
+    bong.targetX = bong.x;
+    bong.bellyCool = BELLY.cool;
+    spawnHeart(bong.x + 4, bong.y - 12, "#F49CB8");
+  }
+
+  // Which part of her a tap at (cx, cy) touched (standing on the floor); "" = the old pet (curled up, playing…)
+  function bongPart(cx, cy) {
+    if (bong.mode === "toy" && bong.toy === "belly") return bong.phase === "roll" ? "belly" : "";
+    if (bong.mode !== "free") return "";
+    const dx = cx - bong.x;
+    const dy = cy - bong.y;
+    const back = bong.dir >= 0 ? -1 : 1; // her tail sticks out behind her
+    if (dx * back >= 6 && dy >= -12) return "tail";
+    if (dy <= -9) return "head";
+    if (dy <= -5 && Math.abs(dx) <= 4) return "chin";
+    return "back";
+  }
+
+  function bongPartReact(part) {
+    if (part === "head" || part === "chin") {
+      bong.state = part === "head" ? "headPet" : "chin";
+      bong.stateTimer = 100;
+      bong.targetX = bong.x;
+      bong.pauseTimer = Math.max(bong.pauseTimer, 30);
+      spawnHeart(bong.x, bong.y - 18, "#F49CB8");
+      spawnHeart(bong.x, bong.y - 14, "#F49CB8");
+    } else if (part === "tail") {
+      // puffed up and lashing for 1 s, then she walks off the way she faces (or the other way near a wall)
+      bong.state = "annoyed";
+      bong.stateTimer = 60;
+      let goal = bong.x + bong.dir * 40;
+      if (goal < 64 || goal > 179) goal = bong.x - bong.dir * 40;
+      bong.targetX = Math.max(64, Math.min(179, goal));
+      bong.pauseTimer = 0;
+      spawnBang(bong.x + (bong.dir >= 0 ? 6 : -6), bong.y - 22);
+    } else if (part === "belly") {
+      bong.phase = "trap";
+      bong.timer = 0;
+    }
+  }
+
+  // Tests: a hidden Bông moment now, if it fits ("belly")
+  function startBongSecret(kind) {
+    if (kind === "belly" && canBelly()) {
+      startBelly();
+      return true;
+    }
+    return false;
   }
 
   // ---- Rare sights at the window ----
@@ -2436,6 +2531,7 @@ window.RoomScene = (() => {
       spawnBang(ngoc.x + 1, ngoc.y - 40);
       reacted = true;
     }
+    if (bong.mode === "toy" && bong.toy === "belly") endBongToy(false); // a clap of thunder: she rolls back onto her feet
     if (bong.mode === "free" || (bong.mode === "toy" && !bongCurledUp())) {
       spawnBang(bong.x, bong.y - 24);
       bong.state = "happy";
@@ -2606,6 +2702,7 @@ window.RoomScene = (() => {
     updateKhanh(bedtime);
 
     // Update Bé Bông
+    if (bong.bellyCool > 0) bong.bellyCool--;
     if (bong.stateTimer > 0) {
       bong.stateTimer--;
       if (bong.stateTimer === 0) bong.state = "idle";
@@ -2642,7 +2739,7 @@ window.RoomScene = (() => {
       // asleep / heading to bed / just woke up
     } else if (bong.mode === "toy") {
       updateBongToy();
-    } else if (bong.state !== "happy") {
+    } else if (!BONG_REACT.includes(bong.state)) {
       if (bong.pauseTimer > 0) {
         bong.pauseTimer--;
         bong.state = "idle";
@@ -2656,6 +2753,7 @@ window.RoomScene = (() => {
           // evenings: the zoomies (once) and the cardboard box
           const zoomChance = boxOut() && routine.zoomDay !== todayKey() ? 0.2 : 0;
           const boxChance = boxOut() ? 0.18 : 0;
+          const bellyChance = canBelly() ? BELLY.chance : 0;
           const toyRoll = Math.random();
           if (toyRoll < treeChance) {
             startBongToy("tree");
@@ -2665,6 +2763,8 @@ window.RoomScene = (() => {
             startZoomies();
           } else if (toyRoll < treeChance + fishChance + zoomChance + boxChance) {
             startBongToy("box");
+          } else if (toyRoll < treeChance + fishChance + zoomChance + boxChance + bellyChance) {
+            startBelly();
           } else if (hasBed && Math.random() < 0.3) {
             bong.targetX = 35;
           } else {
@@ -3963,7 +4063,7 @@ window.RoomScene = (() => {
       secret: { candleLit, milestone: getMilestone(), wish: { ...wish }, cuoi: { ...cuoi, view: cuoiView(), full: fullMoonShowing() } },
       ngoc: view(ngoc),
       khanh: view(khanh),
-      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
+      bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, dir: bong.dir, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
       scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
       look: { khanh: khanhLook(), ngoc: ngocLook() },
@@ -4579,6 +4679,7 @@ window.RoomScene = (() => {
     react, // app.js: Ngọc finished a study round / a good Bánh Mì run / answered today's question
     startRoutine, // tests: a daily routine now (water / laptop / zoom / box), if it fits
     startGhost, // tests: a hidden "Ngọc sợ ma" scene now (escort / night), if it fits
+    startBongSecret, // tests: Bông rolls onto her back now ("belly"), if she can
     COUPLE_KINDS: Object.keys(COUPLE),
     showOutfit,
     startActivity
