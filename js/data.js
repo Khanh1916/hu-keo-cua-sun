@@ -240,7 +240,8 @@ window.GAME_DATA = {
     { id: "bedCheck", group: "Ngọc sợ ma", emoji: "🛏️", name: "Soi gầm giường", hint: "Ghé phòng lúc 10 giờ tối, khi hai đứa đi ngủ" },
     { id: "fright", group: "Ngọc sợ ma", emoji: "👻", name: "Con ma túi ni lông", hint: "Buổi tối, gõ khẽ vào cửa sổ ba lần liền" },
     { id: "milestone", group: "Bí mật", emoji: "📸", name: "Ảnh tròn trăm ngày", hint: "Ngày tròn 100, 200, 300… ngày bên nhau, chạm vào chùm bóng bay" },
-    { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" }
+    { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" },
+    { id: "wish1111", group: "Bí mật", emoji: "✨", name: "Điều ước 11:11", hint: "Đúng 11:11 hoặc 22:22, chạm vào đồng hồ hay cửa sổ" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
@@ -335,7 +336,8 @@ window.GAME_DATA = {
   // Hidden secrets (2026-12-07; nothing pays). Milestones (SpecialDays.milestone): every 100th day together and the 11th
   // of each month. banner = the greeting banner, greet = Khánh once per milestone ({n} = days / months), milestone = a
   // tap on the balloons while they are busy or asleep (monthTap: the ribbon on the 11th), selfie = the milestone photo starts, candle = Khánh brings a
-  // cupcake on the 11th, candleDone = Ngọc has blown it out. Agent-written (section 23 of noi-dung-can-duyet.md).
+  // cupcake on the 11th, candleDone = Ngọc has blown it out. wish = 11:11 / 22:22 ({t}), they wish together; wishDone =
+  // Ngọc after the wish; wishAsleep = 22:22 with both asleep, Khánh mumbles. Agent-written (section 23 of noi-dung-can-duyet.md).
   secretLines: {
     banner: {
       days: "🎉 Hôm nay tròn {n} ngày bên nhau rồi đấy!",
@@ -372,6 +374,21 @@ window.GAME_DATA = {
       "Tròn {n} tháng rồi, ước một điều rồi thổi nến đi em 🕯️",
       "Bánh nhỏ thôi nhưng là của hai đứa. Ước đi em 🕯️",
       "Nhắm mắt lại, ước gì đi, anh đứng đây chờ 🕯️"
+    ],
+    wish: [
+      "{t} rồi kìa em! Nhắm mắt lại, ước một điều đi ✨",
+      "Giờ đẹp thế này thì phải ước chứ! Mình cùng ước nhé ✨",
+      "{t}… nhanh lên em, ước đi kẻo hết phút mất ✨"
+    ],
+    wishDone: [
+      "Em ước rồi… nhưng không nói đâu, nói ra mất thiêng 🤫",
+      "Xong! Anh ước gì thế? À thôi đừng nói, kẻo không thành 🤫",
+      "Điều em ước có anh trong đấy… thế thôi 🤫"
+    ],
+    wishAsleep: [
+      "…ừm… {t} à… anh ước… em ngủ thật ngon… 😴",
+      "…ước rồi… mai anh kể… ngủ đi em… 😴",
+      "…{t}… điều anh ước… đang nằm ngay bên cạnh rồi… 😴"
     ],
     candleDone: [
       "Em ước rồi, nhưng không nói đâu… mà chắc anh cũng đoán được 🥰",

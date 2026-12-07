@@ -137,7 +137,7 @@ window.RoomScene = (() => {
     clock: { x0: 60, x1: 78, y0: 57, y1: 76 }, // wall_clock tap area
     bowl: { x0: 126, x1: 144, y0: 76, y1: 92 } // fish_bowl tap area
   };
-  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "", n: 0 };
+  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "", n: 0, t: "" };
 
   // ---------- Reactions to what Ngọc just did in the app (app.js RoomScene.react; nothing pays) ----------
   //   study  = she finished a study round → Khánh high-fives her (the "five" gesture with its own line)
@@ -231,6 +231,11 @@ window.RoomScene = (() => {
   const SELFIE = { k: 108, n: 126, flashes: [70, 140, 210], end: 270 };
   const CANDLE = { gap: 30, wish: 150, blowAt: 24, blowEnd: 50, cheer: 150 };
   let candleLit = false;
+  // 11:11 and 22:22: during that minute a tap on the wall clock or the window glass is a wish. Awake, the two of them stand
+  // side by side, eyes shut and hands together, while golden sparkles drift down; asleep (22:22) gold sparkles rise over
+  // the bed and both smile in their sleep. Once per slot a day (kept in memory: a reload only lets her wish again).
+  const WISH = { k: 106, n: 124, hold: 240, after: 100, bedFx: 240 };
+  const wish = { done: "", bedFx: 0 };
 
   function getMilestone() {
     return window.SpecialDays && window.SpecialDays.milestone ? window.SpecialDays.milestone() : null;
@@ -627,7 +632,9 @@ window.RoomScene = (() => {
 
     // Three quick taps on the window glass at night: something white flutters past (Ngọc sợ ma). The first two taps
     // fall through (nothing else is on the glass).
-    if (cx >= WIN_GLASS.x0 && cx <= WIN_GLASS.x1 && cy >= WIN_GLASS.y0 && cy <= WIN_GLASS.y1 && registerWindowTap()) return;
+    const onGlass = cx >= WIN_GLASS.x0 && cx <= WIN_GLASS.x1 && cy >= WIN_GLASS.y0 && cy <= WIN_GLASS.y1;
+    if (onGlass && tapWish()) return; // 11:11 / 22:22: a wish
+    if (onGlass && registerWindowTap()) return;
 
     // Up in the night / checking under the bed / the ghost at the window (Ngọc sợ ma): a tap on them changes nothing,
     // except on Khánh dozing at the door at night: he sings out loud
@@ -706,7 +713,8 @@ window.RoomScene = (() => {
     const placed = state.placedDecor || [];
     const inBox = (b) => cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1;
 
-    // Wall clock: Khánh points at it and tells her the time
+    // Wall clock: at 11:11 / 22:22 a wish; otherwise Khánh points at it and tells her the time
+    if (placed.includes("wall_clock") && inBox(SPOT.clock) && tapWish()) return;
     if (placed.includes("wall_clock") && inBox(SPOT.clock)) {
       if (khanhFree()) {
         khanh.state = "point";
@@ -1060,6 +1068,40 @@ window.RoomScene = (() => {
     if (onInteractFn) onInteractFn("secret", Object.assign({ kind, n: scene.n || 0 }, extra));
   }
 
+  // "11:11" / "22:22" while it is that minute, else ""
+  function wishSlot() {
+    const d = new Date();
+    const h = d.getHours();
+    const m = d.getMinutes();
+    return (h === 11 && m === 11) || (h === 22 && m === 22) ? `${h}:${m}` : "";
+  }
+
+  // A tap on the clock / the window glass in that minute: the wish (false = not now, the tap goes on as usual)
+  function tapWish() {
+    const t = wishSlot();
+    if (!t || wish.done === `${todayKey()} ${t}`) return false;
+    if (ngoc.mode === "sleep" && khanh.mode === "sleep" && !scene.kind) {
+      wish.done = `${todayKey()} ${t}`;
+      wish.bedFx = WISH.bedFx;
+      ngoc.smile = WISH.bedFx;
+      khanh.smile = WISH.bedFx;
+      secretSay("wishAsleep", { t });
+      return true;
+    }
+    if (!forceScene("wish")) return false;
+    wish.done = `${todayKey()} ${t}`;
+    scene.t = t;
+    return true;
+  }
+
+  // Effects of the secrets that run on their own (fixed step)
+  function updateSecrets() {
+    if (wish.bedFx > 0) {
+      wish.bedFx--;
+      if (wish.bedFx % 16 === 0) spawnSparkle(18 + Math.random() * 40, 118, "#FFE066");
+    }
+  }
+
   // A tap starts a secret scene at once, like the couple gestures, except at bedtime or during a "Ngọc sợ ma" scene
   function forceScene(kind) {
     const offToBed = (p) => p.mode === "sleep" || p.mode === "toBed";
@@ -1203,6 +1245,27 @@ window.RoomScene = (() => {
         }
         if (scene.timer % 60 === 30) spawnHeart(Math.round((khanh.x + ngoc.x) / 2), khanh.y - 40);
         if (scene.timer >= SELFIE.end) endScene(true);
+      }
+    } else if (scene.kind === "wish") {
+      // 11:11 / 22:22: side by side, eyes shut, hands together; gold sparkles drift down through the room
+      if (phase === "gather") {
+        const a = khanhWalkTo(WISH.k, 0.5);
+        const b = ngocArrive(WISH.n, 0.6);
+        if (a && b) {
+          scene.phase = "wish";
+          scene.timer = 0;
+          secretSay("wish", { t: scene.t });
+        }
+      } else if (phase === "wish") {
+        if (scene.timer % 10 === 0) particles.push({ x: 30 + Math.random() * 180, y: 12, vy: 0.4, vx: 0, life: 110, maxLife: 110, kind: "sparkle", color: scene.timer % 20 ? "#FFE066" : "#FFF8C9" });
+        if (scene.timer >= WISH.hold) {
+          scene.phase = "done";
+          scene.timer = 0;
+          secretSay("wishDone", { t: scene.t });
+          spawnHeart(ngoc.x, ngoc.y - 36);
+        }
+      } else if (scene.timer >= WISH.after) {
+        endScene(true);
       }
     } else if (scene.kind === "candle") {
       // the 11th: he brings a cupcake with a lit candle, she closes her eyes and wishes, then blows it out
@@ -2774,6 +2837,7 @@ window.RoomScene = (() => {
     }
 
     updateScene();
+    updateSecrets();
     startPendingOutfit();
     startPendingReact();
     khanh.walking = khanh.x !== khanhX0;
@@ -3846,7 +3910,7 @@ window.RoomScene = (() => {
     return {
       bedtime: isBedtime(),
       frame,
-      secret: { candleLit, milestone: getMilestone() },
+      secret: { candleLit, milestone: getMilestone(), wish: { ...wish } },
       ngoc: view(ngoc),
       khanh: view(khanh),
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
@@ -3898,6 +3962,7 @@ window.RoomScene = (() => {
       }
       if (scene.kind === "photo" && ph === "shoot") return ["idle", { prop: "camera" }];
       if (scene.kind === "selfie" && ph === "shoot") return ["happy", { prop: "selfie" }];
+      if (scene.kind === "wish" && ph !== "gather") return [ph === "wish" ? "wish" : "happy", {}];
       if (scene.kind === "candle") return [ph === "cheer" ? "happy" : "idle", { walk, prop: "cupcake", side: 1, lit: candleLit }];
       if (scene.kind === "mirror" && ph === "admire") return ["pose", {}];
       if (scene.kind === "banhmi") {
@@ -3982,6 +4047,7 @@ window.RoomScene = (() => {
       if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire") || (scene.kind === "selfie" && ph === "shoot")) return ["pose", {}];
+      if (scene.kind === "wish" && ph !== "gather") return [ph === "wish" ? "wish" : "happy", {}];
       if (scene.kind === "candle") {
         if (ph === "wish") return ["wish", {}];
         if (ph === "blow") return ["idle", { blow: scene.timer < CANDLE.blowAt + 10, side: -1 }];

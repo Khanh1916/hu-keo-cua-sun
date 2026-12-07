@@ -323,7 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "sky") return { wish: "star", rainbow: "rainbow", sparrow: "sparrow", butterfly: "butterfly" }[d.kind] || "";
     if (who === "bongGesture") return d.kind === "blink" || d.kind === "pickup" ? d.kind : "";
     if (who === "moment") return d.id || "";
-    if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle" }[d.kind] || "";
+    if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle", wish: "wish1111", wishAsleep: "wish1111" }[d.kind] || "";
     if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip", clear: "bedCheck", reveal: "fright", hideAsleep: "fright" }[d.kind] || "";
     return "";
   }
@@ -1429,7 +1429,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const GHOST_QUIET = ["thanks", "home"];
   // Hidden secrets (2026-12-07): who says each line. Nothing pays.
   const SECRET_SPEAKERS = {
-    selfie: "Anh Khánh 📸", milestone: "Anh Khánh 💞", monthTap: "Anh Khánh 💕", candle: "Anh Khánh 🕯️", candleDone: "Ngọc 🥰"
+    selfie: "Anh Khánh 📸", milestone: "Anh Khánh 💞", monthTap: "Anh Khánh 💕", candle: "Anh Khánh 🕯️", candleDone: "Ngọc 🥰",
+    wish: "Anh Khánh ✨", wishDone: "Ngọc 🤫", wishAsleep: "Anh Khánh 😴"
   };
   function speakRoomMoment(who, detail) {
     const modal = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
@@ -1475,7 +1476,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (who === "secret") {
       // hidden secrets (milestone selfie, month candle, …): lines only, nothing pays
       const lines = ((DATA.secretLines || {})[detail.kind] || []);
-      if (lines.length) showSpeech(SECRET_SPEAKERS[detail.kind] || "Anh Khánh", pickRandom(lines).item.replace("{n}", String(detail.n || "")));
+      if (lines.length) showSpeech(SECRET_SPEAKERS[detail.kind] || "Anh Khánh", pickRandom(lines).item.replace("{n}", String(detail.n || "")).replace("{t}", detail.t || ""));
     } else if (who === "ghost") {
       // Ngọc sợ ma (hidden): Khánh walks her to the door with a torch and stands guard. Lines only, nothing pays.
       if (detail.kind === "hum") AudioManager.playClick();

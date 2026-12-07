@@ -719,7 +719,8 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
     [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""],
-    [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""]
+    [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
+    [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1559,6 +1560,71 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("11:11 / 22:22: a tap on the wall clock or the window glass is a wish (awake: together, eyes shut; asleep: smiles), once per slot, nothing pays (60 Hz = 120 Hz)", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const allDecor = data.decorItems.map((d) => d.id);
+  const clockTap = { x: 69, y: 66 };
+  const glassTap = { x: 100, y: 50 };
+  const wishes = (g) => g.taps.filter((t) => t.who === "secret" && /^wish/.test(t.kind));
+  // a minute early the clock just tells the time
+  let g = make({ at: [11, 10, 30], placed: allDecor });
+  g.run(300);
+  g.tap(clockTap);
+  g.run(100);
+  if (wishes(g).length || snap(g).scene.kind === "wish") out.push("a tap on the clock at 11:10 made a wish");
+  if (!g.taps.some((t) => t.who === "clock")) out.push("the clock did not tell the time at 11:10");
+  const wishMs = {};
+  [60, 120].forEach((hz) => {
+    g = make({ at: [11, 11, 2], placed: allDecor, seed: 4 });
+    g.run(300);
+    g.tap(hz === 60 ? clockTap : glassTap);
+    g.run(50);
+    if (snap(g).scene.kind !== "wish") return out.push(`a tap on the ${hz === 60 ? "clock" : "window"} at 11:11 did not start the wish (${snap(g).scene.kind})`);
+    let shut = true, sparkles = 0, t0 = 0, t1 = 0;
+    g.hook = (sn, now) => {
+      if (sn.scene.kind !== "wish") return;
+      if (sn.scene.phase === "wish") {
+        if (!t0) t0 = now;
+        t1 = now;
+        if (sn.look.khanh[0] !== "wish" || sn.look.ngoc[0] !== "wish") shut = false;
+      }
+    };
+    g.run(12000, hz);
+    g.hook = null;
+    wishMs[hz] = t1 - t0;
+    if (!shut) out.push(`not both eyes shut / hands together through the wish at ${hz} Hz`);
+    if (snap(g).scene.kind) out.push(`the wish never ended at ${hz} Hz`);
+    const w = wishes(g).map((t) => `${t.kind}:${t.t}`).join(",");
+    if (w !== "wish:11:11,wishDone:11:11") out.push(`the 11:11 wish reported ${w}`);
+    // the same minute again: no second wish, the clock tells the time
+    g.tap(clockTap);
+    g.run(100);
+    if (wishes(g).length !== 2 || snap(g).scene.kind === "wish") out.push("a second tap in the same minute made another wish");
+  });
+  if (Math.abs((wishMs[60] || 0) - (wishMs[120] || 0)) > 40 || !(wishMs[60] > 3500)) out.push(`the wish lasts ${wishMs[60]} ms at 60 Hz, ${wishMs[120]} ms at 120 Hz`);
+  // 22:22, asleep: gold sparkles over the bed, both smile, they stay in bed; the clock without the decor is just wall
+  g = make({ at: [22, 21, 50], placed: allDecor });
+  g.run(500);
+  g.until((sn) => sn.ngoc.mode === "sleep" && sn.khanh.mode === "sleep" && !sn.scene.kind, 20000);
+  g.setTime(22, 22, 5);
+  g.run(100);
+  g.tap(glassTap);
+  g.run(500);
+  const sn = snap(g);
+  if (sn.ngoc.mode !== "sleep" || sn.khanh.mode !== "sleep" || sn.scene.kind) out.push(`a wish at 22:22 got them up (${sn.ngoc.mode}, ${sn.khanh.mode}, ${sn.scene.kind})`);
+  if (sn.ngoc.face !== "smile" || sn.khanh.face !== "smile") out.push(`asleep at 22:22 they do not smile (${sn.ngoc.face}, ${sn.khanh.face})`);
+  if (!(sn.secret.wish.bedFx > 0)) out.push("no sparkles over the bed at 22:22");
+  if (wishes(g).map((t) => `${t.kind}:${t.t}`).join(",") !== "wishAsleep:22:22") out.push(`the 22:22 wish reported ${JSON.stringify(wishes(g))}`);
+  g = make({ at: [11, 11, 2], placed: [] });
+  g.run(300);
+  g.tap(clockTap);
+  g.run(50);
+  if (snap(g).scene.kind === "wish") out.push("an empty wall (no clock) made a wish");
+  if (!/state === "wish"/.test(sprites.slice(sprites.indexOf("function drawKhanh"), sprites.indexOf("function torchLens")))) out.push("drawKhanh has no wish pose");
+  return out;
+})());
 check("milestone secrets in the room: the selfie on a 100th day, the cupcake on the 11th, nothing pays", (() => {
   const out = [];
   const make = roomHarness.make;

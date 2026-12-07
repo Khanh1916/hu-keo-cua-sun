@@ -65,6 +65,7 @@ window.PixelSprites = (() => {
     const kissed = state === "kissed";
     const embracing = state === "embrace";
     const working = state === "laptop";
+    const wishing = state === "wish"; // making a wish: eyes shut, hands together under his chin
     const toRight = (extra.side || 1) > 0; // Ngọc is on his right (viewer's right)
     const prop = extra.prop || "";
     const lively = state === "happy" || dancing || posing || fiving || patting || embracing || (working && extra.happy);
@@ -182,6 +183,19 @@ window.PixelSprites = (() => {
       // the other arm hangs down; the one on her side is drawn over her by drawPatHand
       if (toRight) leftDown();
       else rightDown();
+    } else if (wishing) {
+      // upper arms at his sides, forearms up to the middle, hands together under his chin (drawn after the head)
+      px(ctx, x + 1, y + 14, 3, 3, TOP);
+      px(ctx, x + 3, y + 16, 3, 2, FORE);
+      watch(x + 3, y + 16, 2);
+      px(ctx, x + 18, y + 14, 3, 3, TOP);
+      px(ctx, x + 16, y + 16, 3, 2, FORE);
+      armsAfterHead = () => {
+        px(ctx, x + 6, y + 14, 3, 2, FORE);
+        px(ctx, x + 13, y + 14, 3, 2, FORE);
+        px(ctx, x + 9, y + 12, 4, 3, SKIN);
+        px(ctx, x + 10, y + 12, 2, 1, "#FBDCC6"); // fingertips
+      };
     } else if (embracing || working) {
       // arms round Ngọc: drawn by drawBackHug / drawPiggyback (at the laptop: by drawKhanhLaptop)
     } else if (extra.torch) {
@@ -380,8 +394,8 @@ window.PixelSprites = (() => {
       px(ctx, x + 13, y + 7, 3, 2, "#FFFFFF");
       px(ctx, x + 7, y + 7, 1, 2, "#2B1E1C");
       px(ctx, x + 14, y + 7, 1, 2, "#2B1E1C");
-    } else if (lively || stretching) {
-      // Happy curved eyes behind glasses (eyes squeezed shut while stretching)
+    } else if (lively || stretching || wishing) {
+      // Happy curved eyes behind glasses (eyes squeezed shut while stretching / wishing)
       px(ctx, x + 6, y + 7, 3, 1, "#2B1E1C");
       px(ctx, x + 13, y + 7, 3, 1, "#2B1E1C");
     } else if (kissed) {
@@ -433,7 +447,7 @@ window.PixelSprites = (() => {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // "ơ…"
     } else if (stretching || ((state === "eating" || extra.chew) && frame % 12 < 6) || (pointing && frame % 20 < 10)) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // yawn / chewing / talking
-    } else if (lively) {
+    } else if (lively || wishing) {
       px(ctx, x + 9, y + 10, 4, 1, "#C65D6B");
       px(ctx, x + 10, y + 11, 2, 1, "#C65D6B");
     } else if (extra.sing && frame % 20 < 10) {
@@ -460,7 +474,7 @@ window.PixelSprites = (() => {
     const prop = extra.prop || "";
     if (state === "stretch") return -1;
     if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug" || extra.torch) return 0;
-    if (state === "five" || state === "pat" || state === "kissed" || state === "embrace" || state === "laptop") return 0;
+    if (state === "five" || state === "pat" || state === "kissed" || state === "embrace" || state === "laptop" || state === "wish") return 0;
     if (prop === "banhmi" || prop === "phone" || prop === "selfie" || prop === "cupcake") return 0;
     if (state === "happy" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
