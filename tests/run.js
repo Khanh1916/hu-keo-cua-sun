@@ -722,7 +722,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
     [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""],
     [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"],
-    [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
+    [["bongGesture", { kind: "laser" }], "laser"], [["bong", { asleep: false, part: "belly" }], "bellyTrap"], [["bong", { asleep: false, part: "tail" }], ""], [["bong", { asleep: false }], ""]
   ];
   const reached = new Set();
   events.forEach(([[who, d], want]) => {
@@ -1563,6 +1563,101 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("laser dot: a finger held still on the open floor for 0.5 s, then dragged → a red dot; Bông trots after it, crouches, pounces and pins it; let go → she looks round, then plays on; a quick tap still sends Khánh, a finger that moves first lets the page scroll; nothing pays (60 Hz = 120 Hz)", (() => {
+  const out = [];
+  const make = roomHarness.make;
+  const snap = (g) => g.R.snapshot();
+  const settle = (g, hz = 60) => g.until((s) => s.bong.mode === "free" && s.bong.state === "idle" && s.bong.x >= 80 && s.bong.x <= 160 && s.khanh.mode === "free", 90000, hz);
+  // a spot on the open floor well away from Bông (y 182 is below everyone's feet)
+  const floorAway = (s, d = 60) => ({ x: s.bong.x < 120 ? Math.min(210, s.bong.x + d) : Math.max(40, s.bong.x - d), y: 182 });
+  const lasers = (g) => g.taps.filter((t) => t.who === "bongGesture" && t.kind === "laser");
+  let g = make({ at: [10, 0], seed: 4 });
+  g.run(300);
+  if (!settle(g)) out.push("Bông never stood still");
+  let p = floorAway(snap(g));
+  g.pointer("pointerdown", p);
+  g.run(350);
+  if (snap(g).laser.on) out.push("the dot came on before the finger had been still for 0.5 s");
+  g.run(300);
+  if (!snap(g).laser.on || snap(g).bong.toy !== "laser") out.push(`held 0.65 s on the floor: laser ${snap(g).laser.on}, Bông ${snap(g).bong.mode}/${snap(g).bong.toy}`);
+  // she trots over, crouches, pounces (up in the air) and lands with both paws on it
+  const seen = new Set();
+  let minY = 164;
+  g.hook = (s) => { if (s.bong.toy === "laser") { seen.add(s.bong.phase + ":" + s.bong.state); minY = Math.min(minY, s.bong.y); } };
+  if (!g.until((s) => s.bong.phase === "pin", 8000)) out.push(`she never pinned the dot (${[...seen]})`);
+  g.run(100);
+  g.hook = null;
+  ["stalk:walk", "crouch:crouch", "pounce:pounce", "pin:pin"].forEach((k) => { if (!seen.has(k)) out.push(`never saw ${k} while chasing (${[...seen]})`); });
+  if (minY > 156) out.push(`the pounce stayed on the floor (highest y ${minY})`);
+  const paws = (s) => s.bong.x + s.bong.dir * 6;
+  if (Math.abs(paws(snap(g)) - p.x) > 6) out.push(`her paws landed at ${Math.round(paws(snap(g)))} for a dot at ${p.x}`);
+  if (snap(g).laser.y < 154 || snap(g).laser.y > 165) out.push(`the dot left Bông's strip of floor (y ${snap(g).laser.y})`);
+  if (lasers(g).length !== 1) out.push(`first pounce reported ${lasers(g).length}× (want once)`);
+  // drag the dot to the other side: after it again, still one report a session
+  const p2 = { x: p.x < 120 ? p.x + 70 : p.x - 70, y: 172 };
+  g.pointer("pointermove", p2);
+  if (snap(g).laser.x !== p2.x || snap(g).laser.y !== p2.y - 10) out.push(`the dot did not follow just above the finger (${snap(g).laser.x}, ${snap(g).laser.y} for ${p2.x}, ${p2.y})`);
+  if (!g.until((s) => s.bong.phase === "pin" && Math.abs(paws(s) - p2.x) <= 6, 8000)) out.push("she did not chase the dot to its new place");
+  if (lasers(g).length !== 1) out.push(`a second pounce reported again (${lasers(g).length})`);
+  // let go: the dot is gone, the click after it is swallowed, she looks round, then she is free again
+  const k0 = snap(g).khanh.targetX;
+  g.pointer("pointerup", p2);
+  g.tap(p2);
+  if (snap(g).khanh.targetX !== k0) out.push(`the click after letting go sent Khánh to the floor (${k0} → ${snap(g).khanh.targetX})`);
+  if (snap(g).laser.on) out.push("the dot stayed on after the finger left");
+  g.run(100);
+  if (snap(g).bong.phase !== "search") out.push(`let go: Bông ${snap(g).bong.phase} (want looking round for it)`);
+  if (!g.until((s) => s.bong.mode === "free", 4000)) out.push("she never stopped looking for the dot");
+  // a quick tap on the floor still sends Khánh there, no dot
+  settle(g);
+  p = floorAway(snap(g), 40);
+  g.pointer("pointerdown", p);
+  g.run(120);
+  g.pointer("pointerup", p);
+  g.tap(p);
+  const want = Math.max(76, Math.min(182, Math.round(p.x)));
+  if (snap(g).khanh.targetX !== want) out.push(`a quick floor tap no longer sends Khánh (target ${snap(g).khanh.targetX}, want ${want})`);
+  g.run(800);
+  if (snap(g).laser.on || snap(g).bong.toy === "laser") out.push("a quick tap on the floor lit the dot");
+  // a finger that moves before the half second (scrolling the page): no dot
+  settle(g);
+  p = floorAway(snap(g));
+  g.pointer("pointerdown", p);
+  g.run(150);
+  g.pointer("pointermove", { x: p.x, y: p.y - 10 });
+  g.run(800);
+  if (snap(g).laser.on) out.push("a finger that moved first (a scroll) still lit the dot");
+  g.pointer("pointerup", { x: p.x, y: p.y - 10 });
+  // the hold takes as long at 120 Hz
+  const holdMs = {};
+  for (const hz of [60, 120]) {
+    const h = make({ at: [10, 0], seed: 4 });
+    h.run(300, hz);
+    settle(h, hz);
+    const q = floorAway(snap(h));
+    let t0 = null, t1 = null;
+    h.hook = (s, now) => { if (t0 === null) t0 = now; if (t1 === null && s.laser.on) t1 = now; };
+    h.pointer("pointerdown", q);
+    h.run(1000, hz);
+    holdMs[hz] = t1 - t0;
+  }
+  if (!(holdMs[60] >= 450 && holdMs[60] <= 560 && Math.abs(holdMs[60] - holdMs[120]) <= 20)) out.push(`hold before the dot: ${holdMs[60]} ms at 60 Hz vs ${holdMs[120]} at 120 Hz (want 0.5 s both)`);
+  // not at bedtime (Bông asleep)
+  const night = make({ at: [23, 30], seed: 4 });
+  night.run(300);
+  night.pointer("pointerdown", { x: 140, y: 182 });
+  night.run(900);
+  if (snap(night).laser.on) out.push("the dot came on at bedtime");
+  // the page scrolls until the dot is on; the dot is drawn; nothing pays
+  const room = read("js/room.js");
+  if (!/touchmove", \(e\) => \{ if \(drag\.active && \(drag\.target !== "floor" \|\| drag\.fired\)/.test(room)) out.push("a finger on the floor blocks scrolling before the dot is on");
+  if (!/drawLaserDot\(\);\s*drawParticles\(\);/.test(room)) out.push("the dot is not drawn");
+  const app = read("js/app.js");
+  const branch = app.slice(app.indexOf('} else if (who === "bongGesture") {'), app.indexOf('} else if (who === "secret") {'));
+  if (!branch || /addRewards|state\.candy/.test(branch)) out.push("the Bông gesture lines pay something");
+  if (!((data.bongGestureLines || {}).laser || []).length) out.push("bongGestureLines.laser missing");
+  return out;
+})());
 check("Bông's body: a tap on her head / chin / tail gets its own scene; on her back a hand on her belly is a trap (clasp, kick, dash off); still the one pet tap, nothing new pays (60 Hz = 120 Hz)", (() => {
   const out = [];
   const make = roomHarness.make;
@@ -2787,7 +2882,8 @@ check("Bông gestures: hold = slow blink, drag = picked up and dropped (bed nap,
 
   // Wiring, lines, nothing pays
   ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach((t) => { if (!room.includes(`canvas.addEventListener("${t}"`)) out.push(`room does not listen for ${t}`); });
-  if (!/addEventListener\("touchmove", \(e\) => \{ if \(drag\.active && e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\)/.test(room)) out.push("dragging Bông on a phone would scroll the page");
+  // (on the floor the page may scroll until the laser dot is on; on Bông and Khánh it never does)
+  if (!/addEventListener\("touchmove", \(e\) => \{ if \(drag\.active && \(drag\.target !== "floor" \|\| drag\.fired\) && e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\)/.test(room)) out.push("dragging Bông on a phone would scroll the page");
   if (!/-webkit-touch-callout: none/.test(read("css/style.css").slice(read("css/style.css").indexOf("#roomCanvas")))) out.push("a long press on the room can open the image menu (no -webkit-touch-callout: none)");
   if (!/const ROOM_MOMENTS = \[[^\]]*"bongGesture"/.test(app)) out.push("Bông gestures are not routed to speakRoomMoment");
   const gl = data.bongGestureLines || {};

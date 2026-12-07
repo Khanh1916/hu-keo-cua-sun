@@ -1993,6 +1993,57 @@ window.PixelSprites = (() => {
       return;
     }
 
+    if (state === "crouch" || state === "pounce" || state === "pin") {
+      // Chasing the laser dot, seen from the side, head towards dir. "crouch": low at the front, bottom up and wiggling,
+      // tail twitching; "pounce": stretched out in the air, front paws reaching; "pin": landed, both paws on the dot.
+      const m = (dx, dy, w, h, c) => px(ctx, dir >= 0 ? x + dx : x + 16 - dx - w, y + dy, w, h, c);
+      const D = "#3B2420";
+      if (state !== "pounce") px(ctx, cx - 8, by - 2, 16, 2, "rgba(74, 48, 44, 0.18)");
+      if (state === "crouch") {
+        const ox = frame % 12 < 6 ? 0 : -1; // the wiggle
+        const flick = frame % 16 < 8 ? 0 : 1;
+        m(-1 + ox, 2, 2, 5, "#EE9E42"); // tail up, the tip flicking
+        m(-2 + ox + flick, 1, 2, 2, W);
+        m(1 + ox, 5, 6, 6, W); // bottom up
+        m(2 + ox, 5, 4, 2, "#F1A245");
+        m(1 + ox, 11, 2, 3, W); // hind legs
+        m(5 + ox, 11, 2, 3, W);
+        m(6, 8, 6, 4, W); // chest low
+        m(6, 8, 3, 1, "#E38B2D");
+        m(10, 12, 5, 2, W); // front paws flat on the floor
+      } else if (state === "pounce") {
+        m(-5, 6, 2, 2, W); // tail straight back
+        m(-3, 6, 5, 2, "#EE9E42");
+        m(-1, 9, 4, 2, W); // hind legs pushing off
+        m(2, 6, 11, 4, W); // stretched out
+        m(4, 6, 6, 2, "#F1A245");
+        m(13, 7, 4, 2, W); // front paws reaching
+        m(16, 7, 1, 2, "#F6A8BE");
+      } else {
+        m(-3, 11, 4, 2, "#EE9E42"); // tail on the floor
+        m(-4, 10, 2, 2, W);
+        m(1, 8, 12, 5, W); // flat, pressed down
+        m(3, 8, 6, 2, "#F1A245");
+        m(12, 12, 5, 2, W); // both paws on the dot
+        m(16, 12, 1, 1, "#F6A8BE");
+      }
+      const hy = state === "pounce" ? 1 : 6; // head low (crouch / pin), up front in the air (pounce)
+      m(11, hy, 6, 6, W);
+      m(11, hy - 2, 2, 2, "#EE9E42");
+      m(15, hy - 2, 2, 2, W);
+      m(15, hy - 1, 1, 1, "#F6A8BE");
+      m(11, hy, 3, 2, "#EE9E42");
+      if (state === "pin") {
+        m(14, hy + 3, 2, 1, D); // looking down at her paws
+      } else {
+        m(14, hy + 2, 2, 2, D); // big, round, locked on
+        m(14, hy + 2, 1, 1, "#FFFFFF");
+      }
+      m(16, hy + 3, 1, 1, "#F48CA8");
+      m(15, hy + 4, 2, 1, "#FFFFFF");
+      return;
+    }
+
     // Shadow
     px(ctx, cx - 6, by - 2, 12, 2, "rgba(74, 48, 44, 0.18)");
 

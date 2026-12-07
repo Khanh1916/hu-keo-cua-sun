@@ -243,7 +243,8 @@ window.GAME_DATA = {
     { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" },
     { id: "wish1111", group: "Bí mật", emoji: "✨", name: "Điều ước 11:11", hint: "Đúng 11:11 hoặc 22:22, chạm vào đồng hồ hay cửa sổ" },
     { id: "cuoi", group: "Bí mật", emoji: "🌕", name: "Chú Cuội trên cung trăng", hint: "Đêm trăng tròn, chạm khẽ vào mặt trăng ba lần" },
-    { id: "bellyTrap", group: "Bí mật", emoji: "🐾", name: "Cái bẫy bụng mèo", hint: "Lúc Bông nằm ngửa phơi bụng, thử xoa bụng xem" }
+    { id: "bellyTrap", group: "Bí mật", emoji: "🐾", name: "Cái bẫy bụng mèo", hint: "Lúc Bông nằm ngửa phơi bụng, thử xoa bụng xem" },
+    { id: "laser", group: "Bí mật", emoji: "🔴", name: "Chấm đỏ bí ẩn", hint: "Giữ yên ngón tay trên sàn nhà một lúc rồi kéo đi" }
   ],
   // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
   // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
@@ -481,6 +482,11 @@ window.GAME_DATA = {
       "(Bông nheo mắt thật chậm nhìn lại em — mèo đang nói \"thương em\" đấy 😽)",
       "(Bông chớp mắt chầm chậm, nhìn em hiền khô 😽)",
       "(Bông lim dim mắt đáp lại em, rừ rừ khe khẽ 💕)"
+    ],
+    laser: [
+      "(Bông hạ thấp người, lắc lắc mông… VỒ! Chấm đỏ ơi đứng lại! 🔴)",
+      "Meo meo! (Bông rình chấm đỏ, mắt tròn xoe, mông ngoáy ngoáy rồi nhảy phốc 😼)",
+      "(Bông đè chặt hai chân lên chấm đỏ, bắt được rồi… ủa đâu mất rồi? 🙀)"
     ],
     pickup: [
       "Meo?! (Bông bị nhấc bổng lên, bốn chân lủng lẳng 🙀)",

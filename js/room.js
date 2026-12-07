@@ -68,7 +68,8 @@ window.RoomScene = (() => {
     landToy: "", // what she does once she lands (fish = watch the goldfish)
     leg: 0, // the zoomies: which stretch of the run she is on
     bellyCool: 0, // steps before she may roll onto her back again
-    runX: 0 // the belly trap: where she dashes off to
+    runX: 0, // the belly trap: where she dashes off to; the laser: where she lands
+    fromX: 0 // the laser: where she took off
   };
 
   // Bông's body (a hidden one): a tap on her head → eyes shut, ears flat, purring; under her chin → she lifts it and rubs
@@ -77,6 +78,14 @@ window.RoomScene = (() => {
   // trust, not an invitation). Every part is still the same "bong" tap, so petting pays exactly as before.
   const BONG_REACT = ["happy", "headPet", "chin", "annoyed"]; // she stays put while one of these plays
   const BELLY = { roll: 420, trap: 80, cool: 3600, chance: 0.12, run: 1.6 }; // 7 s on her back, 1.3 s trap, ≥ 60 s apart
+
+  // The laser dot (a hidden one): a finger held still for 0.5 s on the empty floor, then dragged → a red dot runs under it.
+  // Bông trots after it, crouches with her bottom wiggling, pounces, and pins it with both paws; let go of the screen and
+  // the dot is gone: she looks round for it, puzzled. A quick tap on the floor still sends Khánh there; a finger that
+  // moves before the half second lets the page scroll as usual. Pays nothing.
+  const LASER = { crouch: 40, pounce: 24, pin: 40, search: 150, near: 16, trot: 1.1 };
+  const laser = { on: false, x: 0, y: 0, pounced: false };
+  const BONG_LOW = ["belly", "trap", "crouch", "pounce", "pin"]; // lying down / chasing: no festive hat on top
 
   // Gestures on Bông (pointer events; a plain tap still goes through "click"): hold a finger on her for 0.5 s → she
   // slow-blinks back (a cat's "I love you"); drag her → she is picked up (legs dangling) and goes where she is dropped:
@@ -308,7 +317,7 @@ window.RoomScene = (() => {
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerUp);
     // while a finger is on Bông the page must not scroll, and a long press must not open the image menu
-    canvas.addEventListener("touchmove", (e) => { if (drag.active && e.cancelable) e.preventDefault(); }, { passive: false });
+    canvas.addEventListener("touchmove", (e) => { if (drag.active && (drag.target !== "floor" || drag.fired) && e.cancelable) e.preventDefault(); }, { passive: false });
     canvas.addEventListener("contextmenu", (e) => { if (drag.active) e.preventDefault(); });
     if (!rafId) {
       // Opened at night: already in bed. Opened early in the morning: just got up, stretching by the bed.
@@ -504,6 +513,7 @@ window.RoomScene = (() => {
     if (bongGrabbable() && onBongStanding(p)) target = "bong";
     // (a tap where Ngọc and Khánh overlap is hers, so a hold there is too, unless they are mid-gesture)
     else if (khanhHoldable() && onKhanhStanding(p) && (COUPLE[scene.kind] || !onNgocStanding(p))) target = "khanh";
+    else if (canLaser() && onOpenFloor(p)) target = "floor";
     if (!target) return;
     Object.assign(drag, { active: true, id: e.pointerId, sx: p.x, sy: p.y, held: 0, fired: false, carrying: false, target });
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not every browser / test canvas has it */ }
@@ -512,9 +522,10 @@ window.RoomScene = (() => {
   function handlePointerMove(e) {
     if (!drag.active || e.pointerId !== drag.id) return;
     const p = canvasPoint(e);
-    if (drag.target === "khanh") {
+    if (drag.target === "khanh" || drag.target === "floor") {
       // a hold, not a drag: a finger that moves away lets go (and the page may scroll again)
       if (!drag.fired && Math.hypot(p.x - drag.sx, p.y - drag.sy) >= DRAG_START) drag.active = false;
+      if (drag.fired && drag.target === "floor") moveLaser(p);
       return;
     }
     if (!drag.carrying) {
@@ -529,6 +540,7 @@ window.RoomScene = (() => {
   function handlePointerUp(e) {
     if (!drag.active || e.pointerId !== drag.id) return;
     if (drag.carrying) dropBong();
+    if (drag.target === "floor") laser.on = false; // the dot is gone: she looks round for it
     if (drag.carrying || drag.fired) suppressClickUntil = performance.now() + 500;
     drag.active = false;
     drag.carrying = false;
@@ -2296,6 +2308,8 @@ window.RoomScene = (() => {
           scene.lap = true;
         }
       }
+    } else if (t === "laser") {
+      updateBongLaser();
     } else if (t === "belly") {
       if (bong.phase === "roll") {
         // on her back, paws in the air, tail swishing slowly; she rolls back over if nobody touches her belly
@@ -2370,6 +2384,118 @@ window.RoomScene = (() => {
       bong.phase = "trap";
       bong.timer = 0;
     }
+  }
+
+  // ---- The laser dot ----
+  // Bông awake on the floor and free to play (not napping, in the box, doing the zoomies, being carried)
+  function canLaser() {
+    if (isBedtime() || laser.on) return false;
+    if (bong.mode === "free") return true;
+    return bong.mode === "toy" && !bongCurledUp() && !bongInBox() && !["zoom", "lap", "laser"].includes(bong.toy);
+  }
+
+  // Open floor: not on anyone, not on the plant, the tea table, the bean bag or the box
+  function onOpenFloor(p) {
+    if (p.x < 26 || p.x > 226 || p.y < 150 || p.y > 192) return false;
+    if (onBongStanding(p) || onKhanhStanding(p) || onNgocStanding(p)) return false;
+    const inBox = (b) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+    if (placedHas("tea_table") && inBox({ x0: 186, x1: 222, y0: 140, y1: 164 })) return false;
+    if (placedHas("bean_bag") && inBox({ x0: 156, x1: 182, y0: 165, y1: 185 })) return false;
+    return !(boxOut() && inBox(BOX.hit));
+  }
+
+  // The dot stays on Bông's strip of floor (she runs along it), just above the finger, so the finger never hides it
+  function moveLaser(p) {
+    laser.x = Math.max(30, Math.min(222, p.x));
+    laser.y = Math.max(154, Math.min(165, p.y - 10));
+  }
+
+  // Her front paws reach ~6 px ahead of her middle: that is where the dot should be when she pins it
+  const pawX = () => bong.x + bong.dir * 6;
+
+  function startLaser(x, y) {
+    laser.on = true;
+    laser.pounced = false;
+    moveLaser({ x, y });
+    if (bong.mode === "toy") endBongToy(false);
+    if (ngoc.mode === "toBong" || ngoc.mode === "pet") endNgocActivity(false);
+    startBongToy("laser");
+    bong.phase = "stalk";
+    bong.blink = 0;
+  }
+
+  function updateBongLaser() {
+    if (!laser.on && bong.phase !== "search") {
+      bong.phase = "search"; // the dot vanished
+      bong.timer = 0;
+      bong.y = 164;
+      spawnBang(bong.x, bong.y - 22);
+    }
+    const goal = Math.max(40, Math.min(214, laser.x));
+    if (bong.phase === "stalk") {
+      const dx = goal - bong.x;
+      if (Math.abs(dx) > LASER.near) {
+        bong.state = "walk";
+        bong.dir = dx > 0 ? 1 : -1;
+        bong.x += bong.dir * LASER.trot;
+        if (bong.timer % 8 === 0) spawnDust(bong.x - bong.dir * 7, 163);
+      } else {
+        bong.dir = dx >= 0 ? 1 : -1;
+        bong.phase = "crouch";
+        bong.timer = 0;
+      }
+    } else if (bong.phase === "crouch") {
+      bong.state = "crouch";
+      if (Math.abs(goal - bong.x) > LASER.near * 2.5) {
+        bong.phase = "stalk"; // it ran off: after it
+        bong.timer = 0;
+      } else if (bong.timer >= LASER.crouch) {
+        bong.phase = "pounce";
+        bong.timer = 0;
+        bong.dir = goal >= bong.x ? 1 : -1;
+        bong.fromX = bong.x;
+        bong.runX = Math.max(24, Math.min(214, goal - bong.dir * 6)); // lands with her paws on it
+      }
+    } else if (bong.phase === "pounce") {
+      const k = Math.min(1, bong.timer / LASER.pounce);
+      bong.state = "pounce";
+      bong.x = bong.fromX + (bong.runX - bong.fromX) * k;
+      bong.y = 164 - Math.sin(k * Math.PI) * 10;
+      if (k >= 1) {
+        bong.y = 164;
+        bong.timer = 0;
+        if (!laser.pounced) {
+          laser.pounced = true;
+          if (onInteractFn) onInteractFn("bongGesture", { kind: "laser" });
+        }
+        // the dot still under her paws: she pins it; it slipped away: after it again
+        bong.phase = Math.abs(goal - pawX()) <= 6 ? "pin" : "stalk";
+        if (bong.phase === "pin") spawnSparkle(goal, laser.y - 4, "#FF6B6B");
+      }
+    } else if (bong.phase === "pin") {
+      bong.state = "pin";
+      if (bong.timer >= LASER.pin || Math.abs(goal - pawX()) > LASER.near) {
+        bong.phase = "stalk";
+        bong.timer = 0;
+      }
+    } else if (bong.phase === "search") {
+      // where did it go? she looks one way, then the other
+      bong.state = bong.timer % 60 < 40 ? "lookUp" : "idle";
+      if (bong.timer % 50 === 25) bong.dir = -bong.dir;
+      if (bong.timer >= LASER.search) endBongToy(false);
+    }
+  }
+
+  // The red dot (drawn over everyone, under the night tint)
+  function drawLaserDot() {
+    if (!laser.on) return;
+    const x = Math.round(laser.x);
+    const y = Math.round(laser.y);
+    const px = PixelSprites.px;
+    px(ctx, x - 2, y - 1, 4, 2, "rgba(255, 70, 70, 0.35)");
+    px(ctx, x - 1, y - 2, 2, 4, "rgba(255, 70, 70, 0.35)");
+    px(ctx, x - 1, y - 1, 2, 2, "#FF2A2A");
+    px(ctx, x - 1, y - 1, 1, 1, "#FFB3B3");
   }
 
   // Tests: a hidden Bông moment now, if it fits ("belly")
@@ -2710,7 +2836,9 @@ window.RoomScene = (() => {
     // a finger held still on her for 0.5 s: she slow-blinks back (on Khánh: the gesture list opens)
     if (drag.active && !drag.carrying && !drag.fired && ++drag.held >= HOLD_STEPS) {
       drag.fired = true;
-      if (drag.target === "khanh") {
+      if (drag.target === "floor") {
+        if (canLaser()) startLaser(drag.sx, drag.sy);
+      } else if (drag.target === "khanh") {
         if (khanhHoldable()) {
           spawnHeart(khanh.x, khanh.y - 36);
           if (onInteractFn) onInteractFn("couplePicker");
@@ -2731,6 +2859,7 @@ window.RoomScene = (() => {
     }
 
     if (bong.mode === "toy" && bedtime) endBongToy(false);
+    if (laser.on && (bedtime || bong.mode !== "toy" || bong.toy !== "laser")) laser.on = false; // she stopped playing (bed, picked up…)
     if (bong.mode === "carried") {
       // moved by the finger (handlePointerMove)
     } else if (bong.mode === "fall") {
@@ -4055,7 +4184,7 @@ window.RoomScene = (() => {
 
   // Read-only view for tests (tests/run.js, tests/browser.html): modes, faces and where to tap the sleepers
   function snapshot() {
-    const view = (p) => ({ mode: p.mode, state: p.state, x: p.x, y: p.y, fade: p.fade, poke: { ...p.poke }, face: p.mode === "sleep" ? sleeperFace(p) : null, taps: p.taps });
+    const view = (p) => ({ mode: p.mode, state: p.state, x: p.x, y: p.y, targetX: p.targetX, fade: p.fade, poke: { ...p.poke }, face: p.mode === "sleep" ? sleeperFace(p) : null, taps: p.taps });
     const bongPos = bong.mode === "sleep" ? bongBedPos() : bongCurledUp() && bong.toy === "lap" ? { x: SPOT.seatN, y: 176 } : { x: bong.x, y: bong.y };
     return {
       bedtime: isBedtime(),
@@ -4063,6 +4192,7 @@ window.RoomScene = (() => {
       secret: { candleLit, milestone: getMilestone(), wish: { ...wish }, cuoi: { ...cuoi, view: cuoiView(), full: fullMoonShowing() } },
       ngoc: view(ngoc),
       khanh: view(khanh),
+      laser: { ...laser },
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, dir: bong.dir, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
       scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
@@ -4543,7 +4673,7 @@ window.RoomScene = (() => {
     }
 
     // Bông curled up (asleep, on the cat tree, on her lap) or up on her hind legs goes without
-    const bongStanding = bong.mode !== "sleep" && !onLap && !onPerch && !inBoxNow && bong.state !== "reach";
+    const bongStanding = bong.mode !== "sleep" && !onLap && !onPerch && !inBoxNow && bong.state !== "reach" && !BONG_LOW.includes(bong.state);
 
     // Festive red accessories during Lunar New Year (Tết); sleepers in bed go without
     if (specialDay === "tet") {
@@ -4603,6 +4733,7 @@ window.RoomScene = (() => {
     }
 
     // 4. Particles
+    drawLaserDot();
     drawParticles();
 
     // 5. Cozy Night Tint (softer when lamp or fairy lights are on!)
