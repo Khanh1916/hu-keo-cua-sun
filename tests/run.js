@@ -757,6 +757,40 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
   ['data-achieve-tab="moments"', 'id="momentPanel"', 'id="momentList"', 'id="momentCount"', 'id="achieveSubtitle"'].forEach((a) => { if (!html.includes(a)) out.push(`index.html missing ${a}`); });
   return out;
 })());
+check("lines: pickRandom never gives the same line twice in a row (also for lists written inline), the others equally likely", (() => {
+  const problems = [];
+  const src = read("js/app.js");
+  const body = src.slice(src.indexOf("const lastPicks"), src.indexOf("function pickRandom("));
+  // eslint-disable-next-line no-new-func
+  const pickRandom = Function(`"use strict"; ${body}${extractFunction(src, "pickRandom")}; return pickRandom;`)();
+  const lines = ["a", "b", "c"];
+  let prev = "";
+  const count = { a: 0, b: 0, c: 0 };
+  for (let i = 0; i < 3000; i++) {
+    const { item } = pickRandom(lines);
+    if (item === prev) {
+      problems.push(`the same line twice in a row (call ${i})`);
+      break;
+    }
+    prev = item;
+    count[item]++;
+  }
+  if (Object.values(count).some((n) => n < 800)) problems.push(`lines not spread evenly: ${JSON.stringify(count)}`);
+  prev = "";
+  for (let i = 0; i < 200; i++) {
+    const { item } = pickRandom(["x1", "x2"]); // a fresh array each call, like the inline lists in app.js
+    if (item === prev) {
+      problems.push("an inline list repeated its last line");
+      break;
+    }
+    prev = item;
+  }
+  if (pickRandom(["only"]).item !== "only" || pickRandom([]).item !== "") problems.push("one-item / empty lists broken");
+  const own = pickRandom(lines, 1);
+  if (own.idx === 1) problems.push("an explicit prevIdx was not avoided");
+  return problems;
+})());
+
 check("letters only require decor counts that exist",
   data.secretLetters.filter((l) => (l.reqDecor || 0) > data.decorItems.length).map((l) => l.id));
 check("check-in letter is unlocked from day 1 and app notifies unread letters on entry", (() => {

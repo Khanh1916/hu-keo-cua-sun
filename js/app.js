@@ -152,13 +152,17 @@ document.addEventListener("DOMContentLoaded", () => {
     return window.SpecialDays.milestone();
   }
 
-  function pickRandom(arr, prevIdx = -1) {
+  // A random line that is never the one this list gave last time. The last pick is remembered per list, keyed by its
+  // first item and length, so a list written inline in a handler counts too; pass prevIdx to use your own memory.
+  const lastPicks = new Map();
+  function pickRandom(arr, prevIdx) {
     if (!arr || arr.length === 0) return { item: "", idx: -1 };
     if (arr.length === 1) return { item: arr[0], idx: 0 };
-    let idx = Math.floor(Math.random() * arr.length);
-    if (idx === prevIdx) {
-      idx = (idx + 1) % arr.length;
-    }
+    const key = `${String(arr[0])}|${arr.length}`;
+    const prev = prevIdx ?? lastPicks.get(key) ?? -1;
+    let idx = Math.floor(Math.random() * (prev >= 0 && prev < arr.length ? arr.length - 1 : arr.length));
+    if (prev >= 0 && prev < arr.length && idx >= prev) idx++; // every other line equally likely
+    lastPicks.set(key, idx);
     return { item: arr[idx], idx };
   }
 
