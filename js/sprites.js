@@ -28,6 +28,25 @@ window.PixelSprites = (() => {
   };
   const outfitStyle = (id) => OUTFITS[id] || {};
 
+  // Meals (bữa trưa / bữa tối): a rice bowl, chopsticks and a morsel
+  const CHOPSTICK = "#C98B4A";
+  const MORSEL = "#E8A33D";
+  // A rice bowl 6 wide, 5 tall: x / y = top-left of the rice mound
+  function drawRiceBowl(ctx, x, y) {
+    px(ctx, x + 1, y, 4, 1, "#FFFFFF"); // rice
+    px(ctx, x, y + 1, 6, 1, "#F3EEE4");
+    px(ctx, x, y + 2, 6, 1, "#7FB2D9"); // blue band
+    px(ctx, x + 1, y + 3, 4, 1, "#FFFDF7");
+    px(ctx, x + 2, y + 4, 2, 1, "#D9D2C5"); // foot
+  }
+  // Chopsticks held in a hand at x / y (its top-right corner), dipping up and right into a bowl 3 px away
+  function drawChopsticks(ctx, x, y) {
+    for (let i = 0; i < 3; i++) {
+      px(ctx, x + i, y - i, 1, 1, CHOPSTICK);
+      px(ctx, x + i, y + 1 - i, 1, 1, CHOPSTICK);
+    }
+  }
+
   // Draw Khánh Mini (approx 22w x 32h logical pixels, anchor at bottom-center x, y). outfitId = worn wardrobe item or "".
   // stretch = vươn vai after getting out of bed: both arms up in a V, eyes shut, a yawn.
   // dance = sways and throws one arm up, then the other (vinyl); hold = holds Ngọc's hand (she stands 22 px to his right,
@@ -273,6 +292,59 @@ window.PixelSprites = (() => {
           watch(x + 3, y + 12, 2);
         };
       }
+    } else if (prop === "bowl") {
+      // a rice bowl in the viewer-right hand at his chest, chopsticks in the other (the watch hand) dipping into it.
+      // extra.bite = bowl up by his chin, chopsticks at his mouth; extra.feed = the chopsticks held out to his side with a
+      // morsel (extra.side +1 = to Ngọc on his right, -1 = down to Bông on his left), the bowl in the other hand.
+      if (extra.feed && toRight) {
+        px(ctx, x + 1, y + 14, 3, 4, TOP);
+        px(ctx, x + 3, y + 17, 3, 2, FORE);
+        watch(x + 3, y + 18, 2);
+        drawRiceBowl(ctx, x + 5, y + 13);
+        px(ctx, x + 6, y + 17, 2, 1, SKIN);
+        px(ctx, x + 18, y + 14, 3, 3, TOP);
+        px(ctx, x + 21, y + 15, 3, 2, FORE);
+        px(ctx, x + 24, y + 15, 2, 2, SKIN);
+        px(ctx, x + 26, y + 15, 4, 1, CHOPSTICK);
+        px(ctx, x + 26, y + 17, 4, 1, CHOPSTICK);
+        px(ctx, x + 29, y + 15, 2, 2, MORSEL);
+      } else if (extra.feed) {
+        px(ctx, x + 18, y + 14, 3, 4, TOP);
+        px(ctx, x + 16, y + 17, 3, 2, FORE);
+        drawRiceBowl(ctx, x + 11, y + 13);
+        px(ctx, x + 15, y + 17, 2, 1, SKIN);
+        px(ctx, x + 1, y + 14, 3, 3, TOP);
+        px(ctx, x - 2, y + 15, 3, 2, FORE);
+        watch(x - 2, y + 15, 1);
+        px(ctx, x - 4, y + 15, 2, 2, SKIN);
+        px(ctx, x - 8, y + 16, 4, 1, CHOPSTICK);
+        px(ctx, x - 8, y + 18, 4, 1, CHOPSTICK);
+        px(ctx, x - 9, y + 16, 2, 2, MORSEL);
+      } else if (!extra.bite) {
+        px(ctx, x + 18, y + 14, 3, 4, TOP);
+        px(ctx, x + 16, y + 17, 3, 2, FORE);
+        drawRiceBowl(ctx, x + 11, y + 13);
+        px(ctx, x + 15, y + 17, 2, 1, SKIN);
+        px(ctx, x + 1, y + 14, 3, 4, TOP);
+        px(ctx, x + 3, y + 17, 3, 2, FORE);
+        watch(x + 3, y + 18, 2);
+        px(ctx, x + 6, y + 16, 2, 2, SKIN);
+        drawChopsticks(ctx, x + 8, y + 16);
+      } else {
+        armsAfterHead = () => {
+          px(ctx, x + 18, y + 13, 3, 3, TOP);
+          px(ctx, x + 16, y + 13, 3, 3, FORE);
+          drawRiceBowl(ctx, x + 11, y + 11);
+          px(ctx, x + 15, y + 15, 2, 1, SKIN);
+          px(ctx, x + 1, y + 13, 3, 3, TOP);
+          px(ctx, x + 3, y + 11, 3, 3, FORE);
+          watch(x + 3, y + 13, 2);
+          px(ctx, x + 5, y + 10, 2, 2, SKIN);
+          px(ctx, x + 7, y + 10, 3, 1, CHOPSTICK);
+          px(ctx, x + 7, y + 11, 3, 1, CHOPSTICK);
+          px(ctx, x + 9, y + 10, 1, 1, "#FFFFFF"); // a bite of rice
+        };
+      }
     } else if (prop === "selfie") {
       // selfie: the viewer-left arm (watch) up and out, the phone held high at arm's length facing the two of them
       rightDown();
@@ -475,7 +547,7 @@ window.PixelSprites = (() => {
     if (state === "stretch") return -1;
     if (state === "hold" || prop === "teapot" || prop === "camera" || prop === "mug" || extra.torch) return 0;
     if (state === "five" || state === "pat" || state === "kissed" || state === "embrace" || state === "laptop" || state === "wish") return 0;
-    if (prop === "banhmi" || prop === "phone" || prop === "selfie" || prop === "cupcake") return 0;
+    if (prop === "banhmi" || prop === "phone" || prop === "selfie" || prop === "cupcake" || prop === "bowl") return 0;
     if (state === "happy" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -485,7 +557,7 @@ window.PixelSprites = (() => {
     if (state === "kiss") return -2;
     if (state === "five" || state === "patted" || state === "backhugged") return 0;
     if (state === "stretch") return -1;
-    if (state === "hold" || state === "cling" || state === "wish" || extra.blow || extra.prop === "mug" || extra.prop === "banhmi") return 0;
+    if (state === "hold" || state === "cling" || state === "wish" || extra.blow || extra.prop === "mug" || extra.prop === "banhmi" || extra.prop === "bowl") return 0;
     if (state === "happy" || state === "hug" || state === "dance" || state === "pose") return Math.round(Math.sin(frame * 0.25) * 1.5);
     return frame % 40 < 20 ? 0 : 1;
   }
@@ -867,6 +939,36 @@ window.PixelSprites = (() => {
           drawBanhMi(ctx, x + 7, y + 8); // a bite
           px(ctx, x + 6, y + 8, 2, 3, HAND);
           px(ctx, x + 15, y + 8, 2, 3, HAND);
+        };
+      }
+    } else if (prop === "bowl") {
+      // meals: a rice bowl in the viewer-right hand at her chest, chopsticks in the other dipping into it; extra.bite =
+      // the bowl up by her chin, chopsticks at her mouth. Drawn after the head so the bowl sits in front of her braid.
+      if (!extra.bite) {
+        afterHead = () => {
+          px(ctx, x + 18, y + 13, 3, 3, TEE);
+          px(ctx, x + 16, y + 16, 3, 2, FOREARM);
+          drawRiceBowl(ctx, x + 11, y + 13);
+          px(ctx, x + 15, y + 17, 2, 1, HAND);
+          px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+          px(ctx, x + 1, y + 13, 3, 3, TEE);
+          px(ctx, x + 3, y + 16, 3, 2, FOREARM);
+          px(ctx, x + 6, y + 15, 2, 2, HAND);
+          drawChopsticks(ctx, x + 8, y + 15);
+        };
+      } else {
+        afterHead = () => {
+          px(ctx, x + 18, y + 12, 3, 3, TEE);
+          px(ctx, x + 16, y + 12, 3, 3, FOREARM);
+          drawRiceBowl(ctx, x + 11, y + 10);
+          px(ctx, x + 15, y + 14, 2, 1, HAND);
+          px(ctx, x + 2, y + 12, 2, 1, shoulderL);
+          px(ctx, x + 1, y + 12, 3, 3, TEE);
+          px(ctx, x + 3, y + 10, 3, 3, FOREARM);
+          px(ctx, x + 5, y + 9, 2, 2, HAND);
+          px(ctx, x + 7, y + 9, 3, 1, CHOPSTICK);
+          px(ctx, x + 7, y + 10, 3, 1, CHOPSTICK);
+          px(ctx, x + 9, y + 9, 1, 1, "#FFFFFF"); // a bite of rice
         };
       }
     } else if (prop === "mug") {
@@ -1366,6 +1468,84 @@ window.PixelSprites = (() => {
       px(ctx, x + 15, y + 8, 2, 3, SKIN);
     } else if (extra.mugDown) {
       drawMug(ctx, cx + 12, by - 6, extra.mug || "#4EA8DE", frame, true);
+    }
+  }
+
+  // Sitting cross-legged on the floor behind the meal tray (mâm cơm), a rice bowl and chopsticks in hand (lunch / dinner).
+  // who = "khanh" | "ngoc"; cx / by = where the feet stood (the floor line). extra.state = the standing sprite's state
+  // ("idle" / "happy"), extra.bite / feed / side go to its "bowl" prop. The standing sprite is drawn 8 px lower and cut at
+  // the hips (like drawKhanhLaptop), then the crossed legs.
+  function drawSeatedMeal(ctx, who, cx, by, frame = 0, outfitId = "", extra = {}) {
+    const o = outfitStyle(outfitId);
+    cx = Math.round(cx);
+    by = Math.round(by);
+    const look = { bite: extra.bite, feed: extra.feed, side: extra.side, prop: "bowl" };
+    px(ctx, cx - 12, by - 2, 24, 3, "rgba(74, 48, 44, 0.18)");
+    if (who === "khanh") {
+      const PANTS = o.pants || "#6D737E";
+      const PANTS_DK = o.pantsDk || "#5E646F";
+      drawKhanh(clipCtx(ctx, by - 3), cx, by + 8, extra.state || "idle", frame, outfitId, look);
+      px(ctx, cx - 10, by - 5, 20, 4, PANTS);
+      px(ctx, cx - 11, by - 4, 1, 3, PANTS);
+      px(ctx, cx + 10, by - 4, 1, 3, PANTS);
+      px(ctx, cx - 1, by - 5, 2, 4, PANTS_DK);
+      px(ctx, cx - 7, by - 2, 4, 2, "#2A2224");
+      px(ctx, cx + 3, by - 2, 4, 2, "#2A2224");
+    } else {
+      const LEGS = o.legs || "#F8D2B8";
+      const LAP = o.skirt || (o.panel ? o.legs : "#7FA7C9");
+      drawNgoc(clipCtx(ctx, by - 3), cx, by + 8, 1, extra.state || "idle", frame, outfitId, look);
+      px(ctx, cx - 9, by - 5, 18, 3, LEGS); // crossed shins
+      px(ctx, cx - 10, by - 4, 1, 2, LEGS);
+      px(ctx, cx + 9, by - 4, 1, 2, LEGS);
+      px(ctx, cx - 5, by - 6, 10, 2, LAP);
+      if (o.skirt) px(ctx, cx - 10, by - 7, 20, 3, o.skirt); // the skirt over her knees
+      px(ctx, cx - 7, by - 2, 4, 2, "#F7B6CC"); // slippers
+      px(ctx, cx + 3, by - 2, 4, 2, "#F7B6CC");
+    }
+  }
+
+  // The meal tray (mâm cơm) on the floor: a low round red-brown lacquer tray seen from the front, 34 wide; cx = its
+  // middle, by = its bottom edge. kind "lunch" = trứng rán, rau muống, a dish of nước mắm; "dinner" = cá kho, rau and a
+  // bowl of canh in the middle that steams (still when calm).
+  function drawMealTray(ctx, cx, by, kind = "lunch", frame = 0, calm = false) {
+    cx = Math.round(cx);
+    by = Math.round(by);
+    const y = by - 8;
+    const PLATE = "#FFFDF7";
+    px(ctx, cx - 16, by - 1, 32, 2, "rgba(74, 48, 44, 0.18)");
+    px(ctx, cx - 15, y + 1, 30, 6, "#8E4524");
+    px(ctx, cx - 17, y + 2, 34, 4, "#8E4524");
+    px(ctx, cx - 14, y + 2, 28, 4, "#C2703C");
+    px(ctx, cx - 16, y + 3, 32, 2, "#C2703C");
+    px(ctx, cx - 13, y + 2, 26, 1, "#D68A52"); // light on the far side
+    px(ctx, cx - 15, y + 6, 30, 1, "#6E341B"); // front edge
+    // greens on the right (both meals)
+    px(ctx, cx + 5, y + 2, 8, 2, PLATE);
+    px(ctx, cx + 6, y + 1, 6, 2, "#5E9E43");
+    px(ctx, cx + 7, y + 1, 2, 1, "#7FC25B");
+    px(ctx, cx + 10, y + 2, 1, 1, "#467A31");
+    if (kind === "dinner") {
+      // cá kho on the left
+      px(ctx, cx - 13, y + 2, 8, 2, PLATE);
+      px(ctx, cx - 12, y + 1, 6, 2, "#8B4A24");
+      px(ctx, cx - 11, y + 1, 2, 1, "#A65E32");
+      // the bowl of canh, steaming
+      px(ctx, cx - 3, y - 1, 6, 4, PLATE);
+      px(ctx, cx - 2, y - 1, 4, 1, "#E9C46A");
+      px(ctx, cx - 1, y - 1, 1, 1, "#6BAA4E");
+      px(ctx, cx - 3, y + 1, 6, 1, "#7FB2D9");
+      const rise = calm ? 0 : Math.floor(frame / 10) % 3;
+      const sway = calm ? 0 : (Math.floor(frame / 15) % 2 ? 1 : 0);
+      px(ctx, cx - 2 + sway, y - 3 - rise, 1, 2, "rgba(255, 255, 255, 0.75)");
+      px(ctx, cx + 1 - sway, y - 4 - rise, 1, 2, "rgba(255, 255, 255, 0.6)");
+    } else {
+      // trứng rán on the left, a little dish of nước mắm in the middle
+      px(ctx, cx - 13, y + 2, 8, 2, PLATE);
+      px(ctx, cx - 12, y + 1, 6, 2, "#FFF4D6");
+      px(ctx, cx - 10, y + 1, 2, 2, "#F6B93B");
+      px(ctx, cx - 2, y + 2, 4, 2, PLATE);
+      px(ctx, cx - 1, y + 2, 2, 1, "#C9822F");
     }
   }
 
@@ -2917,6 +3097,8 @@ window.PixelSprites = (() => {
     drawBackHug,
     drawPiggyback,
     drawKhanhLaptop,
+    drawSeatedMeal,
+    drawMealTray,
     drawCardboardBox,
     drawMirrorReflection,
     drawBeanBagCouple,

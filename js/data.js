@@ -215,6 +215,8 @@ window.GAME_DATA = {
     { id: "c_piggy", group: "Cử chỉ thân mật", emoji: "🎒", name: "Cõng em", hint: "Giữ tay lên anh Khánh (cấp 16)" },
     { id: "water", group: "Mỗi ngày", emoji: "🌱", name: "Tưới cây buổi sáng", hint: "Ghé phòng buổi sáng" },
     { id: "laptop", group: "Mỗi ngày", emoji: "☕", name: "Trà cho anh lúc làm việc", hint: "Ghé phòng buổi chiều" },
+    { id: "lunch", group: "Mỗi ngày", emoji: "🍚", name: "Cơm trưa có nhau", hint: "Ghé phòng buổi trưa" },
+    { id: "dinner", group: "Mỗi ngày", emoji: "🍲", name: "Cơm tối có nhau", hint: "Ghé phòng lúc cơm tối" },
     { id: "r_study", group: "Mỗi ngày", emoji: "📚", name: "Học xong đập tay", hint: "Học xong một lượt ngoại ngữ" },
     { id: "r_banhmi", group: "Mỗi ngày", emoji: "🥖", name: "Bánh mì ăn chung", hint: "Bán đắt hàng ở Quán Bánh Mì" },
     { id: "r_answer", group: "Mỗi ngày", emoji: "📱", name: "Anh đọc câu trả lời", hint: "Trả lời “Câu hỏi hôm nay”" },
@@ -349,7 +351,8 @@ window.GAME_DATA = {
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
-  // afternoon; Bông's evening zoomies and cardboard box): lines only, they pay nothing
+  // afternoon, lunch and dinner together on the rug; Bông's evening zoomies and cardboard box): lines only, they pay
+  // nothing. lunch / dinner are Ngọc's, said when the tray comes out
   routineLines: {
     water: [
       "Uống nước đi nào cây ơi, mau lớn để hai đứa còn ngắm hoa nhé 🌱",
@@ -360,6 +363,16 @@ window.GAME_DATA = {
       "Em pha trà cho anh à? Thương em ghê, làm việc hết cả mệt ☕",
       "Có cốc trà em pha là anh ngồi làm thêm được mấy tiếng nữa ☕💕",
       "Đang mải làm mà có người mang trà tận nơi, sướng nhất anh rồi ☕"
+    ],
+    lunch: [
+      "Trưa rồi, ăn cơm thôi anh ơi! Hôm nay có trứng rán đấy 🍚",
+      "Anh ăn nhiều vào nhé, chiều còn làm việc cho khỏe 🍚",
+      "Ăn trưa với anh là ngon nhất, chẳng cần món gì cầu kỳ 🍚💕"
+    ],
+    dinner: [
+      "Cơm tối xong rồi, anh rửa tay vào ăn đi, hôm nay có cá kho 🍲",
+      "Bát canh nóng hổi đây, anh húp đi kẻo nguội 🍲",
+      "Tối nào cũng được ăn cơm với anh, thích ghê 🍲💕"
     ],
     zoom: [
       "Bông lại lên cơn chạy buổi tối rồi kìa em, cẩn thận kẻo vấp 😂",

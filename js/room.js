@@ -161,7 +161,7 @@ window.RoomScene = (() => {
     clock: { x0: 60, x1: 78, y0: 57, y1: 76 }, // wall_clock tap area
     bowl: { x0: 126, x1: 144, y0: 76, y1: 92 } // fish_bowl tap area
   };
-  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "", n: 0, t: "" };
+  const scene = { kind: "", phase: "", timer: 0, who: "", goal: 0, lap: false, flash: 0, cooldown: 900, side: 1, home: 0, reason: "", n: 0, t: "", meal: "" };
 
   // ---------- Reactions to what Ngọc just did in the app (app.js RoomScene.react; nothing pays) ----------
   //   study  = she finished a study round → Khánh high-fives her (the "five" gesture with its own line)
@@ -189,7 +189,15 @@ window.RoomScene = (() => {
   const LAPTOP = { min: 96, max: 136, type: 360, wait: 420, give: 60, work: 480, sip: 240 };
   const BOX = { x: 148, by: 167, hit: { x0: 137, x1: 159, y0: 150, y1: 169 } };
   const ZOOM_LEGS = [182, 62, 176, 118];
-  const routine = { waterDay: "", laptopDay: "", zoomDay: "" };
+  const routine = { waterDay: "", laptopDay: "", zoomDay: "", lunchDay: "", dinnerDay: "" };
+  // ---------- Meals (owner 2026-12-07: "thêm cả khung giờ ăn trưa và ăn tối"; nothing pays) ----------
+  //   lunch 11:00–13:00 and dinner 18:00–20:00, once each a day (kept in memory like the routines: a reload can bring one
+  //   back). A tray (mâm cơm) appears on the rug, they sit down cross-legged behind it side by side and eat with rice
+  //   bowls and chopsticks; Khánh picks a morsel for her bowl (gắp cho em), and if Bông came to beg at his side she gets a
+  //   bit too. An activity (scene "meal"), so "Ôm anh", bedtime and the shared cooldown apply like the others. Steps:
+  //   sit 0.5 s, eat 5.5 s, he feeds her 1.5 s, eat 3 s, Bông's bit 1.5 s, done 1 s.
+  const MEAL = { mid: 112, k: 102, n: 122, bong: 82, trayBy: 170, sit: 30, eat: 330, feed: 90, more: 180, share: 90, done: 60 };
+  const MEAL_HOURS = { lunch: [11, 13], dinner: [18, 20] };
   const todayKey = () => new Date().toDateString();
   const boxOut = () => new Date().getHours() >= 19 && !isBedtime();
 
@@ -1480,6 +1488,8 @@ window.RoomScene = (() => {
       updateReactScene();
     } else if (scene.kind === "laptop") {
       updateLaptop();
+    } else if (scene.kind === "meal") {
+      updateMeal();
     } else if (scene.kind === "escort") {
       updateEscort();
     } else if (scene.kind === "night") {
@@ -1597,6 +1607,87 @@ window.RoomScene = (() => {
     }
   }
 
+  // ---- Meals ----
+  // Lunch / dinner time right now ("" = neither)
+  function mealSlot() {
+    const h = new Date().getHours();
+    return Object.keys(MEAL_HOURS).find((k) => h >= MEAL_HOURS[k][0] && h < MEAL_HOURS[k][1]) || "";
+  }
+
+  // Only while the room is in view: a meal nobody saw would use up the day's
+  function canMeal() {
+    const kind = mealSlot();
+    return Boolean(kind) && routine[`${kind}Day`] !== todayKey() && !scene.kind && scene.cooldown === 0 && khanhFree() && ngocFree()
+      && !isBedtime() && !isCoveredByModal();
+  }
+
+  function startMeal(kind) {
+    routine[`${kind}Day`] = todayKey();
+    startScene("meal");
+    scene.meal = kind;
+    spawnSparkle(MEAL.mid, MEAL.trayBy - 10);
+    if (bongFree()) startBongToy("meal");
+    if (onInteractFn) onInteractFn("routine", { kind });
+  }
+
+  function mealSeated() {
+    return scene.kind === "meal" && scene.phase !== "gather";
+  }
+
+  function bongBegging() {
+    return bong.mode === "toy" && bong.toy === "meal" && bong.phase === "beg";
+  }
+
+  function updateMeal() {
+    const t = scene.timer;
+    const next = (phase) => {
+      scene.phase = phase;
+      scene.timer = 0;
+    };
+    if (scene.phase === "gather") {
+      const a = khanhWalkTo(MEAL.k, 0.5);
+      const b = ngocArrive(MEAL.n, 0.6);
+      if (a && b) {
+        ngoc.dir = 1;
+        next("sit");
+      }
+    } else if (scene.phase === "sit") {
+      if (t >= MEAL.sit) next("eat");
+    } else if (scene.phase === "eat") {
+      if (t >= MEAL.eat) next("feed");
+    } else if (scene.phase === "feed") {
+      // gắp cho em: his chopsticks reach her bowl, she smiles
+      if (t === 45) spawnHeart(MEAL.n, NGOC_Y - 30);
+      if (t >= MEAL.feed) next("more");
+    } else if (scene.phase === "more") {
+      if (t >= MEAL.more) next(bongBegging() ? "share" : "done");
+    } else if (scene.phase === "share") {
+      // a bit for Bông, who has been begging at his side all along
+      if (t === 45 && bongBegging()) {
+        bong.state = "happy";
+        bong.stateTimer = 40;
+        spawnHeart(bong.x, bong.y - 20, "#F49CB8");
+      }
+      if (t >= MEAL.share) next("done");
+    } else if (scene.phase === "done") {
+      if (t === 1) spawnSparkle(MEAL.mid, MEAL.trayBy - 10);
+      if (t >= MEAL.done) endScene(true);
+    }
+  }
+
+  // How each of them eats while seated: bites at their own pace; Khánh feeds her, then Bông
+  function mealLook(who) {
+    const ph = scene.phase;
+    const t = scene.timer;
+    const eating = ph === "eat" || ph === "more";
+    if (who === "khanh") {
+      if (ph === "feed" || ph === "share") return { state: "happy", feed: t >= 15 && t < 75, side: ph === "feed" ? 1 : -1 };
+      return eating ? { state: "idle", bite: t % 100 < 28 } : { state: "happy" };
+    }
+    if (ph === "feed") return { state: t >= 45 ? "happy" : "idle" };
+    return eating ? { state: "idle", bite: (t + 50) % 110 < 28 } : { state: "happy" };
+  }
+
   // Evening: the zoomies (once) and the cardboard box
   function startZoomies() {
     routine.zoomDay = todayKey();
@@ -1614,6 +1705,7 @@ window.RoomScene = (() => {
   function startRoutine(kind) {
     if (kind === "water" && ngocFree() && !scene.kind) startWater();
     else if (kind === "laptop" && khanhFree() && !scene.kind) startLaptop();
+    else if ((kind === "lunch" || kind === "dinner") && routine[`${kind}Day`] !== todayKey() && khanhFree() && ngocFree() && !scene.kind && !isBedtime()) startMeal(kind);
     else if (kind === "zoom" && bongFree()) startZoomies();
     else if (kind === "box" && bongFree() && boxOut()) startBongToy("box");
     else return false;
@@ -2248,6 +2340,22 @@ window.RoomScene = (() => {
     bong.timer++;
     if (bong.purr > 0) bong.purr--;
     const t = bong.toy;
+    if (t === "meal") {
+      // meal time: she sits at Khánh's side and begs (looks up at him, now and then paws at his knee) until it is over;
+      // fed or not, she trots off happy when they finish
+      if (scene.kind !== "meal" || scene.phase === "done") {
+        endBongToy(scene.kind === "meal");
+      } else if (bong.phase === "walk") {
+        if (bongWalkTo(MEAL.bong)) {
+          bong.phase = "beg";
+          bong.timer = 0;
+          bong.dir = 1;
+        }
+      } else if (bong.stateTimer === 0) {
+        bong.state = bong.timer % 140 >= 100 ? "reach" : "lookUp";
+      }
+      return;
+    }
     if (t === "bird") {
       // the sparrow on the sill: she trots under it and stares, then stands up pawing at the wall
       if (sky.kind !== "sparrow" || sky.leaving) {
@@ -3242,7 +3350,9 @@ window.RoomScene = (() => {
           const shelfChance = (state.placedDecor || []).includes("bookshelf") ? 0.18 : 0;
           // something together now and then (at most one a minute); tea time counts double between 14:00 and 17:00
           const together = scene.cooldown === 0 ? ["stroll", "tea", "tea", "beanbag", "photo"].filter(canStart) : [];
-          if (canWater() && Math.random() < 0.4) {
+          if (canMeal() && Math.random() < 0.5) {
+            startMeal(mealSlot()); // lunch / dinner time
+          } else if (canWater() && Math.random() < 0.4) {
             startWater();
           } else if (together.length && Math.random() < 0.25) {
             startScene(together[Math.floor(Math.random() * together.length)]);
@@ -4378,7 +4488,7 @@ window.RoomScene = (() => {
       pendingReacts: [...pendingReacts],
       ghost: { ...ghost, torch: Boolean(khanhLook()[1].torch), aim: (khanhLook()[1].torch || {}).aim || "" },
       bag: { ...bag },
-      routine: { ...routine, boxOut: boxOut(), laptop: laptopSeated(), mugDown: scene.kind === "laptop" && scene.lap },
+      routine: { ...routine, boxOut: boxOut(), laptop: laptopSeated(), mugDown: scene.kind === "laptop" && scene.lap, meal: mealSeated(), mealKind: scene.meal, mealSlot: mealSlot(), begging: bongBegging() },
       tap: {
         ngoc: ngoc.mode === "sleep" ? { x: BED.ngocX, y: 124 } : { x: ngoc.x, y: ngoc.y - 15 },
         khanh: khanh.mode === "sleep" ? { x: khanhBedX(), y: 124 } : { x: khanh.x, y: khanh.y - 15 },
@@ -4423,6 +4533,7 @@ window.RoomScene = (() => {
         return ["idle", { walk, prop: "banhmi", bite: ph === "eat" && scene.timer % 90 < 25, chew: ph === "eat" }];
       }
       if (scene.kind === "phone") return [ph === "read" && scene.timer < PHONE_READ ? "idle" : ph === "read" ? "happy" : "idle", { prop: "phone" }];
+      if (scene.kind === "meal" && ph !== "gather") return ["meal", mealLook("khanh")];
       if (scene.kind === "laptop" && ph !== "gather") {
         const sip = ph === "work" && scene.timer % LAPTOP.sip >= 150 && scene.timer % LAPTOP.sip < 190;
         const happy = ph === "give" || (ph === "work" && scene.timer < 45) || khanh.state === "happy";
@@ -4507,6 +4618,7 @@ window.RoomScene = (() => {
         if (ph === "blow") return ["idle", { blow: scene.timer < CANDLE.blowAt + 10, side: -1 }];
         if (ph === "cheer") return ["happy", {}];
       }
+      if (scene.kind === "meal" && ph !== "gather") return ["meal", mealLook("ngoc")];
       if (scene.kind === "laptop") {
         if (ph === "bring") return [ngoc.state === "walk" ? "walk" : "idle", { prop: "mug", mug: teaMugs().khanh }];
         if (ph === "give") return scene.timer < 30 ? ["happy", { prop: "mug", mug: teaMugs().khanh }] : ["happy", {}];
@@ -4755,10 +4867,21 @@ window.RoomScene = (() => {
           y: khanh.y,
           draw: () => withAlpha(standingAlpha(khanh), () => (kState === "laptop"
             ? PixelSprites.drawKhanhLaptop(ctx, khanh.x, khanh.y, frame, worn.khanh, kExtra)
+            : kState === "meal"
+            ? PixelSprites.drawSeatedMeal(ctx, "khanh", khanh.x, khanh.y, frame, worn.khanh, kExtra)
             : PixelSprites.drawKhanh(ctx, khanh.x, khanh.y, kState, frame, worn.khanh, kExtra)))
         },
-        { y: ngoc.y, draw: () => withAlpha(standingAlpha(ngoc), () => PixelSprites.drawNgoc(ctx, ngoc.x, ngoc.y, nDir, nState, frame, worn.ngoc, nExtra)) }
+        {
+          y: ngoc.y,
+          draw: () => withAlpha(standingAlpha(ngoc), () => (nState === "meal"
+            ? PixelSprites.drawSeatedMeal(ctx, "ngoc", ngoc.x, ngoc.y, frame, worn.ngoc, nExtra)
+            : PixelSprites.drawNgoc(ctx, ngoc.x, ngoc.y, nDir, nState, frame, worn.ngoc, nExtra)))
+        }
       ];
+    // the meal tray on the rug, in front of them while they eat
+    const traySprite = mealSeated()
+      ? [{ y: MEAL.trayBy, draw: () => PixelSprites.drawMealTray(ctx, MEAL.mid, MEAL.trayBy, scene.meal || "lunch", frame, calmMotion()) }]
+      : [];
     const inBoxNow = bongInBox();
     // the cardboard box (evenings): Bông inside it is drawn between its back wall and its front
     const boxSprite = boxOut()
@@ -4784,7 +4907,7 @@ window.RoomScene = (() => {
         }
       }]
       : [{ y: bong.y, draw: () => withAlpha(standingAlpha(bong), () => PixelSprites.drawBong(ctx, bong.x, bong.y, bong.dir, bongLook(), frame, worn.bong)) }];
-    [...people, ...bongSprite, ...boxSprite]
+    [...people, ...bongSprite, ...boxSprite, ...traySprite]
       .sort((a, b) => a.y - b.y)
       .forEach((c) => c.draw());
     drawButterfly();
@@ -4813,7 +4936,7 @@ window.RoomScene = (() => {
     }
 
     // Ngọc's festive hat (birthdays & Noel), placed on top of her hair (not while she is in bed)
-    if (!hugging && !sitting && !combined && ngoc.mode !== "sleep" && (specialDay === "ngoc" || specialDay === "khanh" || specialDay === "noel")) {
+    if (!hugging && !sitting && !combined && ngoc.mode !== "sleep" && nState !== "meal" && (specialDay === "ngoc" || specialDay === "khanh" || specialDay === "noel")) {
       const px = PixelSprites.px;
       const nbob = PixelSprites.ngocBob(nState, frame, nExtra);
       const nx = Math.round(ngoc.x + PixelSprites.ngocSway(nState, frame));
@@ -4832,7 +4955,7 @@ window.RoomScene = (() => {
 
     // Cute tiny party hat on Khánh Mini during birthdays! During a hug his head is the profile one in drawHugCouple
     // (centre 2 px towards Ngọc, same 48-frame squeeze bob), so the hat follows that head instead.
-    const khanhStanding = khanh.mode !== "sleep" && !sitting && !combined && !laptopSeated();
+    const khanhStanding = khanh.mode !== "sleep" && !sitting && !combined && !laptopSeated() && kState !== "meal";
     const kSway = PixelSprites.khanhSway(kState, frame);
     const kBob = PixelSprites.khanhBob(kState, frame, kExtra);
     if ((specialDay === "ngoc" || specialDay === "khanh") && khanhStanding) {
@@ -4985,7 +5108,7 @@ window.RoomScene = (() => {
     startSky, // tests: a rare sight now, if it fits
     startCouple, // a couple gesture from the picker: { ok, reason }
     react, // app.js: Ngọc finished a study round / a good Bánh Mì run / answered today's question
-    startRoutine, // tests: a daily routine now (water / laptop / zoom / box), if it fits
+    startRoutine, // tests: a daily routine now (water / laptop / zoom / box / lunch / dinner), if it fits
     startGhost, // tests: a hidden "Ngọc sợ ma" scene now (escort / night), if it fits
     startBongSecret, // tests: Bông rolls onto her back now ("belly"), if she can
     COUPLE_KINDS: Object.keys(COUPLE),

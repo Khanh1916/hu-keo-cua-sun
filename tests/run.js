@@ -715,6 +715,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     ...(data.coupleActions || []).map((a) => [["couple", { kind: a.id }], `c_${a.id}`]),
     ...["study", "banhmi", "answer"].map((k) => [["react", { kind: k }], `r_${k}`]),
     [["routine", { kind: "water" }], "water"], [["routine", { kind: "tea" }], "laptop"], [["routine", { kind: "zoom" }], "zoom"], [["routine", { kind: "box" }], "box"],
+    [["routine", { kind: "lunch" }], "lunch"], [["routine", { kind: "dinner" }], "dinner"],
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
@@ -1614,6 +1615,8 @@ const roomHarness = (() => {
     wrap("drawMirrorReflection", () => "reflection");
     wrap("drawKhanhLaptop", () => "laptop");
     wrap("drawCardboardBox", () => "box");
+    wrap("drawSeatedMeal", (a) => `meal:${a[1]}`);
+    wrap("drawMealTray", () => "tray");
     [["drawSkyBands", "bands"], ["drawStars", "stars"], ["drawSoftCloud", "cloud"], ["drawSun", "sun"], ["drawMoon", "moon"], ["drawCloseMoon", "closeMoon"], ["drawCuoi", "cuoi"]].forEach(([n, k]) => wrap(n, () => `sky:${k}`));
     vm.runInContext(roomSrc, sb);
     const R = sb.RoomScene;
@@ -3927,6 +3930,132 @@ check("daily routines: watering (morning), laptop + tea (afternoon), zoomies and
   const branch = speak.slice(speak.indexOf('} else if (who === "routine"'), speak.indexOf('} else if (who === "bongGesture"'));
   if (!branch || /addRewards|state\.candy|state\.xp|grant/.test(branch)) out.push("the routine lines are missing or pay");
   ["water", "tea", "zoom", "box"].forEach((k) => { if (((data.routineLines || {})[k] || []).length < 3) out.push(`routineLines.${k} needs ≥ 3 lines`); });
+  return out;
+})());
+
+check("meals: lunch (11–13h) and dinner (18–20h) on the rug, once each a day and only in their hours; they sit behind a tray and eat, Khánh feeds her, Bông begs and gets a bit; clear of decor; \"Ôm anh\" ends it; nothing pays (60 Hz = 120 Hz)", (() => {
+  const { make } = roomHarness;
+  const out = [];
+  const snap = (g) => g.R.snapshot();
+  const allDecor = data.decorItems.map((d) => d.id);
+  const hits = (set, cells, id) => { const d = cells.get(`decor:${id}`); return d ? [...set].filter((i) => d.has(i)).length : 0; };
+  const lines = (g, kind) => g.taps.filter((x) => x.who === "routine" && x.kind === kind).length;
+  const allFree = (s) => !s.scene.kind && s.ngoc.mode === "wander" && s.ngoc.state === "idle" && s.khanh.mode === "free" && s.khanh.state === "idle"
+    && s.bong.mode === "free" && s.bong.state !== "happy";
+  // how often a meal starts by itself in `min` minutes from `at`
+  const starts = (at, seed, min, opts = {}) => {
+    const g = make({ at, placed: allDecor, seed, ...opts });
+    let n = 0;
+    let was = false;
+    g.hook = (x) => { const now = x.scene.kind === "meal"; if (now && !was) n++; was = now; };
+    g.run(min * 60000);
+    g.hook = null;
+    return { n, g };
+  };
+
+  // 1) by itself: once in its hours (one line), never outside them or under a window
+  for (const [at, kind] of [[[11, 30], "lunch"], [[18, 30], "dinner"]]) {
+    const r = starts(at, 3, 6);
+    if (r.n !== 1) out.push(`${kind} started ${r.n} times in 6 minutes at ${at.join(":")} (want once a day)`);
+    if (lines(r.g, kind) !== 1) out.push(`the ${kind} line came ${lines(r.g, kind)} times (want once)`);
+  }
+  for (const at of [[10, 0], [15, 0], [20, 30]]) if (starts(at, 3, 2).n) out.push(`a meal started by itself at ${at.join(":")}`);
+  if (starts([18, 30], 3, 2, { modal: { open: true } }).n) out.push("a meal started while a window covered the room");
+
+  // 2) the whole dinner at 60 and 120 Hz
+  const len = {};
+  for (const hz of [60, 120]) {
+    const g = make({ at: [18, 30], placed: allDecor, seed: 5 });
+    if (!g.until(allFree, 60000, hz) || !g.R.startRoutine("dinner")) { out.push(`dinner could not start at ${hz} Hz`); continue; }
+    const phases = [];
+    const seen = new Set();
+    let t0 = null;
+    let t1 = null;
+    let begged = false;
+    let fed = false;
+    g.hook = (x, now) => {
+      if (x.scene.kind !== "meal") return;
+      if (phases[phases.length - 1] !== x.scene.phase) phases.push(x.scene.phase);
+      if (x.scene.phase === "gather") return;
+      if (t0 === null) t0 = now;
+      t1 = now;
+      const [k, ke] = x.look.khanh;
+      const [n, ne] = x.look.ngoc;
+      if (k !== "meal" || n !== "meal") seen.add(`not seated ${k}/${n} in ${x.scene.phase}`);
+      if (ke.bite) seen.add("kBite");
+      if (ne.bite) seen.add("nBite");
+      if (ke.feed) seen.add(ke.side === 1 ? "feedHer" : "feedBong");
+      if (x.routine.begging) begged = true;
+      if (x.scene.phase === "share" && x.bong.state === "happy") fed = true;
+    };
+    if (!g.until((x) => !x.scene.kind, 60000, hz)) { out.push(`dinner never ended (${hz} Hz)`); continue; }
+    g.hook = null;
+    len[hz] = t1 - t0;
+    if (hz !== 60) continue;
+    if (phases.join() !== "gather,sit,eat,feed,more,share,done") out.push(`dinner phases ${phases} (want gather,sit,eat,feed,more,share,done)`);
+    ["kBite", "nBite", "feedHer", "feedBong"].forEach((k) => { if (!seen.has(k)) out.push(`dinner: never ${k}`); });
+    [...seen].filter((k) => k.startsWith("not seated")).forEach((k) => out.push(`dinner: ${k}`));
+    if (!begged) out.push("Bông never came to beg at dinner");
+    if (!fed) out.push("Bông was never given a bit");
+    const after = snap(g);
+    if (after.khanh.mode !== "free" || after.ngoc.mode === "scene" || after.bong.toy === "meal") out.push(`after dinner ${after.khanh.mode}/${after.ngoc.mode}/${after.bong.toy} (want them free)`);
+    // once a day: no second dinner today, lunch is a meal of its own, dinner again tomorrow
+    g.until(allFree, 60000);
+    if (g.R.startRoutine("dinner")) out.push("a second dinner the same day");
+    g.until(allFree, 60000);
+    if (!g.R.startRoutine("lunch")) out.push("no lunch after dinner (each meal is once a day on its own)");
+    g.until((x) => !x.scene.kind, 60000);
+    g.clock.now += 24 * 3600 * 1000;
+    if (!g.until(allFree, 60000) || !g.R.startRoutine("dinner")) out.push("no dinner the next day");
+  }
+  if (!(len[60] > 12500 && len[60] < 13500 && Math.abs(len[60] - len[120]) <= 60)) out.push(`seated ${len[60]} ms at 60 Hz vs ${len[120]} at 120 Hz (want ~13 s both)`);
+
+  // 3) seated behind the tray on the rug, clear of every other decor item, with the tray drawn; no tray once it ends
+  for (const kind of ["lunch", "dinner"]) {
+    const g = make({ at: kind === "lunch" ? [11, 30] : [18, 30], placed: allDecor, seed: 7 });
+    if (!g.until(allFree, 60000) || !g.R.startRoutine(kind)) { out.push(`${kind} could not start for the layout check`); continue; }
+    if (!g.until((x) => x.scene.phase === "eat", 30000)) { out.push(`never sat down to ${kind}`); continue; }
+    const s0 = snap(g);
+    if (s0.khanh.x !== 102 || s0.ngoc.x !== 122) out.push(`${kind}: seated at x ${s0.khanh.x} / ${s0.ngoc.x} (want 102 / 122)`);
+    if (!s0.routine.meal || s0.routine.mealKind !== kind) out.push(`${kind}: snapshot says ${s0.routine.meal}/${s0.routine.mealKind}`);
+    g.cells.clear();
+    g.record();
+    ["meal:khanh", "meal:ngoc", "tray"].forEach((tagName) => {
+      const c = g.cells.get(tagName);
+      if (!c) { out.push(`${kind}: ${tagName} not drawn`); return; }
+      allDecor.filter((id) => id !== "rug").forEach((id) => { const n = hits(c, g.cells, id); if (n) out.push(`${kind}: ${tagName} overlaps ${id} on ${n} px`); });
+    });
+    if (g.cells.get("stand:khanh") || g.cells.get("stand:ngoc")) out.push(`${kind}: a standing sprite is drawn while they sit at the tray`);
+    // "Ôm anh": the meal ends, she hugs him, the tray goes, Bông stops begging
+    g.R.triggerHug();
+    if (!g.until((x) => x.ngoc.mode === "hug", 20000)) out.push(`${kind}: "Ôm anh" never came during the meal`);
+    g.run(200);
+    const s1 = snap(g);
+    if (s1.scene.kind === "meal" || s1.bong.toy === "meal") out.push(`${kind}: still ${s1.scene.kind}/${s1.bong.toy} after "Ôm anh"`);
+    g.cells.clear();
+    g.record();
+    if (g.cells.get("tray")) out.push(`${kind}: the tray is still drawn after the meal ended`);
+  }
+
+  // 4) not at bedtime
+  {
+    const g = make({ at: [23, 0], seed: 3 });
+    g.run(500);
+    if (g.R.startRoutine("dinner") || snap(g).scene.kind === "meal") out.push("a meal started at bedtime");
+  }
+
+  // 5) lines, moments, speakers; nothing pays
+  const speak = extractFunction(app, "speakRoomMoment");
+  const branch = speak.slice(speak.indexOf('} else if (who === "routine"'), speak.indexOf('} else if (who === "bongGesture"'));
+  if (!/lunch: "Ngọc[^"]*"/.test(branch) || !/dinner: "Ngọc[^"]*"/.test(branch)) out.push("the meal lines have no speaker (Ngọc) in speakRoomMoment");
+  ["lunch", "dinner"].forEach((k) => {
+    if (((data.routineLines || {})[k] || []).length < 3) out.push(`routineLines.${k} needs ≥ 3 lines`);
+    const m = (data.moments || []).find((x) => x.id === k);
+    if (!m || m.group !== "Mỗi ngày") out.push(`no "Mỗi ngày" moment for ${k}`);
+  });
+  const roomSrc = read("js/room.js");
+  const mealCode = ["startMeal", "updateMeal", "mealLook"].map((n) => extractFunction(roomSrc, n)).join("\n");
+  if (/candy|xp|addRewards|grant/i.test(mealCode)) out.push("the meal code touches rewards");
   return out;
 })());
 

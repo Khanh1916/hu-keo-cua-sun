@@ -1510,9 +1510,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const speaker = { wish: "Anh Khánh 🌠", wishAsleep: "Anh Khánh 😴", rainbow: "Anh Khánh 🌈", sparrow: "Anh Khánh 🐦" }[key] || "Anh Khánh 🦋";
       if (lines.length) showSpeech(speaker, pickRandom(lines).item);
     } else if (who === "routine") {
-      // daily routines: Ngọc waters the plant, she brings Khánh tea at his laptop, Bông gets the zoomies / hops in the box
+      // daily routines: Ngọc waters the plant, she brings Khánh tea at his laptop, lunch / dinner on the rug, Bông gets
+      // the zoomies / hops in the box
       const lines = (DATA.routineLines || {})[detail.kind] || [];
-      const speaker = { water: "Ngọc 🌱", tea: "Anh Khánh ☕", zoom: "Anh Khánh 😂", box: "Anh Khánh 📦" }[detail.kind] || "Anh Khánh";
+      const speaker = { water: "Ngọc 🌱", tea: "Anh Khánh ☕", lunch: "Ngọc 🍚", dinner: "Ngọc 🍲", zoom: "Anh Khánh 😂", box: "Anh Khánh 📦" }[detail.kind] || "Anh Khánh";
       if (lines.length) showSpeech(speaker, pickRandom(lines).item);
     } else if (who === "bongGesture") {
       // a finger held on Bông (slow blink), Bông dropped somewhere (picked up: only her meow), the laser, the paw pats
