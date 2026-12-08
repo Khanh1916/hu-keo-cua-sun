@@ -109,8 +109,8 @@ window.GAME_DATA = {
     ]
   },
   // Rare sights at the window (2026-12-06): wish = the window tapped while a shooting star flies (wishAsleep: at bedtime);
-  // rainbow / sparrow / butterfly = said when one arrives; sparrowShoo / butterflyShoo = it was tapped and flew off.
-  // Nothing pays. Agent-written (section 20 of noi-dung-can-duyet.md).
+  // rainbow / sparrow / butterfly = said when one arrives (shooing one away has no line: it just flies off). The room's
+  // scenes say one line at most and not every time (app.js wantsLine). Nothing pays. Agent-written (section 20 of noi-dung-can-duyet.md).
   skyLines: {
     wish: [
       "Sao băng kìa! Em kịp ước chưa? Ước gì thế, kể anh nghe với ✨",
@@ -131,18 +131,10 @@ window.GAME_DATA = {
       "Chim sẻ ghé chơi kìa, Bông sắp không ngồi yên được rồi 🐦",
       "Suỵt… có chú chim sẻ đang nhảy lò cò ngoài bậu cửa 🐦"
     ],
-    sparrowShoo: [
-      "(Chim sẻ giật mình vỗ cánh bay mất, Bông tiu nghỉu nhìn theo 🐦💨)",
-      "(Chim sẻ bay vút đi, Bông kêu \"meo\" một tiếng đầy tiếc nuối)"
-    ],
     butterfly: [
       "Ơ, có con bướm bay vào nhà kìa em! 🦋",
       "Bướm vào nhà là sắp có tin vui đấy em 🦋✨",
       "Con bướm xinh thế, chắc nó thích phòng mình 🦋"
-    ],
-    butterflyShoo: [
-      "Bướm bay ra cửa sổ mất rồi, lần sau lại ghé nhé 🦋",
-      "(Chú bướm giật mình chao một vòng rồi bay vụt ra ngoài 🦋💨)"
     ]
   },
   // Couple gestures (2026-12-06): hold a finger on Khánh in the room → a list; each one unlocks at an intimacy level
@@ -248,89 +240,37 @@ window.GAME_DATA = {
     { id: "paw", group: "Bí mật", emoji: "🪟", name: "Dấu chân trên màn hình", hint: "Để yên không chạm gì chừng hai phút xem Bông làm gì" },
     { id: "party", group: "Bí mật", emoji: "🪩", name: "Tiệc nhảy bí mật", hint: "Chạm lần lượt bốn góc phòng: trên trái → trên phải → dưới phải → dưới trái" }
   ],
-  // Ngọc sợ ma (2026-12-07, hidden; nothing pays). The evening escort: ask = she tugs his arm, call = she calls from
-  // outside the door, answer = he answers, hum = he is tapped while he stands guard and sings so she knows he is there,
-  // thanks = she runs back and hugs him. The night trip (after 23:00): wake = she wakes him, rise = he gets up half
-  // asleep, callNight = she calls from outside, answerNight = he jumps awake and answers, home = back in bed, he cuddles
-  // her. The bed check at 22:00: check = she won't get in until he has looked, clear = he has looked under the bed and
-  // at the window. The ghost at the window (three quick taps on the glass at night): scream = she sees it, reveal = his
-  // torch shows a plastic bag, pout = she is embarrassed; hideAsleep = asleep, she hides under the blanket and he cuddles
-  // her. Agent-written (section 22 of noi-dung-can-duyet.md).
+  // Ngọc sợ ma (2026-12-07, hidden; nothing pays). One line per scene, the one that says what is going on (the rest is
+  // shown, not said; app.js wantsLine decides whether it is said this time): ask = the evening escort, she tugs his arm;
+  // hum = he is tapped while he stands guard and sings so she knows he is there; wake = the night trip, she wakes him;
+  // check = the bed check at 22:00, she won't get in until he has looked; reveal = the ghost at the window, his torch shows
+  // a plastic bag; hideAsleep = the same while asleep, she hides under the blanket and he cuddles her.
+  // Agent-written (section 22 of noi-dung-can-duyet.md).
   ghostLines: {
     ask: [
       "Anh ơi… đi ra ngoài với em tí được không? Tối om thế này em sợ ma lắm 🥺",
       "Anh đứng canh cửa cho em nhé, em đi tí thôi… đừng bỏ em đấy 🥺",
       "Anh cầm đèn đi cùng em ra ngoài với, em không dám đi một mình đâu…"
     ],
-    call: [
-      "Anh ơi… anh còn đứng đấy không đấy?",
-      "Anh đừng đi đâu đấy nhé! Nói gì đi cho em đỡ sợ…",
-      "Anh ơi, đèn vẫn sáng đấy chứ? Em nghe thấy tiếng gì lạ lắm…"
-    ],
-    answer: [
-      "Anh đây, anh vẫn đứng ngay cửa này, em cứ từ từ nhé 🔦",
-      "Có anh đứng đây rồi, ma nào dám lại gần em 💪",
-      "Anh đây mà, đèn vẫn sáng, anh không đi đâu cả"
-    ],
     hum: [
       "♪ La la la… anh vẫn đứng đây này… ♪ (anh Khánh hát to lên cho em yên tâm)",
       "♪ Tò te tí te… ♪ Anh hát dở thế này thì ma cũng phải chạy mất dép 😆",
       "♪ Hừm hừm hừm… ♪ Em nghe thấy anh hát chưa? Anh vẫn đứng đây nhé 🎶"
-    ],
-    thanks: [
-      "Xong rồi! Có anh canh cửa nên em chẳng sợ gì cả 🥰",
-      "Cảm ơn anh nhé, mai em vẫn gọi anh đi cùng đấy 🥰",
-      "Hú hồn… ôm anh cái cho hết sợ đã 🥰"
     ],
     wake: [
       "Anh ơi… anh ơi dậy đi… em buồn đi vệ sinh mà tối thế này em sợ ma lắm 🥺",
       "Anh ơi, dậy tí thôi… đưa em ra ngoài với, em không dám đi một mình đâu 🥺",
       "Anh… anh ngủ chưa? Em vừa mơ thấy ma, giờ lại buồn đi vệ sinh… đi với em nhé 🥺"
     ],
-    rise: [
-      "Ừm… dậy đây, dậy đây… để anh cầm đèn 😪",
-      "Oáp… đi, đi nào, anh đi trước cho 😪",
-      "Ma đâu mà ma… thôi được rồi, bám vào anh này 😪"
-    ],
-    callNight: [
-      "Anh ơi! Anh còn đứng đấy không? Sao im thế?!",
-      "Anh ơi… anh đừng có ngủ gật đấy nhé!",
-      "Anh ơi, nói gì đi! Em nghe thấy tiếng sột soạt…"
-    ],
-    answerNight: [
-      "Hả… à, anh đây, anh đây! Anh có ngủ đâu 😅🔦",
-      "Còn, anh vẫn đứng đây, đèn vẫn sáng mà 🔦",
-      "Anh đây! Ơ… anh chỉ nhắm mắt tí thôi, không ngủ đâu 😅"
-    ],
-    home: [
-      "Rồi, ngủ tiếp đi, anh ôm em đây, ma nào dám tới 😴",
-      "Lần sau cứ gọi anh nhé, đêm nào anh cũng đi cùng em 😴",
-      "Ngủ ngoan, có anh nằm cạnh rồi đây 😴"
-    ],
     check: [
       "Khoan, anh soi gầm giường hộ em cái đã, nhỡ có ma nấp dưới đấy thì sao 🥺",
       "Anh ơi, soi cả gầm giường với cửa sổ đi rồi em mới dám lên giường…",
       "Anh xem hộ em dưới gầm có gì không… em không dám nhìn đâu 🥺"
     ],
-    clear: [
-      "Gầm giường trống trơn, cửa sổ cũng chẳng có ai. Lên giường đi em 🔦",
-      "Chẳng có ma nào cả, chỉ có mỗi chiếc tất anh đánh rơi thôi 😆",
-      "Anh soi kỹ rồi, an toàn tuyệt đối. Ngủ thôi, anh nằm ngoài cho 💪"
-    ],
-    scream: [
-      "Áaa! Anh ơi, có cái gì trắng trắng bay qua cửa sổ kìa!! 😱",
-      "Anh ơi… ngoài cửa sổ có… có cái gì trắng toát vừa bay qua 😱",
-      "Ma! Ma kìa anh!! Nó bay lơ lửng ngoài cửa sổ ấy 😱"
-    ],
     reveal: [
       "Haha, cái túi ni lông mắc trên cành phượng thôi mà em 😆🔦",
       "Ma đâu mà ma, túi ni lông bị gió thổi bay thôi, nhìn này 😆",
       "Đấy, anh soi rồi nhé: túi ni lông đi chợ nhà ai bay lên đấy 😆"
-    ],
-    pout: [
-      "Ai bảo nó trắng trắng bay bay… em giật cả mình 😤",
-      "Không được cười em! Tối thế ai mà chẳng tưởng là ma 😤",
-      "Thôi… lần này em tha cho cái túi đấy 😳"
     ],
     hideAsleep: [
       "Ừm… lại đây anh ôm… không có gì đâu, ngủ đi em… 😴",
@@ -341,19 +281,15 @@ window.GAME_DATA = {
   // Hidden secrets (2026-12-07; nothing pays). Milestones (SpecialDays.milestone): every 100th day together and the 11th
   // of each month. banner = the greeting banner, greet = Khánh once per milestone ({n} = days / months), milestone = a
   // tap on the balloons while they are busy or asleep (monthTap: the ribbon on the 11th), selfie = the milestone photo starts, candle = Khánh brings a
-  // cupcake on the 11th, candleDone = Ngọc has blown it out. wish = 11:11 / 22:22 ({t}), they wish together; wishDone =
-  // Ngọc after the wish; wishAsleep = 22:22 with both asleep, Khánh mumbles. cuoi = three taps on the full moon (cuoiAsleep:
-  // Khánh is asleep). Agent-written (section 23 of noi-dung-can-duyet.md).
+  // cupcake on the 11th (she blows it out without a word). wish = 11:11 / 22:22 ({t}), they wish together; wishAsleep =
+  // 22:22 with both asleep, Khánh mumbles. cuoi = three taps on the full moon (cuoiAsleep: Khánh is asleep). party = the
+  // four-corner dance starts. One line per secret, not said every time (app.js wantsLine).
+  // Agent-written (section 23 of noi-dung-can-duyet.md).
   secretLines: {
     party: [
       "Ơ, ai bật nhạc thế? Thôi kệ, nhảy thôi em ơi! 🪩",
       "Tiệc bí mật của nhà mình! Bông cũng nhảy kìa 😂",
       "Đèn đổi màu rồi! Nắm tay anh nào, nhảy đi 💃🕺"
-    ],
-    partyDone: [
-      "Mệt mà vui ghê 😆",
-      "Lần sau lại mở tiệc nữa nhé anh! 🪩",
-      "Bông nhảy còn đẹp hơn anh đấy 😝"
     ],
     banner: {
       days: "🎉 Hôm nay tròn {n} ngày bên nhau rồi đấy!",
@@ -396,11 +332,6 @@ window.GAME_DATA = {
       "Giờ đẹp thế này thì phải ước chứ! Mình cùng ước nhé ✨",
       "{t}… nhanh lên em, ước đi kẻo hết phút mất ✨"
     ],
-    wishDone: [
-      "Em ước rồi… nhưng không nói đâu, nói ra mất thiêng 🤫",
-      "Xong! Anh ước gì thế? À thôi đừng nói, kẻo không thành 🤫",
-      "Điều em ước có anh trong đấy… thế thôi 🤫"
-    ],
     wishAsleep: [
       "…ừm… {t} à… anh ước… em ngủ thật ngon… 😴",
       "…ước rồi… mai anh kể… ngủ đi em… 😴",
@@ -415,11 +346,6 @@ window.GAME_DATA = {
       "…trăng tròn à… chú Cuội… chào chú… 😴",
       "…ừm… trăng sáng thế… có chú Cuội trông cho rồi… ngủ đi em… 😴",
       "…cây đa… chú Cuội… mai anh kể em nghe… 😴"
-    ],
-    candleDone: [
-      "Em ước rồi, nhưng không nói đâu… mà chắc anh cũng đoán được 🥰",
-      "Tròn {n} tháng rồi đấy anh. Tháng sau cũng phải có bánh nhé 🥰",
-      "Phù… tắt rồi! Điều ước của em có anh trong đấy 🥰"
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
@@ -504,11 +430,6 @@ window.GAME_DATA = {
       "(Bông hạ thấp người, lắc lắc mông… VỒ! Chấm đỏ ơi đứng lại! 🔴)",
       "Meo meo! (Bông rình chấm đỏ, mắt tròn xoe, mông ngoáy ngoáy rồi nhảy phốc 😼)",
       "(Bông đè chặt hai chân lên chấm đỏ, bắt được rồi… ủa đâu mất rồi? 🙀)"
-    ],
-    pickup: [
-      "Meo?! (Bông bị nhấc bổng lên, bốn chân lủng lẳng 🙀)",
-      "Meeeo~ (Bông treo lơ lửng, mặt ngơ ngác nhìn em)",
-      "(Bông duỗi dài người ra, đuôi đung đưa như quả lắc 🐱)"
     ],
     drop: {
       bed: [

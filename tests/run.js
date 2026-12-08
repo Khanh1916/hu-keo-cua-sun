@@ -350,7 +350,7 @@ check("milestones: every 100th day together and the 11th of each month (not 11/0
     if (!sl.banner || !/\{n\}/.test(sl.banner[k] || "")) out.push(`secretLines.banner.${k} missing or without {n}`);
     if (!sl.greet || !(sl.greet[k] || []).length) out.push(`secretLines.greet.${k} missing`);
   });
-  ["milestone", "monthTap", "selfie", "candle", "candleDone"].forEach((k) => { if (!(sl[k] || []).length) out.push(`secretLines.${k} missing`); });
+  ["milestone", "monthTap", "selfie", "candle"].forEach((k) => { if (!(sl[k] || []).length) out.push(`secretLines.${k} missing`); });
   return out;
 })());
 check("special days: one shared calendar, right dates, data and decor for each", (() => {
@@ -751,7 +751,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
   const ach = data.achievements.find((a) => a.id === "moments_20");
   if (!ach || ach.reward > 100) out.push("moments_20 achievement missing or too generous");
   if (!/moments_20: seenMomentCount\(\) >= 20/.test(extractFunction(app, "checkAchievements"))) out.push("checkAchievements does not check moments_20");
-  if (!/\(who, detail = \{\}\) => \{\s*markMoment\(momentOf\(who, detail\)\);/.test(app)) out.push("the room's events are not written in the book");
+  if (!/\(who, detail = \{\}\) => \{\s*const fresh = isFreshLine\(who, detail\);[^\n]*\s*markMoment\(momentOf\(who, detail\)\);/.test(app)) out.push("the room's events are not written in the book");
   const render = extractFunction(app, "renderMoments");
   if (/innerHTML/.test(render) || !/textContent = seen \? m\.name : "\?\?\?"/.test(render)) out.push("renderMoments must use textContent and hide unseen names");
   ['data-achieve-tab="moments"', 'id="momentPanel"', 'id="momentList"', 'id="momentCount"', 'id="achieveSubtitle"'].forEach((a) => { if (!html.includes(a)) out.push(`index.html missing ${a}`); });
@@ -788,6 +788,63 @@ check("lines: pickRandom never gives the same line twice in a row (also for list
   if (pickRandom(["only"]).item !== "only" || pickRandom([]).item !== "") problems.push("one-item / empty lists broken");
   const own = pickRandom(lines, 1);
   if (own.idx === 1) problems.push("an explicit prevIdx was not avoided");
+  return problems;
+})());
+
+check("fewer lines: each room scene keeps one line, said the first time and then only now and then (≥ 40 s apart); taps that pay or have nothing else to show still talk", (() => {
+  const problems = [];
+  const src = read("js/app.js");
+  // (data = the GAME_DATA loaded at the top)
+  // one line per scene: the extra steps of each scene were removed from the data
+  const keys = (o) => Object.keys(o || {}).sort().join(",");
+  if (keys(data.ghostLines) !== "ask,check,hideAsleep,hum,reveal,wake") problems.push(`ghostLines should be one line per scene, has ${keys(data.ghostLines)}`);
+  ["partyDone", "wishDone", "candleDone"].forEach((k) => { if ((data.secretLines || {})[k]) problems.push(`secretLines.${k} still there`); });
+  ["sparrowShoo", "butterflyShoo"].forEach((k) => { if ((data.skyLines || {})[k]) problems.push(`skyLines.${k} still there`); });
+  if ((data.bongGestureLines || {}).pickup) problems.push("bongGestureLines.pickup still there (picking her up = only her meow)");
+  // the rule itself, run on the real functions with a fake clock / dice / save
+  const pick = (name) => extractFunction(src, name);
+  const consts = ["CHATTER", "QUIET_ROOM", "ALWAYS_SAY", "LINE_MOMENT"].map((n) => {
+    const at = src.indexOf(`const ${n} =`);
+    return src.slice(at, src.indexOf(";", at) + 1);
+  }).join("\n");
+  const env = { now: 1e9, dice: 0.5, seen: [] };
+  // eslint-disable-next-line no-new-func
+  const api = Function("env", `"use strict";
+    const Date = { now: () => env.now };
+    const Math = Object.assign(Object.create(globalThis.Math), { random: () => env.dice });
+    const state = { get seenMoments() { return env.seen; } };
+    let lastLineAt = 0;
+    const heardLines = new Set();
+    ${consts}
+    ${pick("momentOf")}
+    ${pick("isFreshLine")}
+    ${pick("wantsLine")}
+    return { isFreshLine, wantsLine, heardLines, said: () => { lastLineAt = env.now; } };`)(env);
+  if (!api.isFreshLine("ghost", { kind: "ask" })) problems.push("the escort's line is not new before the escort was ever seen");
+  env.seen = ["escort", "fright", "party"];
+  if (api.isFreshLine("ghost", { kind: "ask" }) || api.isFreshLine("ghost", { kind: "reveal" }) || api.isFreshLine("secret", { kind: "party" })) problems.push("a seen scene still counts as new");
+  if (!api.isFreshLine("ghost", { kind: "wake" })) problems.push("the night trip's line is not new while the night trip is unseen");
+  if (!api.isFreshLine("bong", { part: "head" })) problems.push("a line with no moment is not new the first time");
+  api.heardLines.add("bong:head");
+  if (api.isFreshLine("bong", { part: "head" })) problems.push("a line with no moment heard this visit still counts as new");
+  if (!api.wantsLine(true)) problems.push("a new scene's line is not said");
+  api.said();
+  env.now += 20000;
+  env.dice = 0;
+  if (api.wantsLine(false)) problems.push("a line 20 s after the last one");
+  env.now += 30000;
+  if (!api.wantsLine(false)) problems.push("no line after 50 s with a lucky roll");
+  env.dice = 0.5;
+  if (api.wantsLine(false)) problems.push("a line on an unlucky roll (should be about one in three)");
+  // wiring: freshness is read before the moment is written; every quiet path asks wantsLine; paying pets always talk
+  const cb = src.slice(src.indexOf("RoomScene.init("), src.indexOf("RoomScene.init(") + 400);
+  if (!/const fresh = isFreshLine\(who, detail\);[\s\S]*markMoment\(momentOf\(who, detail\)\)/.test(cb)) problems.push("freshness is not read before markMoment");
+  const speak = pick("speakRoomMoment");
+  if (!/QUIET_ROOM\.includes\(who\)[\s\S]{0,120}wantsLine\(fresh\)/.test(speak)) problems.push("speakRoomMoment does not ask wantsLine for the quiet scenes");
+  if (!/if \(!paid && !wantsLine\(fresh\)\) return;/.test(pick("handlePetBong"))) problems.push("a pet that pays nothing always talks");
+  if (!/wantsLine\(fresh\)/.test(pick("speakReact"))) problems.push("Khánh's reactions always talk");
+  ["together", "thunder", "readDone", "routine", "sky", "bongGesture", "ghost", "secret"].forEach((w) => { if (!src.match(/const QUIET_ROOM = \[([^\]]*)\]/)[1].includes(`"${w}"`)) problems.push(`${w} lines are not quiet`); });
+  ["mirror", "clock"].forEach((w) => { if (src.match(/const QUIET_ROOM = \[([^\]]*)\]/)[1].includes(`"${w}"`)) problems.push(`${w} became quiet (it answers a tap with nothing else to show)`); });
   return problems;
 })());
 
@@ -1674,7 +1731,7 @@ check("four-corner code: top left → top right → bottom right → bottom left
   if (!/if \(opts\.party\)/.test(read("js/sprites.js"))) out.push("the fairy lights sprite has no party colours");
   if (!/drawPartyLights\(\);/.test(room)) out.push("the party lights are not drawn");
   const sl = data.secretLines || {};
-  ["party", "partyDone"].forEach((k) => { if ((sl[k] || []).length < 3) out.push(`secretLines.${k} has < 3 lines`); });
+  ["party"].forEach((k) => { if ((sl[k] || []).length < 3) out.push(`secretLines.${k} has < 3 lines`); });
   return out;
 })());
 check("left alone: after 2 minutes with no touch (room in view) Bông walks up to the front and pats the screen, leaving paw prints that fade; any touch starts the 2 minutes again; not under a window, not at night; nothing pays (60 Hz = 120 Hz)", (() => {
@@ -1928,7 +1985,7 @@ check("Bông's body: a tap on her head / chin / tail gets its own scene; on her 
   // the app: the same pet (same rewards), a line per part, the room plays the part's scene instead of the hop
   const app = read("js/app.js");
   const pet = extractFunction(app, "handlePetBong");
-  if (!/handlePetBong\(detail\.asleep, detail\.part\)/.test(app)) out.push("the app does not pass the touched part to handlePetBong");
+  if (!/handlePetBong\(detail\.asleep, detail\.part, fresh\)/.test(app)) out.push("the app does not pass the touched part to handlePetBong");
   if (!/if \(!part\) RoomScene\.triggerBongHappy\(\)/.test(pet)) out.push("handlePetBong still makes her hop over the part's scene");
   if ((pet.match(/addRewards\(/g) || []).length !== 2 || !/addRewards\(10, 3\)/.test(pet) || !/addRewards\(3, 1\)/.test(pet)) out.push("petting Bông pays differently now");
   if (!/DATA\.bongPartLines\[part\]/.test(pet)) out.push("handlePetBong has no line per part");
@@ -3064,7 +3121,7 @@ check("Bông gestures: hold = slow blink, drag = picked up and dropped (bed nap,
   if (!/-webkit-touch-callout: none/.test(read("css/style.css").slice(read("css/style.css").indexOf("#roomCanvas")))) out.push("a long press on the room can open the image menu (no -webkit-touch-callout: none)");
   if (!/const ROOM_MOMENTS = \[[^\]]*"bongGesture"/.test(app)) out.push("Bông gestures are not routed to speakRoomMoment");
   const gl = data.bongGestureLines || {};
-  ["blink", "pickup"].forEach((k) => { if ((gl[k] || []).length < 3) out.push(`bongGestureLines.${k} needs ≥ 3 lines`); });
+  ["blink"].forEach((k) => { if ((gl[k] || []).length < 3) out.push(`bongGestureLines.${k} needs ≥ 3 lines`); });
   ["bed", "tree", "fish", "floor"].forEach((k) => { if (!((gl.drop || {})[k] || []).length) out.push(`bongGestureLines.drop.${k} missing`); });
   return out;
 })());
@@ -3466,9 +3523,9 @@ check("rare sights: shooting star wish, rainbow after rain, sparrow (Bông stare
   // Wiring, lines, nothing pays
   if (!/const ROOM_MOMENTS = \[[^\]]*"sky"/.test(app)) out.push("rare sights are not routed to speakRoomMoment");
   const moment = extractFunction(app, "speakRoomMoment");
-  if (!/who === "sky" && !\["wish", "sparrowShoo", "butterflyShoo"\]\.includes\(detail\.kind\) && busy\) return/.test(moment)) out.push("an arriving rainbow / sparrow / butterfly can talk over another line");
+  if (!/who === "sky" && detail\.kind !== "wish" && busy\) return/.test(moment)) out.push("an arriving rainbow / sparrow / butterfly can talk over another line");
   const sl = data.skyLines || {};
-  ["wish", "wishAsleep", "rainbow", "sparrow", "sparrowShoo", "butterfly", "butterflyShoo"].forEach((k) => { if (!(sl[k] || []).length) out.push(`skyLines.${k} missing`); });
+  ["wish", "wishAsleep", "rainbow", "sparrow", "butterfly"].forEach((k) => { if (!(sl[k] || []).length) out.push(`skyLines.${k} missing`); });
   return out;
 })());
 
@@ -3688,7 +3745,7 @@ check("reactions: a study round → high five, a good Bánh Mì run → bánh m�
   if (!/RoomScene\.react\("answer"\)/.test(firstBlock)) out.push("only the first answer of the day should queue the phone moment");
   const speak = extractFunction(app, "speakReact");
   if (!speak || /addRewards|state\.candy|state\.xp|grant/.test(speak)) out.push("speakReact missing or pays");
-  if (!/who === "react"\) \{\s*speakReact\(detail\.kind\)/.test(app)) out.push("the room's react lines are not routed");
+  if (!/who === "react"\) \{\s*speakReact\(detail\.kind, fresh\)/.test(app)) out.push("the room's react lines are not routed");
   ["study", "banhmi", "answer"].forEach((k) => { if (((data.reactLines || {})[k] || []).length < 3) out.push(`reactLines.${k} needs ≥ 3 lines`); });
   return out;
 })());
@@ -3867,7 +3924,7 @@ check("daily routines: watering (morning), laptop + tea (afternoon), zoomies and
   // ---- app.js: lines only ----
   if (!/const AUTO_MOMENTS = \[[^\]]*"routine"/.test(app) || !/const ROOM_MOMENTS = \[[^\]]*"routine"/.test(app)) out.push("routine lines are not an automatic room moment");
   const speak = extractFunction(app, "speakRoomMoment");
-  const branch = speak.slice(speak.indexOf('who === "routine"'), speak.indexOf('who === "bongGesture"'));
+  const branch = speak.slice(speak.indexOf('} else if (who === "routine"'), speak.indexOf('} else if (who === "bongGesture"'));
   if (!branch || /addRewards|state\.candy|state\.xp|grant/.test(branch)) out.push("the routine lines are missing or pay");
   ["water", "tea", "zoom", "box"].forEach((k) => { if (((data.routineLines || {})[k] || []).length < 3) out.push(`routineLines.${k} needs ≥ 3 lines`); });
   return out;
@@ -3992,9 +4049,9 @@ check("Ngọc sợ ma: in the evening Khánh walks her to the door with a torch 
   const branch = speak.slice(speak.indexOf('who === "ghost"'));
   if (!/const ROOM_MOMENTS = \[[^\]]*"ghost"/.test(app)) out.push("ghost lines are not routed to speakRoomMoment");
   if (/addRewards|state\.(candy|xp)|grant/.test(speak)) out.push("speakRoomMoment pays something");
-  if (!/who === "ghost" && \(modal/.test(speak)) out.push("ghost lines are not held back under a window");
+  if (!/who === "ghost" && \(?modal/.test(speak)) out.push("ghost lines are not held back under a window");
   if (!/DATA\.ghostLines/.test(branch)) out.push("the ghost branch does not read GAME_DATA.ghostLines");
-  ["ask", "call", "answer", "hum", "thanks"].forEach((k) => {
+  ["ask", "hum"].forEach((k) => {
     const lines = (data.ghostLines || {})[k] || [];
     if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
@@ -4146,7 +4203,7 @@ check("Ngọc sợ ma at night: after 23:00, once a night, she wakes Khánh; he 
   }
 
   // 6) Nothing pays: lines only; every line exists and has a speaker; the night moment is reachable
-  ["wake", "rise", "callNight", "answerNight", "home"].forEach((k) => {
+  ["wake"].forEach((k) => {
     const lines = (data.ghostLines || {})[k] || [];
     if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
@@ -4259,7 +4316,7 @@ check("Ngọc sợ ma at 22:00: on most nights she won't get in until Khánh has
   }
 
   // 4) Lines and speakers; the moment is reachable
-  ["check", "clear"].forEach((k) => {
+  ["check"].forEach((k) => {
     const lines = (data.ghostLines || {})[k] || [];
     if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);
@@ -4384,7 +4441,7 @@ check("Ngọc sợ ma, the ghost at the window: at night three quick taps on the
   }
 
   // 5) Lines, speakers, the moment; drawBag only draws (no state change in it)
-  ["scream", "reveal", "pout", "hideAsleep"].forEach((k) => {
+  ["reveal", "hideAsleep"].forEach((k) => {
     const lines = (data.ghostLines || {})[k] || [];
     if (lines.length < 3 || new Set(lines).size !== lines.length) out.push(`ghostLines.${k} needs 3+ different lines`);
     if (!new RegExp(`${k}: "`).test(app.slice(app.indexOf("GHOST_SPEAKERS")))) out.push(`no speaker for ghost line "${k}"`);

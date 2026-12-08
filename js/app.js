@@ -98,6 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let state = loadState();
   let speechTimeout = null;
+  let lastLineAt = 0; // when the last speech bubble opened (any line)
   let pendingWelcomeDays = 0; // days away before this visit (≥ 2 → a welcome-back hug, see greetWelcomeBack)
   let couplePickerOpenedAt = 0; // a ghost click right after the hold that opened the gesture list must not close it
   let toastTimeout = null;
@@ -178,6 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showSpeech(speaker, text) {
+    lastLineAt = Date.now(); // the room's small scenes keep quiet for a while after any line (wantsLine)
     const bubble = document.getElementById("speechBubble");
     document.getElementById("speechSpeaker").textContent = speaker;
     document.getElementById("speechText").textContent = text;
@@ -1340,7 +1342,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastPetTime = 0;
 
   // asleep = Bông is curled up for the night: same reward rules, sleepy lines instead
-  function handlePetBong(asleep = false, part = "") {
+  // fresh = this kind of tap was never answered before (isFreshLine): a pet that pays always gets its line, the others
+  // only now and then (wantsLine): the meow and Bông's own scene say enough
+  function handlePetBong(asleep = false, part = "", fresh = false) {
     AudioManager.playMeow();
     if (!part) RoomScene.triggerBongHappy(); // a tap on her head / chin / tail / belly plays its own scene in the room
     state.petCount++;
@@ -1356,6 +1360,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const now = Date.now();
     const elapsed = now - lastPetTime;
     let speech = "";
+    let paid = false;
 
     const pCount = state.dailyInteractions ? state.dailyInteractions.petCount : 0;
 
@@ -1364,6 +1369,7 @@ document.addEventListener("DOMContentLoaded", () => {
       lastPetTime = now;
       saveState();
       speech = "Meooo~ (Bông dụi đầu vào tay em chào ngày mới rừ rừ 🐱)";
+      paid = true;
       addRewards(10, 3);
     } else if (pCount < 3) {
       if (elapsed > 60000) {
@@ -1371,6 +1377,7 @@ document.addEventListener("DOMContentLoaded", () => {
         lastPetTime = now;
         saveState();
         speech = pickRandom(DATA.bongDialogues).item;
+        paid = true;
         addRewards(3, 1);
       } else {
         const restingBong = [
@@ -1395,6 +1402,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (asleep && DATA.sleepLines) speech = pickRandom(DATA.sleepLines.bong).item;
     else if (part && DATA.bongPartLines && DATA.bongPartLines[part]) speech = pickRandom(DATA.bongPartLines[part]).item;
+    if (!paid && !wantsLine(fresh)) return;
+    heardLines.add(`bong:${part}`);
     showSpeech("Bé Bông 🐱", speech);
   }
 
@@ -1424,28 +1433,59 @@ document.addEventListener("DOMContentLoaded", () => {
   // Things that happen by themselves (an activity starting, thunder, Ngọc closing her book, the daily routines) never
   // talk over a line already showing, or while a window covers the room
   const AUTO_MOMENTS = ["together", "thunder", "readDone", "routine"];
-  // Ngọc sợ ma: who says each line. The call and the answer at the door always show (they are the scene), but never
-  // under a window; the closing line (evening thanks, back in bed at night) waits for a free bubble.
-  const GHOST_SPEAKERS = {
-    ask: "Ngọc 🥺", call: "Ngọc 😨", thanks: "Ngọc 🥰", answer: "Anh Khánh 🔦", hum: "Anh Khánh 🎶",
-    wake: "Ngọc 🥺", rise: "Anh Khánh 😪", callNight: "Ngọc 😨", answerNight: "Anh Khánh 🔦", home: "Anh Khánh 😴",
-    check: "Ngọc 🥺", clear: "Anh Khánh 🔦",
-    scream: "Ngọc 😱", reveal: "Anh Khánh 🔦", pout: "Ngọc 😤", hideAsleep: "Anh Khánh 😴"
+
+  // ---------- Fewer lines (owner, 2026-12-07: "không phải lúc nào cũng cần hiện thoại") ----------
+  // The room's small scenes say one line at most (GAME_DATA keeps only that line: the others were removed), and only when
+  // it helps: always the first time that scene is seen (it says what is going on), afterwards about one time in three, and
+  // never within CHATTER.gap of the last line shown. The animation carries the rest. Lines that answer a tap with nothing
+  // else to show (the clock, the plant, chatting with Khánh, a pet that pays…) are not part of this.
+  const CHATTER = { chance: 1 / 3, gap: 40000 };
+  const QUIET_ROOM = ["together", "thunder", "readDone", "routine", "sky", "bongGesture", "ghost", "secret"];
+  const ALWAYS_SAY = { secret: ["milestone", "monthTap"] }; // a tap on the ribbon while they are busy: the line is all there is
+  // A scene's one line → the Sổ khoảnh khắc moment it belongs to (when that is not what momentOf gives for the line itself)
+  const LINE_MOMENT = {
+    ghost: { ask: "escort", wake: "nightTrip", check: "bedCheck", reveal: "fright", hideAsleep: "fright" },
+    secret: { candle: "monthCandle" },
+    readDone: { "": "readWait" }
   };
-  const GHOST_QUIET = ["thanks", "home"];
+  const heardLines = new Set(); // lines with no moment of their own: the first one this visit counts as new
+
+  // Before markMoment writes it: has she never seen what this line is about?
+  function isFreshLine(who, d = {}) {
+    const id = (LINE_MOMENT[who] || {})[d.kind || ""] || momentOf(who, d);
+    if (id) return !state.seenMoments.includes(id);
+    return !heardLines.has(`${who}:${d.kind || d.part || ""}`);
+  }
+
+  // Say it this time? (fresh = isFreshLine before the moment was written)
+  function wantsLine(fresh) {
+    if (fresh) return true;
+    return Date.now() - lastLineAt >= CHATTER.gap && Math.random() < CHATTER.chance;
+  }
+
+  // Ngọc sợ ma: who says each scene's one line (the hum answers a tap on Khánh guarding the door)
+  const GHOST_SPEAKERS = {
+    ask: "Ngọc 🥺", hum: "Anh Khánh 🎶", wake: "Ngọc 🥺", check: "Ngọc 🥺", reveal: "Anh Khánh 🔦", hideAsleep: "Anh Khánh 😴"
+  };
   // Hidden secrets (2026-12-07): who says each line. Nothing pays.
   const SECRET_SPEAKERS = {
-    selfie: "Anh Khánh 📸", milestone: "Anh Khánh 💞", monthTap: "Anh Khánh 💕", candle: "Anh Khánh 🕯️", candleDone: "Ngọc 🥰",
-    wish: "Anh Khánh ✨", wishDone: "Ngọc 🤫", wishAsleep: "Anh Khánh 😴", cuoi: "Anh Khánh 🌕", cuoiAsleep: "Anh Khánh 😴",
-    party: "Anh Khánh 🪩", partyDone: "Ngọc 💃"
+    selfie: "Anh Khánh 📸", milestone: "Anh Khánh 💞", monthTap: "Anh Khánh 💕", candle: "Anh Khánh 🕯️",
+    wish: "Anh Khánh ✨", wishAsleep: "Anh Khánh 😴", cuoi: "Anh Khánh 🌕", cuoiAsleep: "Anh Khánh 😴", party: "Anh Khánh 🪩"
   };
-  function speakRoomMoment(who, detail) {
+  function speakRoomMoment(who, detail, fresh = false) {
     const modal = Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
     const busy = !document.getElementById("speechBubble").classList.contains("hidden") || modal;
     if (AUTO_MOMENTS.includes(who) && busy) return;
-    if (who === "ghost" && (modal || (GHOST_QUIET.includes(detail.kind) && busy))) return;
-    // rare sights: the rainbow / sparrow / butterfly arriving are automatic; a wish or shooing one away is a tap
-    if (who === "sky" && !["wish", "sparrowShoo", "butterflyShoo"].includes(detail.kind) && busy) return;
+    if (who === "ghost" && modal) return;
+    // rare sights: the rainbow / sparrow / butterfly arriving are automatic; a wish on the shooting star is a tap
+    if (who === "sky" && detail.kind !== "wish" && busy) return;
+    // the sounds go with the gesture, said or not
+    if (who === "bongGesture" && detail.kind === "pickup") AudioManager.playMeow();
+    if (who === "ghost" && detail.kind === "hum") AudioManager.playClick();
+    if (QUIET_ROOM.includes(who) && !(ALWAYS_SAY[who] || []).includes(detail.kind)) {
+      if (!wantsLine(fresh)) return;
+      heardLines.add(`${who}:${detail.kind || ""}`);
+    }
     if (who === "mirror") {
       const lines = (DATA.mirrorLines && DATA.mirrorLines[detail.person]) || [];
       if (!lines.length) return;
@@ -1467,7 +1507,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (who === "sky") {
       const key = detail.kind === "wish" && detail.asleep ? "wishAsleep" : detail.kind;
       const lines = (DATA.skyLines && DATA.skyLines[key]) || [];
-      const speaker = { wish: "Anh Khánh 🌠", wishAsleep: "Anh Khánh 😴", rainbow: "Anh Khánh 🌈", sparrow: "Anh Khánh 🐦", sparrowShoo: "Bé Bông 🐱" }[key] || "Anh Khánh 🦋";
+      const speaker = { wish: "Anh Khánh 🌠", wishAsleep: "Anh Khánh 😴", rainbow: "Anh Khánh 🌈", sparrow: "Anh Khánh 🐦" }[key] || "Anh Khánh 🦋";
       if (lines.length) showSpeech(speaker, pickRandom(lines).item);
     } else if (who === "routine") {
       // daily routines: Ngọc waters the plant, she brings Khánh tea at his laptop, Bông gets the zoomies / hops in the box
@@ -1475,10 +1515,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const speaker = { water: "Ngọc 🌱", tea: "Anh Khánh ☕", zoom: "Anh Khánh 😂", box: "Anh Khánh 📦" }[detail.kind] || "Anh Khánh";
       if (lines.length) showSpeech(speaker, pickRandom(lines).item);
     } else if (who === "bongGesture") {
-      // a finger held on Bông (slow blink), Bông picked up, Bông dropped somewhere
+      // a finger held on Bông (slow blink), Bông dropped somewhere (picked up: only her meow), the laser, the paw pats
       const g = DATA.bongGestureLines || {};
       const lines = detail.kind === "drop" ? (g.drop || {})[detail.where] : g[detail.kind];
-      if (detail.kind === "pickup") AudioManager.playMeow();
       if (lines && lines.length) showSpeech("Bé Bông 🐱", pickRandom(lines).item);
     } else if (who === "secret") {
       // hidden secrets (milestone selfie, month candle, …): lines only, nothing pays
@@ -1486,7 +1525,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (lines.length) showSpeech(SECRET_SPEAKERS[detail.kind] || "Anh Khánh", pickRandom(lines).item.replace("{n}", String(detail.n || "")).replace("{t}", detail.t || ""));
     } else if (who === "ghost") {
       // Ngọc sợ ma (hidden): Khánh walks her to the door with a torch and stands guard. Lines only, nothing pays.
-      if (detail.kind === "hum") AudioManager.playClick();
       const lines = (DATA.ghostLines || {})[detail.kind] || [];
       if (lines.length) showSpeech(GHOST_SPEAKERS[detail.kind] || "Anh Khánh", pickRandom(lines).item);
     }
@@ -1497,6 +1535,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("roomCanvas"),
     () => state,
     (who, detail = {}) => {
+      const fresh = isFreshLine(who, detail); // read before the moment below is written
       markMoment(momentOf(who, detail));
       if ((who === "khanh" || who === "ngoc") && detail.asleep) {
         speakSleepyPoke(who, detail.level);
@@ -1526,9 +1565,9 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (who === "couple") {
         speakCouple(detail.kind);
       } else if (who === "react") {
-        speakReact(detail.kind);
+        speakReact(detail.kind, fresh);
       } else if (who === "bong") {
-        handlePetBong(detail.asleep, detail.part);
+        handlePetBong(detail.asleep, detail.part, fresh);
       } else if (who === "ngoc" && detail.reading) {
         // Tapped while she reads: "đợi em đọc nốt trang" (no XP/candy)
         AudioManager.playClick();
@@ -1543,7 +1582,7 @@ document.addEventListener("DOMContentLoaded", () => {
         AudioManager.playClick();
         showSpeech("Anh Khánh 💕", pickRandom(DATA.ngocCompliments || ["Em xinh lắm đó! 💕"]).item);
       } else if (ROOM_MOMENTS.includes(who)) {
-        speakRoomMoment(who, detail);
+        speakRoomMoment(who, detail, fresh);
       } else if (who === "photos") {
         AudioManager.playClick();
         if (window.PhotoWall) PhotoWall.open();
@@ -1624,9 +1663,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Khánh reacts in the room to what she just did in the app (RoomScene.react): study / banhmi / answer
-  function speakReact(kind) {
+  function speakReact(kind, fresh = false) {
     const lines = (DATA.reactLines || {})[kind];
-    if (!lines || !lines.length) return;
+    if (!lines || !lines.length || !wantsLine(fresh)) return; // the high five / the bánh mì / his phone say it already
     const speaker = { study: "Anh Khánh 🙌", banhmi: "Anh Khánh 🥖", answer: "Anh Khánh 📱" }[kind] || "Anh Khánh";
     showSpeech(speaker, pickRandom(lines).item);
   }
