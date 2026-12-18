@@ -3,60 +3,60 @@ window.GAME_DATA = {
 
   timeGreetings: {
     morning: [
-      "Dậy chưa em? Nhớ ăn sáng rồi hẵng đi làm nhé ☀️",
-      "Sáng nay đi làm đi cẩn thận nha Sún 🚲",
-      "Dậy đi làm thôi cô nương, mèo Bông dậy trước cả em rồi kìa 🐱",
-      "Chúc em ngày mới đi làm nhẹ nhàng, suôn sẻ nha!"
+      "Dậy chưa em? Nhớ ăn sáng rồi hẵng đi làm ná.",
+      "Sáng nay đi làm đi chậm thôi đấy, Sún nhé.",
+      "Dậy đi thôi Cục ba rọi ơi, Bông còn dậy trước cả em rồi kìa.",
+      "Ngày mới của em cứ nhẹ nhàng thôi là anh vui rồi."
     ],
     noon: [
-      "Trưa rồi, nghỉ tay đi ăn cơm đi em 🍚",
-      "Ăn trưa gì chưa? Đừng có nhịn đấy nhé.",
-      "Nghỉ trưa một lát cho lại sức đi em, đừng ngồi làm việc mãi."
+      "Trưa rồi, nghỉ tay đi ăn cơm đi em.",
+      "Em ăn trưa chưa ý? Đừng có nhịn đấy nhé.",
+      "Nghỉ một lát cho lại sức đi em, việc còn đó cơ mà."
     ],
     afternoon: [
-      "Sắp hết giờ làm rồi, ráng nốt chút nữa rồi về nghỉ ngơi thôi em 🧋",
-      "Chiều nay ở chỗ làm có mệt lắm không em?",
-      "Chiều rảnh tay thì vào đây chơi với anh với bé Bông một lúc cho khuây khỏa nhé."
+      "Sắp hết giờ làm rồi, ráng tí nữa rồi về nghỉ ná.",
+      "Chiều nay ở chỗ làm mệt lắm không em?",
+      "Rảnh tay thì vào đây chơi với anh với Bông một lúc cho khuây khỏa nhé."
     ],
     evening: [
-      "Về tới nhà chưa em? Tối nay ăn uống đầy đủ rồi nghỉ ngơi nha 🌙",
-      "Hôm nay đi làm có chuyện gì vui không, kể anh nghe với.",
-      "Tối nay nghỉ ngơi sớm đi, cả ngày bận rộn rồi."
+      "Về đến nhà chưa em? Ăn uống đầy đủ rồi hẵng nghỉ đấy.",
+      "Hôm nay đi làm có chuyện gì không, kể anh nghe với.",
+      "Tối nay nghỉ sớm đi em, cả ngày bận rộn rồi cơ mà."
     ],
     night: [
-      "Khuya rồi đó Ngọc, cất điện thoại đi ngủ sớm đi 💤",
-      "Ngủ sớm đi em, thức khuya mệt người lắm. Chúc em ngủ ngon nha!",
-      "Muộn rồi, mai còn dậy đi làm nữa. Ngủ ngoan nhé 🌙"
+      "Khuya rồi đấy Ngọc ơi, cất điện thoại đi ngủ thôi.",
+      "Ngủ sớm đi em, thức khuya mệt người lắm. Ngủ ngon ná.",
+      "Muộn rồi, mai còn dậy đi làm cơ mà. Ngủ ngoan nhé."
     ]
   },
 
   khanhDialogues: [
     "Hôm nay đi làm thế nào rồi em?",
-    "Lại đang cắn môi suy nghĩ linh tinh cái gì đấy?",
-    "Có chuyện gì bực mình ở chỗ làm cứ kể với anh, anh nghe hết.",
-    "Đi đường nhớ đi chậm thôi đấy nhé, đừng có phóng vèo vèo.",
+    "Lại đang cắn môi nghĩ ngợi linh tinh gì đấy?",
+    "Có gì ấm ức ở chỗ làm cứ kể anh, anh nghe hết.",
+    "Đi đường đi chậm thôi đấy nhé, anh lo thật đấy.",
     "Anh vẫn ngồi đây chờ em vào nghịch nè.",
-    "Thèm ăn gì ở Hải Phòng không, ghi sổ hôm nào anh xuống dắt đi ăn.",
-    "Ai bảo hiểu chuyện là không được chiều? Ở đây thích gì cứ bảo anh 🍬",
-    "Bé Bông đang nằm dòm em kìa, lại chuẩn bị đòi ăn rồi.",
-    "Mệt thì nghỉ xíu đi em, đừng có cố quá sức nha.",
-    "Hôm nào rảnh anh lại phi xuống đón em đi lượn nhé!",
-    "Hôm nay em nghe nhạc MCK chưa? Nghe 'Chìm Sâu' lại thấy nhớ em ghê 🎵",
-    "Bật máy đĩa than góc phòng lên nghe Album 99% cùng anh nhé em.",
-    "Thấy em thích MCK nên anh cũng nghe theo, riết rồi nghiện luôn cả list nhạc của người ta.",
-    "Hôm nào anh xuống, bật nhạc MCK trên xe rồi hai đứa mình lượn phố Hải Phòng nha."
+    "Thèm gì ở Hải Phòng thì ghi vào ná, hôm nào anh xuống mình đi ăn.",
+    "Ai bảo hiểu chuyện thì không được chiều? Ở đây em thích gì cứ bảo anh.",
+    "Bông đang nằm dòm em kìa, lại sắp đòi ăn đấy.",
+    "Mệt thì nghỉ tí đi em, đừng cố quá nhé.",
+    "Em cứ kể đi, chuyện bé tí anh cũng muốn nghe cơ.",
+    "Hôm nay em nghe MCK chưa? Anh nghe 'Chìm Sâu' lại nhớ em cực.",
+    "Bật đĩa than góc phòng lên nghe 99% với anh đi.",
+    "Thấy em thích MCK nên anh nghe theo, giờ nghiện luôn rồi, ngại ghê.",
+    "Hôm nào anh xuống, hai đứa bật nhạc rồi lượn phố Hải Phòng ná."
   ],
 
   // Khánh's lines when the player taps Ngọc in the room
   ngocCompliments: [
-    "Hôm nay em đeo kính nhìn trí thức ghê, anh phải học chăm hơn mới xứng 🤓💕",
-    "Tóc dài đen óng thế này, cho anh vuốt một cái được không? 🥰",
-    "Mặc đồ ở nhà thôi mà sao vẫn xinh thế hả em?",
-    "Đi lại cả ngày mỏi chân chưa? Ngồi xuống đây anh bóp vai cho nè.",
-    "Được em chạm vào là anh hết mệt luôn, sạc pin còn nhanh hơn sạc nhanh 😆",
-    "Má hồng hồng thế kia, đang nghĩ đến anh đúng không?",
-    "Ở Hải Phòng có một cô gái đeo kính, tóc dài, cười rất xinh… là em đó!",
-    "Em là điều đáng yêu nhất căn phòng này, bé Bông cũng phải nhường 🐱💕"
+    "Hôm nay em đeo kính nhìn trí thức ghê, anh phải cố lên mới xứng ý.",
+    "Tóc dài đen óng thế kia, cho anh vuốt một cái được không?",
+    "Mặc đồ ở nhà thôi mà sao vẫn xinh cực thế hả em?",
+    "Đi cả ngày mỏi chân chưa? Ngồi xuống đây anh bóp vai cho.",
+    "Em chạm vào một cái là anh hết mệt luôn, ngầu đấy.",
+    "Má hồng thế kia, đang nghĩ đến anh đúng không? Nè, nói thật đi.",
+    "Trong mắt anh em xinh cực kì, mà anh thương em đâu chỉ vì thế.",
+    "Cả phòng này em đáng yêu nhất, Bông cũng phải nhường đấy."
   ],
 
   // Bedtime in the room (22:00–06:00). Tapping a sleeper: [level 1 drowsy, level 2 grumpy, level 3 turns over] — taps less
@@ -553,7 +553,7 @@ window.GAME_DATA = {
       emoji: "🥖",
       cost: 2,
       xp: 5,
-      reaction: "Cay giòn đúng điệu Hải Phòng luôn. Ăn ngon quá em 🥖"
+      reaction: "Cay giòn đúng kiểu Hải Phòng luôn, ngon cực em ạ."
     },
     {
       id: "tra_cuc",
@@ -561,7 +561,7 @@ window.GAME_DATA = {
       emoji: "🍵",
       cost: 2,
       xp: 5,
-      reaction: "Ấm bụng ghê. Hôm nào rảnh anh xuống hai đứa đi ngồi quán thật nha!"
+      reaction: "Ấm bụng ghê. Hôm nào anh xuống mình đi ngồi quán thật ná."
     },
     {
       id: "cing_house",
@@ -569,7 +569,7 @@ window.GAME_DATA = {
       emoji: "🧋",
       cost: 3,
       xp: 7,
-      reaction: "Chuẩn vị Cing House Thủy Nguyên rồi! Món tủ của em có khác 💚"
+      reaction: "Đúng vị Cing House Thủy Nguyên rồi, món tủ của em có khác ý."
     },
     {
       id: "banh_da_cua",
@@ -577,7 +577,7 @@ window.GAME_DATA = {
       emoji: "🍜",
       cost: 3,
       xp: 7,
-      reaction: "Bát bánh đa cua đầy đặn ghê, ăn no lấy sức làm việc nha em 🍜"
+      reaction: "Bát bánh đa cua đầy đặn ghê, ăn no lấy sức đi làm ná."
     },
     {
       id: "cuon_thuy_nguyen",
@@ -585,7 +585,7 @@ window.GAME_DATA = {
       emoji: "🥬",
       cost: 3,
       xp: 7,
-      reaction: "Cuốn Thủy Nguyên ngon thật đấy, hôm nào em nhớ dẫn anh đi ăn nhé!"
+      reaction: "Cuốn Thủy Nguyên ngon thật đấy, hôm nào dẫn anh đi ăn ná."
     },
     {
       id: "canh_cu",
@@ -593,7 +593,7 @@ window.GAME_DATA = {
       emoji: "🥣",
       cost: 2,
       xp: 5,
-      reaction: "Bát canh củ thanh mát chuẩn cơm nhà luôn, cảm ơn em 🥰"
+      reaction: "Bát canh củ mát ghê, đúng kiểu cơm nhà, cảm ơn em."
     },
     {
       id: "oc_hai_phong",
@@ -601,7 +601,7 @@ window.GAME_DATA = {
       emoji: "🐚",
       cost: 3,
       xp: 7,
-      reaction: "Nhìn thèm ghê, hôm nào anh xuống Hải Phòng dẫn em đi ăn ốc nhé 🐚"
+      reaction: "Nhìn thèm ghê, anh xuống Hải Phòng là mình đi ăn ốc ná."
     },
     {
       id: "banh_mi_kep",
@@ -609,7 +609,7 @@ window.GAME_DATA = {
       emoji: "🥪",
       cost: 2,
       xp: 5,
-      reaction: "Ăn sáng đầy đủ vào nha em, đừng bỏ bữa đấy."
+      reaction: "Ăn sáng cho đủ vào đấy, đừng bỏ bữa nhé em."
     },
     {
       id: "dua_dam",
@@ -617,7 +617,7 @@ window.GAME_DATA = {
       emoji: "🥥",
       cost: 3,
       xp: 7,
-      reaction: "Dừa dầm mát lạnh ngọt lịm luôn!"
+      reaction: "Dừa dầm mát lịm luôn, ngon cực."
     },
     {
       id: "keo_bim_bim",
@@ -625,7 +625,7 @@ window.GAME_DATA = {
       emoji: "🍬",
       cost: 2,
       xp: 5,
-      reaction: "Kẹo ngọt cho Sún nè, ăn ít thôi không sâu răng nha 🍬"
+      reaction: "Kẹo của Sún đây, ăn ít thôi không sâu răng ná."
     }
   ],
 
@@ -787,62 +787,62 @@ window.GAME_DATA = {
     miss: {
       tag: "💕 Khi em nhớ anh",
       notes: [
-        "Anh ở Hà Nội vẫn nhớ em đây. Nhớ anh thì cứ nhắn tin cho anh nha.",
-        "Đang ngồi làm mà tự dưng nghĩ tới em, không biết giờ này bên Hải Phòng thế nào rồi.",
-        "Lúc nào rảnh cứ mở góc này lên, anh vẫn ở đây với em mà.",
-        "Quen có em nhắn tin hỏi han mỗi ngày rồi, lúc bận không thấy tin nhắn là thấy thiếu thiếu.",
-        "Biết tính em hay ngại rồi, nhớ anh thì cứ nói, anh nghe thấy vui mà.",
-        "Ráng đợi mấy hôm nữa anh sắp xếp công việc rồi chạy xuống Hải Phòng gặp em nhé.",
-        "Khi nào rảnh cứ nhắn tin cho anh, bận mấy anh cũng tranh thủ trả lời em liền.",
-        "Nhớ anh thì mở ảnh hai đứa ra xem, anh cũng hay làm vậy lúc nhớ em.",
-        "Hà Nội với Hải Phòng có hơn trăm cây số thôi, chạy một mạch là tới với em rồi.",
-        "Tối nay gọi video cho anh nha, anh muốn nhìn mặt em một chút.",
-        "Đếm ngày gặp nhau trên tờ lịch đi, mỗi ngày qua là gần anh thêm một chút đó."
+        "Anh ở Hà Nội vẫn nhớ em đây. Nhớ anh thì cứ nhắn anh ná.",
+        "Đang ngồi làm mà tự dưng nghĩ đến em, không biết giờ này bên Hải Phòng thế nào rồi.",
+        "Lúc nào rảnh cứ mở góc này ra, anh vẫn ở đây mà.",
+        "Quen có em nhắn mỗi ngày rồi, hôm nào không thấy là thiếu thiếu cực.",
+        "Anh biết em hay ngại, nhưng nhớ anh thì cứ nói, anh nghe vui lắm đấy.",
+        "Đợi anh làm xong đồ việc đã, việc đầu tiên anh muốn làm là đi gặp em.",
+        "Em cứ nhắn đi, bận mấy anh cũng tranh thủ trả lời em.",
+        "Nhớ anh thì mở ảnh hai đứa ra xem, anh cũng hay làm thế ý.",
+        "Hà Nội với Hải Phòng có hơn trăm cây thôi, anh đi một mạch là tới.",
+        "Tối nay gọi video ná, anh muốn nhìn mặt em một tí.",
+        "Cứ đếm từng ngày một thôi em, qua một ngày là gần anh thêm một chút."
       ]
     },
     tired: {
       tag: "☁️ Khi em thấy mệt",
       notes: [
-        "Ở ngoài phải để ý nhiều rồi, về nói chuyện với anh thì không cần gồng nữa đâu, mệt cứ nói mệt nha.",
-        "Hôm nay nhiều việc lắm hả em? Uống ngụm nước rồi nghỉ xíu đi, đừng cố quá sức.",
-        "Em lúc nào cũng nhắc anh giữ sức khỏe, giờ em cũng phải tự chăm mình đàng hoàng đấy!",
-        "Mệt thì cứ nhắn cho anh, đừng im im chịu một mình, có anh ngồi nghe em kể đây.",
-        "Tưởng tượng bé Bông đang nằm lên đùi kêu rừ rừ cho em đỡ căng thẳng nhé.",
-        "Hôm nay em làm tốt lắm rồi, gác lại nghỉ ngơi chút đi em.",
-        "Tối nay đi ngủ sớm nhé, việc chưa xong để mai làm tiếp cũng được.",
-        "Ăn gì nóng nóng cho ấm bụng rồi nghỉ ngơi, có gì cần anh cứ nói.",
-        "Đắp chăn, bật bài nhạc nhẹ nhẹ rồi nhắm mắt nghỉ một lúc nha em.",
-        "Mệt quá thì cho phép mình lười một hôm, không ai trách em đâu."
+        "Ở ngoài em gồng đủ rồi, về với anh thì không cần nữa đâu, mệt cứ bảo mệt.",
+        "Hôm nay nhiều việc lắm hả em? Uống ngụm nước rồi nghỉ tí đi.",
+        "Em lúc nào cũng nhắc anh giữ sức, giờ em cũng phải tự chăm mình đấy.",
+        "Mệt thì nhắn anh, đừng im im chịu một mình, anh ngồi nghe đây.",
+        "Cứ tưởng tượng Bông đang nằm trên đùi kêu rừ rừ cho đỡ căng ná.",
+        "Hôm nay em làm được nhiều rồi đấy, gác lại nghỉ đi em.",
+        "Tối nay ngủ sớm nhé, việc chưa xong để mai cũng được mà.",
+        "Ăn gì nóng nóng cho ấm bụng rồi nằm nghỉ, cần gì cứ bảo anh.",
+        "Đắp chăn, bật bài gì nhẹ nhẹ rồi nhắm mắt một lúc đi em.",
+        "Mệt quá thì lười một hôm, không ai trách em được đâu."
       ]
     },
     sad: {
       tag: "🌧️ Khi em thấy buồn",
       notes: [
-        "Có chuyện gì buồn cứ nói với anh nhé, đừng giữ một mình trong lòng.",
-        "Anh biết em hay để ý người khác rồi tự nghĩ nhiều. Nhưng với anh, chuyện của em mới là quan trọng nhất.",
-        "Anh ít khi nói mấy lời hoa mỹ, nhưng có sao nói vậy và lúc nào cũng đứng về phía em.",
-        "Nếu chưa muốn kể ngay cũng không sao, lúc nào em thấy nhẹ nhõm hơn thì nói với anh cũng được.",
-        "Em hiền lành tốt tính vậy rồi nên đừng tự làm mình buồn vì mấy chuyện không đáng nhé.",
-        "Thôi đừng buồn nữa, vào đây vuốt mèo Bông một tí cho khuây khỏa nha.",
-        "Buồn thì khóc một chút cũng được, xong rồi nhắn anh, anh ở đây.",
-        "Chuyện gì rồi cũng qua, mình cùng nhau từ từ giải quyết nhé.",
-        "Em không cần lúc nào cũng mạnh mẽ đâu, có anh cho em dựa rồi.",
-        "Hít một hơi thật sâu, uống cốc nước ấm, rồi kể anh nghe từ đầu nha."
+        "Có chuyện buồn cứ nói với anh nhé, đừng giữ một mình.",
+        "Anh biết em hay để ý người khác rồi tự nghĩ nhiều. Nhưng với anh, chuyện của em mới quan trọng.",
+        "Anh không khéo nói, nhưng lúc nào anh cũng đứng về phía em.",
+        "Chưa muốn kể cũng không sao, lúc nào muốn thì anh vẫn ở đây.",
+        "Em hiền thế rồi, đừng tự làm mình buồn vì mấy chuyện không đáng ná.",
+        "Thôi nào, vào đây vuốt Bông một tí cho khuây khỏa đi em.",
+        "Buồn thì khóc một tí cũng được, xong rồi nhắn anh, anh ở đây.",
+        "Chuyện gì rồi cũng qua, hai đứa mình gỡ từng tí một.",
+        "Em không cần lúc nào cũng mạnh mẽ đâu, tựa vào anh đây này.",
+        "Hít sâu một cái, uống cốc nước ấm, rồi kể anh nghe từ đầu ná."
       ]
     },
     playful: {
       tag: "😜 Góc Nhí Nhố của 2 đứa",
       notes: [
-        "Hỏi thật nha: Ăn cơm chưa? Không được trả lời nhây đấy! 😆",
-        "Đi đường chạy chậm thôi đấy nhé, 'tôi bay mà' ít thôi kẻo anh lo!",
-        "Hôm nay có giận dỗi vu vơ gì nữa không đó? Yên tâm, anh chỉ có mỗi em thôi.",
-        "Bé Bông vừa kiểm tra thấy hôm nay em chưa ăn kẹo. Mau nạp đường ngay!",
-        "Thèm trà cúc, bánh mì cay hay ốc thì cứ ghi sổ ra, hôm nào gặp anh dắt đi ăn bù nha.",
-        "Đang cười tủm tỉm đọc mấy dòng này đúng không? Bắt quả tang nhé!",
-        "Báo cáo: hôm nay anh nhớ em 100 lần rồi, còn em nhớ anh mấy lần? 😏",
-        "Ai đó dạo này hay thức khuya xem phim đúng không? Bắt quả tang lần hai nha 😆",
-        "Bông nhờ anh nhắn: 'Sen ơi, pate của em đâu?' 🐱",
-        "Hôm nay mà chưa cười cái nào là bị phạt ôm anh 10 cái đó nha!"
+        "Nè! Ăn cơm chưa? Không được trả lời nhây đâu đấy.",
+        "'Tôi bay mà' ít thôi nhé, anh lo thật đấy.",
+        "Hôm nay có dỗi vu vơ gì không đấy? Yên tâm, anh có mỗi em thôi.",
+        "Bông vừa báo là hôm nay em chưa ăn kẹo. Nạp đường đi ná.",
+        "Thèm trà cúc, bánh mì cay hay ốc thì cứ ghi ra, gặp nhau anh đưa đi ăn bù.",
+        "Đang tủm tỉm đọc mấy dòng này đúng không? Bắt quả tang nhé.",
+        "Báo cáo: hôm nay anh nhớ em cực. Còn em thì sao ý?",
+        "Ai đó dạo này hay thức khuya xem phim đúng không? Bắt quả tang lần hai.",
+        "Bông nhờ anh nhắn: 'Chị ơi, pate của em đâu?'",
+        "Hôm nay chưa cười cái nào là phạt ôm anh mười cái đấy."
       ]
     }
   },
@@ -1114,14 +1114,14 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
     "Hôm nay em muốn nhận được lời động viên nào từ anh?"
   ],
   dailyQuestionReplies: [
-    "Em viết xong rồi hả? Gửi anh đọc với, anh tò mò lắm đó 👀",
-    "Câu trả lời này anh muốn đọc ghê, bấm gửi cho anh nha 💌",
-    "Cảm ơn em đã kể anh nghe nha, mai lại có câu hỏi mới đó ✨",
-    "Đọc câu trả lời của em là anh thấy vui rồi, nhớ gửi anh nha 😊",
-    "Hay quá, câu này để dành gặp nhau anh hỏi thêm nhé 💕",
-    "Anh đợi đọc đó, mai mình trả lời tiếp câu mới nha em 🌙",
-    "Ghi lại thế này sau này đọc lại chắc vui lắm, cảm ơn em ✨",
-    "Câu trả lời đáng yêu ghê, gửi anh đọc ngay đi 🥰"
+    "Em viết xong rồi à? Gửi anh đọc với, anh tò mò cực.",
+    "Câu này anh muốn đọc ghê, bấm gửi cho anh ná.",
+    "Cảm ơn em đã kể anh nghe, mai lại có câu mới đấy.",
+    "Đọc em viết là anh thấy vui rồi, nhớ gửi anh nhé.",
+    "Hay đấy, câu này để gặp nhau anh hỏi thêm ná.",
+    "Anh đợi đọc đấy, mai mình trả lời tiếp nhé em.",
+    "Ghi lại thế này sau đọc lại chắc vui lắm, em nhỉ.",
+    "Không cần viết hay đâu, em viết thật là anh thích rồi."
   ],
 
   // Khánh's lines for the wall calendar (tap it). {days} = days left. Agent-written copy: the owner should proofread it.
