@@ -143,7 +143,14 @@ window.PixelSprites = (() => {
       px(ctx, x + 18, y + 14 + sleeveLen + armRaise, 3, 9 - sleeveLen, SKIN);
     };
     let armsAfterHead = null; // hands that go in front of the face (camera, sip, fan)
-    if (stretching) {
+    if (extra.request === "hug") {
+      // Open arms, palms turned up.
+      for (const d of [-1, 1]) {
+        px(ctx, x + 10 + d * 8, y + 13, 3, 4, TOP);
+        px(ctx, x + 10 + d * 11, y + 12, 3, 3, FORE);
+        px(ctx, x + 10 + d * 13, y + 10, 3, 3, SKIN);
+      }
+    } else if (stretching) {
       // Vươn vai: upper arm up from the shoulder, forearm leaning out, hands above the head (arm length stays ~10 px)
       px(ctx, x + 1, y + 10, 3, 4, TOP);
       px(ctx, x + 0, y + 6, 3, 4, FORE);
@@ -515,7 +522,10 @@ window.PixelSprites = (() => {
     }
 
     // Mouth
-    if (kissed) {
+    if (extra.request === "kiss") {
+      px(ctx, x + 9 + extra.side * 2, y + 10, 3, 1, "#CA516B");
+      px(ctx, x + 10 + extra.side * 3, y + 11, 1, 1, "#CA516B");
+    } else if (kissed) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // "ơ…"
     } else if (stretching || ((state === "eating" || extra.chew) && frame % 12 < 6) || (pointing && frame % 20 < 10)) {
       px(ctx, x + 10, y + 10, 2, 2, "#C65D6B"); // yawn / chewing / talking
@@ -553,6 +563,7 @@ window.PixelSprites = (() => {
   }
 
   function ngocBob(state, frame, extra = {}) {
+    if (extra.hop) return -extra.hop;
     if (state === "startle") return -3;
     if (state === "kiss") return -2;
     if (state === "five" || state === "patted" || state === "backhugged") return 0;
@@ -752,7 +763,15 @@ window.PixelSprites = (() => {
       if (o.longSleeve) px(ctx, x + 18, y + 20 + raise, 3, 1, SKIN);
     };
     let afterHead = null; // hands in front of the face (shy, V sign, fan, sip)
-    if (stretching) {
+    if (extra.push) {
+      // Near hand, then the farther hand across her chest. Both palms face him.
+      const d = extra.push;
+      for (const [dy, reach] of [[12, 13], [16, 11]]) {
+        px(ctx, x + 9 + d * 6, y + dy, 5, 3, TEE);
+        px(ctx, x + (d > 0 ? 18 : 11 - reach), y + dy, reach - 6, 2, FOREARM);
+        px(ctx, x + 10 + d * reach, y + dy - 1, 2, 4, HAND);
+      }
+    } else if (stretching) {
       // Vươn vai: sleeve up from the shoulder, forearm leaning out, hands above the head
       px(ctx, x + 2, y + 12, 2, 1, shoulderL);
       px(ctx, x + 1, y + 9, 3, 3, TEE);

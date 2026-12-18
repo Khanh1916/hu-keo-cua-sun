@@ -96,6 +96,16 @@ check("all scripts parse (node --check)", [...jsFiles, "sw.js", "tests/run.js"].
 }));
 
 // ---------------------------------------------------------------------------------------------------------------
+console.log("\nBông Trốn Tìm");
+check("1,500 puzzles, scoring, dash, pause and timeout at 60/120 Hz", (() => {
+  try {
+    require("./hide.js");
+    return [];
+  } catch (err) {
+    return [err.stack];
+  }
+})());
+
 console.log("\nOffline cache / versions");
 const sw = read("sw.js");
 const html = read("index.html");
@@ -713,13 +723,14 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
     ...["stroll", "tea", "beanbag", "photo"].map((k) => [["together", { kind: k }], k]),
     [["mirror", { person: "bong" }], "mirror"], [["thunder", { asleep: false }], "thunder"], [["mck_vinyl", {}], "dance"],
     ...(data.coupleActions || []).map((a) => [["couple", { kind: a.id }], `c_${a.id}`]),
-    ...["study", "banhmi", "answer"].map((k) => [["react", { kind: k }], `r_${k}`]),
+    ...["study", "banhmi", "answer", "memory", "hide"].map((k) => [["react", { kind: k }], `r_${k}`]),
     [["routine", { kind: "water" }], "water"], [["routine", { kind: "tea" }], "laptop"], [["routine", { kind: "zoom" }], "zoom"], [["routine", { kind: "box" }], "box"],
     [["routine", { kind: "lunch" }], "lunch"], [["routine", { kind: "dinner" }], "dinner"],
     [["sky", { kind: "wish" }], "star"], [["sky", { kind: "rainbow" }], "rainbow"], [["sky", { kind: "sparrow" }], "sparrow"], [["sky", { kind: "butterfly" }], "butterfly"],
     [["sky", { kind: "sparrowShoo" }], ""], [["bongGesture", { kind: "blink" }], "blink"], [["bongGesture", { kind: "pickup" }], "pickup"],
     [["bongGesture", { kind: "drop", where: "bed" }], ""], [["moment", { id: "stretch" }], "stretch"], [["plant", {}], ""],
     [["ghost", { kind: "answer" }], "escort"], [["ghost", { kind: "hum" }], "hum"], [["ghost", { kind: "answerNight" }], "nightTrip"], [["ghost", { kind: "clear" }], "bedCheck"], [["ghost", { kind: "reveal" }], "fright"], [["ghost", { kind: "hideAsleep" }], "fright"], [["ghost", { kind: "wake" }], ""], [["ghost", { kind: "call" }], ""], [["ghost", { kind: "ask" }], ""],
+    ...["dodge", "push", "pop", "airmail", "pollen", "duet", "peek"].map((kind) => [["secret", { kind }], kind]),
     [["secret", { kind: "selfie", n: 300 }], "milestone"], [["secret", { kind: "candleDone", n: 10 }], "monthCandle"], [["secret", { kind: "candle", n: 10 }], ""], [["secret", { kind: "milestone", n: 300 }], ""],
     [["secret", { kind: "wish", t: "11:11" }], "wish1111"], [["secret", { kind: "wishAsleep", t: "22:22" }], "wish1111"], [["secret", { kind: "wishDone" }], ""],
     [["secret", { kind: "cuoi" }], "cuoi"], [["secret", { kind: "cuoiAsleep" }], "cuoi"],
@@ -1657,6 +1668,73 @@ const roomHarness = (() => {
   };
   return { make };
 })();
+check("playful approach: ask, dodge or two steps back, then laugh; both sides stop, never chase", (() => {
+  const out = [];
+  for (const [seed, expected, ask] of [[1, "dodge", "kiss"], [2, "dodge", "hug"], [3, "push", "kiss"]]) {
+    const g = roomHarness.make({ seed, at: [10, 0] });
+    g.run(100);
+    g.tap({ x: 180, y: 150 });
+    if (!g.until(() => g.R.startActivity("tease"), 2500)) { out.push("could not start approach"); continue; }
+    if (!g.until((x) => x.scene.phase === "ask", 2500)) out.push("no pause to ask");
+    const a = g.R.snapshot();
+    if (a.look.khanh[1].request !== ask) out.push("wrong request");
+    if (!g.until((x) => x.scene.phase === expected, 1200)) out.push("missing " + expected);
+    const b = g.R.snapshot();
+    if (expected === "push" && !b.look.ngoc[1].push) out.push("no palms");
+    if (!g.until((x) => x.scene.phase === "laugh", 2000)) out.push("no laugh");
+    const c = g.R.snapshot();
+    if ((c.khanh.x - b.khanh.x) * b.scene.side > 0) out.push("he chased her");
+    if (expected === "dodge" && (Math.abs(c.ngoc.x - b.ngoc.x) < 12 || c.khanh.x !== b.khanh.x)) out.push("no dodge");
+    if (expected === "push" && (Math.abs(c.khanh.x - b.khanh.x) < 12 || c.ngoc.x !== b.ngoc.x)) out.push("no retreat");
+    if (!g.until((x) => !x.scene.kind, 1800) || g.taps.filter((e) => e.kind === expected).length !== 1) out.push("bad finish");
+  }
+  const night = roomHarness.make({ at: [23, 30] });
+  if (night.R.startActivity("tease")) out.push("woke them up");
+  return out;
+})());
+
+check("interactive props: pop three separate bubbles, intercept the plane, flower and duet, then stop cleanly", (() => {
+  const out = [];
+  for (const [kind, secret] of Object.entries({ bubbles: "pop", plane: "airmail", flower: "pollen", earbuds: "duet" })) {
+    const g = roomHarness.make({ at: [10, 0], reduceMotion: kind === "bubbles" });
+    g.run(250);
+    g.R.startCouple(kind);
+    const count = kind === "bubbles" ? 3 : 1;
+    for (let i = 0; i < count; i++) {
+      const ready = ({ scene }) => scene.phase === "act" && scene.props.some((p) => p.pinned ?? p.flying ?? true);
+      if (!g.until(ready, 7000)) { out.push(kind + ": no prop"); break; }
+      g.tap(g.R.snapshot().scene.props[0]);
+    }
+    if (g.R.snapshot().scene.surprise !== secret || g.taps.filter((e) => e.who === "secret" && e.kind === secret).length !== 1) out.push(kind + ": secret missing");
+    g.run(150);
+    g.R.triggerHug();
+    if (g.R.snapshot().scene.props.length) out.push(kind + ": lingering hit target");
+  }
+  return out;
+})());
+
+check("after returning from the arcade: Bông hides in a bag, a matching pair flips, once and only in view", (() => {
+  const out = [];
+  for (const kind of ["memory", "hide"]) {
+    const modal = { open: true };
+    const g = roomHarness.make({ at: [10, 0], modal });
+    g.R.react(kind);
+    g.R.react(kind);
+    g.run(1200);
+    if (g.taps.some((e) => e.who === "react")) out.push(kind + ": started under modal");
+    modal.open = false;
+    if (!g.until((x) => kind === "hide" ? x.bong.phase === "hide" : x.scene.phase === "flip", 10000)) out.push(kind + ": never started");
+    if (kind === "hide") {
+      g.tapWho("bong");
+      if (g.R.snapshot().bong.phase !== "peek" || !g.taps.some((e) => e.kind === "peek")) out.push("no peek");
+    }
+    g.run(4600);
+    if (g.taps.filter((e) => e.who === "react" && e.kind === kind).length !== 1 ||
+      g.R.snapshot().scene.kind === "cards" || g.R.snapshot().bong.toy === "paperBag") out.push(kind + ": did not finish once");
+  }
+  return out;
+})());
+
 check("four-corner code: top left → top right → bottom right → bottom left within 4 s starts a secret dance party (all three dance, the fairy lights change colour, the record plays); wrong order or too slow = nothing, the taps go on as usual; not at night; calm under reduced motion; nothing pays (60 Hz = 120 Hz)", (() => {
   const out = [];
   const make = roomHarness.make;
@@ -3594,6 +3672,10 @@ check("couple gestures: a held finger on Khánh opens the list; each gesture pla
 
   // Each gesture: Ngọc comes over, one line when it really starts, the right poses, then back to normal
   const want = {
+    plane: (x) => x.scene.props.length === 1 && ["five", "happy"].includes(x.look.ngoc[0]),
+    bubbles: (x) => x.look.khanh[0] === "happy" && typeof x.look.ngoc[1].blow === "boolean",
+    flower: (x) => x.look.ngoc[0] === (x.scene.timer < 95 ? "idle" : "shy"),
+    earbuds: (x) => x.scene.props.length === 1 && x.look.ngoc[0] === "happy",
     five: (x, t) => (t < 400 ? x.look.khanh[0] === "five" && x.look.ngoc[0] === "five" : true),
     pat: (x) => x.look.khanh[0] === "pat" && x.look.ngoc[0] === "patted",
     kiss: (x, t) => (t > 400 && t < 1200 ? x.look.khanh[0] === "kissed" && x.look.ngoc[0] === "kiss" : true),

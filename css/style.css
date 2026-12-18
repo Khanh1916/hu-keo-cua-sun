@@ -834,6 +834,12 @@ body {
   text-align: center;
 }
 
+/* Keep the playfield still as the clue changes between one and two lines. */
+.hide-game-hint {
+  line-height: 1.35;
+  min-height: 2.7em;
+}
+
 /* Arcade Hub & Extra Game Controls */
 .arcade-title-wrap {
   display: flex;

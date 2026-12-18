@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bestFlappy: 0,
     bestNonla: 0,
     bestMemory: 0,
+    bestHide: 0,
     bestBanhMi: 0,
     bestBanhMiServed: 0, // most orders served in one Quán Bánh Mì run
     banhMiKhanhServed: 0, // orders served to Khánh in Quán Bánh Mì, all runs together
@@ -330,7 +331,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (who === "bongGesture") return ["blink", "pickup", "laser", "paw"].includes(d.kind) ? d.kind : "";
     if (who === "bong") return d.part === "belly" ? "bellyTrap" : "";
     if (who === "moment") return d.id || "";
-    if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle", wish: "wish1111", wishAsleep: "wish1111", cuoi: "cuoi", cuoiAsleep: "cuoi", party: "party" }[d.kind] || "";
+    if (who === "secret") return { selfie: "milestone", candleDone: "monthCandle", wish: "wish1111", wishAsleep: "wish1111", cuoi: "cuoi", cuoiAsleep: "cuoi", party: "party", dodge: "dodge", push: "push", pop: "pop", airmail: "airmail", pollen: "pollen", duet: "duet", peek: "peek" }[d.kind] || "";
     if (who === "ghost") return { answer: "escort", hum: "hum", answerNight: "nightTrip", clear: "bedCheck", reveal: "fright", hideAsleep: "fright" }[d.kind] || "";
     return "";
   }
@@ -1469,6 +1470,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   // Hidden secrets (2026-12-07): who says each line. Nothing pays.
   const SECRET_SPEAKERS = {
+    dodge: "Anh Khánh 😳", push: "Anh Khánh 😆", pop: "Anh Khánh 🫧", airmail: "Anh Khánh 💌", pollen: "Anh Khánh 🌼", duet: "Anh Khánh 🎤", peek: "Anh Khánh 🐾",
     selfie: "Anh Khánh 📸", milestone: "Anh Khánh 💞", monthTap: "Anh Khánh 💕", candle: "Anh Khánh 🕯️",
     wish: "Anh Khánh ✨", wishAsleep: "Anh Khánh 😴", cuoi: "Anh Khánh 🌕", cuoiAsleep: "Anh Khánh 😴", party: "Anh Khánh 🪩"
   };
@@ -1480,6 +1482,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // rare sights: the rainbow / sparrow / butterfly arriving are automatic; a wish on the shooting star is a tap
     if (who === "sky" && detail.kind !== "wish" && busy) return;
     // the sounds go with the gesture, said or not
+    if (who === "secret" && detail.kind === "duet") AudioManager.playVinylChill();
+    if (who === "secret" && detail.kind === "peek") AudioManager.playMeow();
     if (who === "bongGesture" && detail.kind === "pickup") AudioManager.playMeow();
     if (who === "ghost" && detail.kind === "hum") AudioManager.playClick();
     if (QUIET_ROOM.includes(who) && !(ALWAYS_SAY[who] || []).includes(detail.kind)) {
@@ -1660,6 +1664,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function speakCouple(kind) {
     const lines = (DATA.coupleLines || {})[kind];
     if (!lines || !lines.length) return;
+    if (kind === "earbuds") AudioManager.playNote();
     showSpeech(kind === "kiss" ? "Anh Khánh 😳" : "Anh Khánh 💞", pickRandom(lines).item);
   }
 
@@ -1679,7 +1684,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => showToast("💡 Mẹo: giữ tay lên anh Khánh để chọn cử chỉ thân mật 💞"), 1800);
   }
 
-  // Arcade Hub Setup (6 Mini-Games)
+  // Arcade Hub Setup (7 Mini-Games)
   let activeGameKey = "catch";
   const mgCanvas = document.getElementById("miniGameCanvas");
 
@@ -1729,6 +1734,15 @@ document.addEventListener("DOMContentLoaded", () => {
       defaultLives: "🎯 12 lượt",
       mod: () => MemoryGame
     },
+    hide: {
+      title: "🔦 Bông Trốn Tìm",
+      overlayTitle: "Bông trốn đâu rồi?",
+      overlayDesc: `Trong <strong>60 giây</strong>, kéo đèn để soi rồi chạm vào Bông. Đọc gợi ý dưới phòng, lấy <strong>★ làm mốc</strong> để phân biệt mèo thật và thú bông.<br />Bắt đúng 3 lần liền để bật <strong>đèn thần ×2</strong> cho lần sau. Chạm nhầm mất 2 giây và đứt chuỗi!`,
+      hint: "Kéo để soi, chạm để bắt • Máy tính: di chuột và nhấp, hoặc dùng phím mũi tên và phím cách",
+      bestKey: "bestHide",
+      defaultLives: "60s",
+      mod: () => HideGame
+    },
     banhmi: {
       title: "🥖 Quán Bánh Mì Cay",
       overlayTitle: "Quán Bánh Mì Cay Của Sún 🥖",
@@ -1742,7 +1756,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Default: every running game is *suspended* (run kept, resumable from the overlay). forceStop ends them.
   function stopAllGames(forceStop = false) {
-    const games = [MiniGame, CrossingGame, FlappyGame, NonLaGame, window.MemoryGame, window.BanhMiGame].filter(Boolean);
+    const games = [MiniGame, CrossingGame, FlappyGame, NonLaGame, window.MemoryGame, window.HideGame, window.BanhMiGame].filter(Boolean);
     games.forEach((g) => {
       if (forceStop) g.stop();
       else if (g.isRunning()) g.suspend();
@@ -1759,7 +1773,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Candy from mini-games per local day (saved in dailyInteractions, so reloading can't reset it). XP keeps flowing.
   const ARCADE_DAILY_CANDY = 150;
   // First rewarded run (score ≥ ARCADE_MIN_SCORE_FOR_REWARD) of each game each day pays this on top, outside the daily cap:
-  // up to 5 × 5 = 25 a day, and it nudges the player to try different games.
+  // up to 6 × 5 = 30 a day, and it nudges the player to try different games.
   const ARCADE_FIRST_RUN_BONUS = 5;
   // Quán Bánh Mì is outside the mini-game balance above (owner, 2026-12-03): no ARCADE_DAILY_CANDY, no first-run bonus.
   // Its own door: candy earned in the run (1 per 2 orders, +2 per Khánh order, +5 for the daily special) capped per run,
@@ -1843,7 +1857,11 @@ document.addEventListener("DOMContentLoaded", () => {
       : "🍬 Hôm nay đã nhận đủ kẹo, mai chơi tiếp nha";
   }
 
-  function handleArcadeHud({ score, candies, lives, livesText }) {
+  function handleArcadeHud({ score, candies, lives, livesText, hint }) {
+    if (hint) {
+      const el = document.getElementById("mgTouchHint");
+      if (el.textContent !== hint) el.textContent = hint;
+    }
     document.getElementById("mgScore").textContent = score;
     const cap = activeGameKey === "banhmi" ? BANHMI_MAX_CANDY : ARCADE_MAX_CANDY;
     document.getElementById("mgCandy").textContent = Math.min(cap, candies);
@@ -1890,6 +1908,9 @@ document.addEventListener("DOMContentLoaded", () => {
     addRewards(xpEarned, finalCandies + firstBonus);
     // a good shift at Quán Bánh Mì: back in the room Khánh brings two bánh mì to eat together (pays nothing)
     if (own && rewarded && ((served || 0) >= 8 || isNewBest) && typeof RoomScene !== "undefined" && RoomScene.react) RoomScene.react("banhmi");
+
+    if (gameKey === "hide" && score >= 50) RoomScene.react("hide");
+    if (gameKey === "memory" && MemoryGame.getPairsFound() === 8) RoomScene.react("memory");
 
     if (score >= 50 && state.dailyQuests && !state.dailyQuests.gameDone) {
       state.dailyQuests.gameDone = true;
@@ -2016,6 +2037,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  HideGame.init(mgCanvas, {
+    onHudUpdate: handleArcadeHud,
+    onGameOver: (res) => handleArcadeGameOver("hide", res)
+  });
+
   if (window.BanhMiGame) {
     BanhMiGame.init(mgCanvas, {
       onHudUpdate: handleArcadeHud,
@@ -2033,6 +2059,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("bestNonlaText").textContent = `Kỷ lục: ${state.bestNonla}`;
     const bestMemEl = document.getElementById("bestMemoryText");
     if (bestMemEl) bestMemEl.textContent = `Kỷ lục: ${state.bestMemory || 0}`;
+    document.getElementById("bestHideText").textContent = `Kỷ lục: ${state.bestHide}`;
     const bestBanhMiEl = document.getElementById("bestBanhMiText");
     if (bestBanhMiEl) bestBanhMiEl.textContent = `Kỷ lục: ${state.bestBanhMi || 0}`;
     document.getElementById("arcadeTitle").textContent = "🎮 Vườn Trẻ Kim Đồng";
@@ -2048,6 +2075,8 @@ document.addEventListener("DOMContentLoaded", () => {
     stopAllGames(false);
 
     document.getElementById("arcadeTitle").textContent = meta.title;
+    document.getElementById("mgLivesLabel").textContent = gameKey === "hide" ? "Còn" : "Mạng";
+    document.getElementById("mgTouchHint").classList.toggle("hide-game-hint", gameKey === "hide");
     document.getElementById("btnBackArcade").classList.remove("hidden");
     document.getElementById("arcadeMenu").classList.add("hidden");
     document.getElementById("arcadeStage").classList.remove("hidden");
@@ -2487,6 +2516,7 @@ document.addEventListener("DOMContentLoaded", () => {
       FlappyGame.isRunning() ||
       NonLaGame.isRunning() ||
       Boolean(window.MemoryGame && MemoryGame.isRunning()) ||
+      HideGame.isRunning() ||
       Boolean(window.BanhMiGame && BanhMiGame.isRunning());
     stopAllGames();
     // Catch/Crossing/Flappy get stopped and Memory/Non La suspended; without an overlay the player returns to a frozen

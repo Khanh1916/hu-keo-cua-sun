@@ -149,6 +149,7 @@ window.RoomScene = (() => {
   //   beanbag = they sit squeezed together on the bean bag, her head on his shoulder; Bông may hop onto her lap
   //   photo   = Khánh takes Ngọc's picture by the photo string: she poses with a V sign, the camera flashes (07:00–19:00)
   //   mirror  = someone who just changed clothes in the shop shows off in the mirror (started by showOutfit)
+  let teaseWait = 30 * 60; // visible room time, then wait for both to be free and apart
   const SCENE_COOLDOWN = 3600; // steps (60 s) between two activities
   const SPOT = {
     seatK: 163, seatN: 176, // floor spots in front of the bean bag; seated they become drawBeanBagCouple
@@ -169,7 +170,7 @@ window.RoomScene = (() => {
   //   answer = she answered "Câu hỏi hôm nay" → he reads it on his phone and smiles
   // Queued while a modal still covers the room (she is in the notebook / the arcade / the jar), played once it is closed
   // and they are free; dropped at bedtime. One of each kind at most.
-  const REACTS = ["study", "banhmi", "answer"];
+  const REACTS = ["study", "banhmi", "answer", "memory", "hide"];
   const pendingReacts = [];
   const BANHMI_EAT = 360;
   const PHONE_READ = 150;
@@ -211,9 +212,13 @@ window.RoomScene = (() => {
   // gap = how far from Khánh she stands, act = steps the gesture lasts (piggy goes by distance instead).
   const COUPLE = {
     five: { gap: 22, act: 110 },
+    bubbles: { gap: 36, act: 480 },
     pat: { gap: 16, act: 200 },
+    plane: { gap: 38, act: 310 },
     kiss: { gap: 12, act: 160 },
+    flower: { gap: 22, act: 305 },
     slowdance: { gap: 11, act: 480 },
+    earbuds: { gap: 24, act: 420 },
     backhug: { gap: 7, act: 330 },
     piggy: { gap: 12, act: 0 }
   };
@@ -643,6 +648,8 @@ window.RoomScene = (() => {
     }
     const { x: cx, y: cy } = canvasPoint(e);
 
+    if (tapPlayProp(cx, cy)) return;
+
     // Rare sights first: a shooting star (tap the window in time: a wish), the sparrow, the butterfly
     if (sky.kind === "star" && !sky.wished && cx >= 82 && cx <= 158 && cy >= 24 && cy <= 86) {
       sky.wished = true;
@@ -1036,6 +1043,8 @@ window.RoomScene = (() => {
   function canStart(kind) {
     if (scene.kind || isBedtime() || !ngocFree() || !khanhFree()) return false;
     const h = new Date().getHours();
+    if (kind === "tease") return h >= 7 && h < 21 && Math.abs(khanh.x - ngoc.x) >= 36 &&
+      !isCoveredByModal() && !pendingReacts.length && !pendingOutfits.length;
     if (kind === "stroll") return h >= 7 && h < 21;
     if (kind === "tea") return placedHas("tea_table") && h >= 14 && h < 17;
     if (kind === "beanbag") return placedHas("bean_bag");
@@ -1050,6 +1059,17 @@ window.RoomScene = (() => {
     scene.who = who;
     scene.lap = false;
     scene.reason = "";
+    scene.surprise = "";
+    scene.popped = [];
+    if (kind === "tease") {
+      scene.side = ngoc.x > khanh.x ? 1 : -1;
+      ngoc.dir = -scene.side;
+      scene.askKiss = Math.random() < 0.5;
+      const space = scene.side > 0 ? 181 - ngoc.x : ngoc.x - 69;
+      scene.escape = Math.min(27, space);
+      scene.dodge = space >= 12 && Math.random() < 0.7;
+      teaseWait = (120 + Math.floor(Math.random() * 91)) * 60;
+    }
     const solo = kind === "mirror" || kind === "phone" || kind === "laptop"; // only scene.who takes part
     if (!solo || who === "ngoc") {
       ngoc.mode = "scene";
@@ -1077,6 +1097,7 @@ window.RoomScene = (() => {
     }
     scene.kind = "";
     scene.phase = "";
+    scene.surprise = "";
     scene.timer = 0;
     scene.who = "";
     scene.cooldown = SCENE_COOLDOWN;
@@ -1278,6 +1299,110 @@ window.RoomScene = (() => {
     }
   }
 
+  // Khánh asks first. Once she reacts he stops or takes two steps back.
+  function updateTease() {
+    const t = scene.timer, s = scene.side;
+    if (scene.phase === "gather") {
+      if (t === 1) spawnHeart(khanh.x - s * 13, khanh.y - 34);
+      if (t < 38) return;
+      const gap = scene.dodge ? 26 : 19;
+      if (!calmMotion() && t % 7 === 0) spawnDust(khanh.x - s * 6, khanh.y);
+      if (!khanhWalkTo(ngoc.x - s * gap, calmMotion() ? 0.6 : 1.35)) return;
+      scene.phase = "ask";
+      scene.timer = 0;
+      spawnHeart(khanh.x + s * 13, khanh.y - 33);
+    } else if (scene.phase === "ask") {
+      if (t < 46) return;
+      scene.phase = scene.dodge ? "dodge" : "push";
+      scene.timer = 0;
+      scene.home = scene.dodge ? ngoc.x : khanh.x;
+      secretSay(scene.phase);
+      if (!scene.dodge) spawnBang(khanh.x - s * 7, khanh.y - 38);
+    } else if (scene.phase === "push" || scene.phase === "dodge") {
+      if (scene.dodge) {
+        if (t <= 30) ngocWalkTo(scene.home + s * scene.escape, scene.escape / 30);
+        else ngoc.dir = -s;
+        if (t === 15) spawnSweat(khanh.x - s * 8, khanh.y - 36);
+        if (!calmMotion() && t < 20 && t % 6 === 0) spawnDust(ngoc.x - s * 5, ngoc.y);
+      } else if (t > 20 && t <= 48) {
+        // Two little backwards steps, with a pause between them.
+        const steps = Math.min(11, t - 20) + Math.max(0, t - 37);
+        khanh.x = scene.home - s * steps * 0.62;
+      }
+      if (t >= 88) {
+        scene.phase = "laugh";
+        scene.timer = 0;
+      }
+    } else {
+      if (t === 1 || t === 32) spawnHeart(t === 1 ? ngoc.x : khanh.x, khanh.y - 36);
+      if (t >= 90) endScene(true);
+    }
+  }
+
+  // The same coordinates drive the drawing and the touch targets.
+  function playProps() {
+    if (scene.phase !== "act") return [];
+    const t = scene.timer, s = scene.side, mid = sceneMid();
+    if (scene.kind === "bubbles") {
+      const bubbles = [];
+      for (let i = 0; i < 7; i++) {
+        const age = t - i * 55;
+        if (age < 0 || age > 150 || scene.popped.includes(i)) continue;
+        const k = age / 150;
+        const x = calmMotion() ? mid + (i % 3 - 1) * 23 : ngoc.x - s * (9 + k * 43) + Math.sin(age / 16 + i) * 5;
+        const y = calmMotion() ? 102 : ngoc.y - 22 - k * 58;
+        bubbles.push({ x, y, i, r: Math.min(7, 3 + Math.floor(age / 8)) });
+      }
+      return bubbles;
+    }
+    if (scene.kind === "plane") {
+      const k = Math.max(0, Math.min(1, (t - 35) / 200));
+      const x = calmMotion() ? mid : khanh.x + s * (10 + 18 * k + 27 * Math.sin(2 * Math.PI * k));
+      const y = calmMotion() ? 102 : 132 - 43 * Math.sin(Math.PI * k);
+      return [{ x, y, flying: k > 0 && k < 1, dir: s * (Math.cos(2 * Math.PI * k) < -0.1 ? -1 : 1) }];
+    }
+    if (scene.kind === "flower") {
+      const k = Math.min(1, t / 95);
+      return [{ x: khanh.x + s * (10 + 6 * k), y: 137 - 9 * k, pinned: k === 1 }];
+    }
+    if (scene.kind === "earbuds") return [{ x: mid, y: 147 }];
+    return [];
+  }
+
+  function tapPlayProp(x, y) {
+    const near = (p) => Math.abs(x - p.x) <= 11 && Math.abs(y - p.y) <= 11;
+    if (bagHiding() && Math.abs(x - bong.x) <= 14 && Math.abs(y - (bong.y - 9)) <= 13) {
+      bong.phase = "peek";
+      bong.timer = 0;
+      bong.state = "happy";
+      spawnHeart(bong.x, bong.y - 24);
+      secretSay("peek");
+      return true;
+    }
+    const p = playProps().find(near);
+    if (!p || scene.surprise) return false;
+    let id;
+    if (scene.kind === "bubbles") {
+      scene.popped.push(p.i);
+      for (let j = -1; j <= 1; j++) spawnSparkle(p.x + 4 * j, p.y + j * 3, "#A8EFFF");
+      if (scene.popped.length < 3) return true;
+      id = "pop";
+      for (let i = -3; i <= 3; i++) spawnHeart(sceneMid() + i * 9, 117 - (i % 2) * 7);
+    } else if (scene.kind === "plane" && p.flying) id = "airmail";
+    else if (scene.kind === "flower" && p.pinned) id = "pollen";
+    else if (scene.kind === "earbuds") id = "duet";
+    if (!id) return false;
+    scene.surprise = id;
+    scene.surpriseAt = scene.timer;
+    spawnHeart(p.x, p.y - 9);
+    secretSay(id);
+    return true;
+  }
+
+  function bagHiding() {
+    return bong.mode === "toy" && bong.toy === "paperBag" && bong.phase === "hide";
+  }
+
   function updateScene() {
     if (scene.flash > 0) scene.flash--;
     if (!scene.kind) {
@@ -1286,7 +1411,9 @@ window.RoomScene = (() => {
     }
     scene.timer++;
     const phase = scene.phase;
-    if (scene.kind === "stroll") {
+    if (scene.kind === "tease") {
+      updateTease();
+    } else if (scene.kind === "stroll") {
       if (phase === "gather") {
         const a = khanhWalkTo(scene.goal, 0.5);
         const b = ngocArrive(scene.goal + 22, 0.6);
@@ -1484,7 +1611,7 @@ window.RoomScene = (() => {
       }
     } else if (COUPLE[scene.kind]) {
       updateCouple();
-    } else if (scene.kind === "banhmi" || scene.kind === "phone") {
+    } else if (scene.kind === "banhmi" || scene.kind === "phone" || scene.kind === "cards") {
       updateReactScene();
     } else if (scene.kind === "laptop") {
       updateLaptop();
@@ -1729,7 +1856,8 @@ window.RoomScene = (() => {
     scene.reason = reason; // "study": a high five because she finished a study round (its own line)
     scene.side = ngoc.x >= khanh.x ? 1 : -1;
     const gap = COUPLE[kind].gap;
-    const mid = Math.max(COUPLE_SPOT.min, Math.min(COUPLE_SPOT.max, Math.round((khanh.x + ngoc.x) / 2)));
+    const mid = Math.max(COUPLE_SPOT.min, 80 + gap / 2,
+      Math.min(COUPLE_SPOT.max, 168 - gap / 2, Math.round((khanh.x + ngoc.x) / 2)));
     scene.goal = Math.round(mid - (scene.side * gap) / 2); // Khánh's spot; hers is goal + side * gap
     return { ok: true };
   }
@@ -1752,6 +1880,12 @@ window.RoomScene = (() => {
     }
     if (scene.kind || !khanhFree()) return;
     const kind = pendingReacts[0];
+    if (kind === "hide") {
+      if (!bongFree() || !ngocFree()) return;
+      pendingReacts.shift();
+      startBongToy("paperBag");
+      return;
+    }
     if (kind === "answer") {
       pendingReacts.shift();
       startScene("phone", "khanh");
@@ -1762,6 +1896,9 @@ window.RoomScene = (() => {
     pendingReacts.shift();
     if (kind === "study") {
       startCouple("five", "study");
+    } else if (kind === "memory") {
+      startScene("cards");
+      scene.side = ngoc.x >= khanh.x ? 1 : -1;
     } else {
       // he brings the bánh mì over to where she stands (kept on the open floor)
       startScene("banhmi");
@@ -1772,7 +1909,21 @@ window.RoomScene = (() => {
 
   function updateReactScene() {
     const t = scene.timer;
-    if (scene.kind === "banhmi") {
+    if (scene.kind === "cards") {
+      if (scene.phase === "gather") {
+        const a = khanhWalkTo(124 - scene.side * 16, 0.6);
+        const b = ngocArrive(124 + scene.side * 16, 0.6);
+        if (a && b && !isCoveredByModal()) {
+          ngoc.dir = -scene.side;
+          scene.phase = "flip";
+          scene.timer = 0;
+          if (onInteractFn) onInteractFn("react", { kind: "memory" });
+        }
+      } else if (t === 121) {
+        spawnHeart(124, 110);
+        spawnSparkle(124, 120);
+      } else if (t >= 240) endScene(true);
+    } else if (scene.kind === "banhmi") {
       if (scene.phase === "gather") {
         const b = ngocArrive(scene.home, 0.6);
         const a = khanhWalkTo(scene.home - scene.side * 16, 0.6);
@@ -1854,7 +2005,13 @@ window.RoomScene = (() => {
       }
       return;
     }
-    if (kind === "five") {
+    if (kind === "earbuds") {
+      if (t % 36 === 1) spawnMusicNote(t % 72 === 1 ? khanh.x : ngoc.x, 120);
+    } else if (kind === "flower" && t === 95) {
+      spawnHeart(ngoc.x, 119);
+    } else if (kind === "plane" && t === 235) {
+      spawnSparkle(ngoc.x, 120);
+    } else if (kind === "five") {
       if (t === FIVE_CLAP) {
         const hx = khanh.x + s * 11;
         for (let i = 0; i < 4; i++) spawnSparkle(hx + (i - 1.5) * 3, khanh.y - 30 - (i % 2) * 3, i % 2 ? "#FFFFFF" : "#FFE066");
@@ -2340,6 +2497,20 @@ window.RoomScene = (() => {
     bong.timer++;
     if (bong.purr > 0) bong.purr--;
     const t = bong.toy;
+    if (t === "paperBag") {
+      if (bong.phase === "walk") {
+        if (bongWalkTo(124) && !isCoveredByModal()) {
+          bong.phase = "hide";
+          bong.state = "idle";
+          bong.timer = 0;
+          if (onInteractFn) onInteractFn("react", { kind: "hide" });
+        }
+      } else if (bong.phase === "hide") {
+        if (bong.timer % 80 === 25) spawnSparkle(bong.x + 10, bong.y - 20);
+        if (bong.timer >= 360) endBongToy(true);
+      } else if (bong.timer >= 80) endBongToy(true);
+      return;
+    }
     if (t === "meal") {
       // meal time: she sits at Khánh's side and begs (looks up at him, now and then paws at his knee) until it is over;
       // fed or not, she trots off happy when they finish
@@ -3391,6 +3562,12 @@ window.RoomScene = (() => {
     updateSecrets();
     startPendingOutfit();
     startPendingReact();
+    if (teaseWait > 0) {
+      if (!bedtime && frame % 60 === 0 && !isCoveredByModal()) teaseWait -= 60;
+    } else if (frame % 60 === 0 && scene.cooldown === 0 &&
+      !drag.active && !canMeal() && canStart("tease")) {
+      startScene("tease");
+    }
     khanh.walking = khanh.x !== khanhX0;
 
     updateBedHug();
@@ -4477,7 +4654,7 @@ window.RoomScene = (() => {
       paw: { idle: paw.idle, prints: paw.prints.map((p) => ({ ...p })) },
       bong: { mode: bong.mode, state: bong.state, spot: bong.spot, x: bong.x, y: bong.y, dir: bong.dir, toy: bong.toy, phase: bong.phase, inBox: bongInBox(), curled: bongCurledUp(), blink: bong.blink, look: bongLook() },
       bedHug: { ...bedHug },
-      scene: { kind: scene.kind, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
+      scene: { kind: scene.kind, surprise: scene.surprise, props: playProps(), askKiss: scene.kind === "tease" && scene.askKiss, phase: scene.phase, timer: scene.timer, who: scene.who, lap: scene.lap, flash: scene.flash, cooldown: scene.cooldown, seated: seated(), side: scene.side, combined: coupleCombined() },
       look: { khanh: khanhLook(), ngoc: ngocLook() },
       storm: { flash: storm.flash, next: storm.next },
       fishScare,
@@ -4516,6 +4693,11 @@ window.RoomScene = (() => {
     const walk = khanh.walking;
     if (khanh.mode === "scene") {
       const ph = scene.phase;
+      if (scene.kind === "tease") {
+        if (ph === "ask" || ph === "gather") return ["happy", { walk, request: scene.askKiss ? "kiss" : "hug", side: scene.side }];
+        return ph === "laugh" ? ["happy", {}] : ["kissed", { walk }];
+      }
+      if (scene.kind === "cards" && ph === "flip") return [scene.timer >= 120 ? "happy" : "pose", {}];
       if (scene.kind === "stroll") return ph === "gather" ? ["idle", { walk }] : ["hold", { walk }];
       if (scene.kind === "tea") {
         if (ph === "pour") return ["idle", { prop: "teapot" }];
@@ -4541,6 +4723,10 @@ window.RoomScene = (() => {
       }
       if (COUPLE[scene.kind] && ph !== "gather") {
         const t = scene.timer;
+        if (scene.kind === "plane") return t < 60 ? ["five", { side: scene.side }] : ["happy", {}];
+        if (scene.kind === "flower") return t < 125 ? ["five", { side: scene.side }] : ["happy", {}];
+        if (scene.kind === "bubbles") return ["happy", {}];
+        if (scene.kind === "earbuds") return ["idle", { sing: !!scene.surprise }];
         if (scene.kind === "five") return t < 60 ? ["five", { side: scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
         if (scene.kind === "pat") return ["pat", { side: scene.side }];
         if (scene.kind === "kiss") return t < KISS_AT ? ["idle", {}] : t < 80 ? ["kissed", {}] : ["happy", {}];
@@ -4608,6 +4794,15 @@ window.RoomScene = (() => {
   function ngocLook() {
     if (ngoc.mode === "scene") {
       const ph = scene.phase;
+      if (scene.kind === "tease") {
+        if (ph === "push" && scene.timer < 28) return ["happy", { push: -scene.side }];
+        if (ph === "dodge" && scene.timer <= 30) {
+          const hop = calmMotion() ? 0 : Math.round(3 * Math.abs(Math.sin(scene.timer * Math.PI / 15)));
+          return ["walk", { hop }];
+        }
+        return [ph === "laugh" ? "happy" : ph === "gather" ? "idle" : "shy", {}];
+      }
+      if (scene.kind === "cards" && ph === "flip") return [scene.timer >= 120 ? "happy" : "pose", {}];
       if (scene.kind === "stroll" && ph !== "gather") return ["hold", { walk: khanh.walking }];
       if (scene.kind === "tea" && ph === "drink") return ["idle", { prop: "mug", mug: teaMugs().ngoc, sip: teaSip(60) }];
       if ((scene.kind === "photo" && ph === "shoot") || (scene.kind === "mirror" && ph === "admire") || (scene.kind === "selfie" && ph === "shoot")) return ["pose", {}];
@@ -4629,6 +4824,10 @@ window.RoomScene = (() => {
       }
       if (COUPLE[scene.kind] && ph !== "gather") {
         const t = scene.timer;
+        if (scene.kind === "plane") return t >= 185 && t <= 250 ? ["five", { side: -scene.side }] : ["happy", {}];
+        if (scene.kind === "flower") return [t < 95 ? "idle" : "shy", {}];
+        if (scene.kind === "bubbles") return ["idle", { blow: t % 55 < 20, side: -scene.side }];
+        if (scene.kind === "earbuds") return [scene.surprise && !calmMotion() ? "dance" : "happy", {}];
         if (scene.kind === "five") return t < 60 ? ["five", { side: -scene.side, clap: t >= FIVE_CLAP }] : ["happy", {}];
         if (scene.kind === "pat") return ["patted", {}];
         if (scene.kind === "kiss") return t < 80 ? ["kiss", { side: -scene.side }] : ["shy", {}];
@@ -4725,6 +4924,147 @@ window.RoomScene = (() => {
       ctx.fillStyle = "rgba(255, 255, 255, " + (scene.flash * 0.06).toFixed(2) + ")";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
+  }
+
+  function drawPlayProps() {
+    const px = (x, y, w, h, color) => PixelSprites.px(ctx, x, y, w, h, color);
+    const ink = "#553346", white = "#FFFDF5", rose = "#EA5683", gold = "#FFD361";
+    const heart = (x, y) => {
+      px(x - 3, y - 2, 2, 1, rose);
+      px(x + 1, y - 2, 2, 1, rose);
+      for (let j = 0; j < 3; j++) px(x - 3 + j, y - 1 + j, 6 - 2 * j, 1, rose);
+    };
+    const t = scene.timer, s = scene.side;
+    if (scene.kind === "tease" && (scene.phase === "gather" || scene.phase === "ask")) {
+      // A tiny thought balloon follows him, with kiss marks or a heart in open arms.
+      const x = Math.round(khanh.x), y = khanh.y - 44;
+      px(x - 9, y - 5, 18, 11, ink);
+      px(x - 8, y - 6, 16, 13, ink);
+      px(x - 8, y - 4, 16, 9, white);
+      px(x - 7, y - 5, 14, 11, white);
+      px(x, y + 6, 3, 2, white);
+      if (scene.askKiss) {
+        px(x - 4, y - 2, 3, 2, rose);
+        px(x + 1, y - 2, 3, 2, rose);
+        px(x - 5, y, 10, 1, "#BD3C6B");
+        px(x - 3, y + 1, 6, 2, rose);
+      } else {
+        heart(x, y);
+        for (const d of [-1, 1]) {
+          px(x + d * 6, y - 2, 1, 5, "#C77D52");
+          px(x + d * 4 - 1, y + 2, 3, 2, "#F5C198");
+        }
+      }
+    }
+    if (scene.kind === "tease" && scene.phase === "push" && t >= 20 && t < 68 && !calmMotion()) {
+      // The little heart bounces back and lands on his hair.
+      const k = (t - 20) / 48;
+      heart(scene.home + s * (10 - 24 * k), khanh.y - 22 - 14 * k - 18 * Math.sin(Math.PI * k));
+    }
+    if (scene.kind === "tease" && scene.phase === "laugh") {
+      for (const [person, d] of [[ngoc, s], [khanh, -s]]) {
+        if (!calmMotion() && (t + d * 8) % 34 > 24) continue;
+        for (let i = 0; i < 4; i++) {
+          px(person.x + d * (10 + i), person.y - 32 - i, 2, 2, "#F19237");
+          px(person.x + d * (12 + i), person.y - 27, 2, 2, "#F19237");
+        }
+      }
+    }
+    if (scene.kind === "cards" && scene.phase === "flip") {
+      for (const d of [-1, 1]) {
+        const turn = t - (d < 0 ? 55 : 95);
+        const w = calmMotion() ? 6 : Math.min(6, 1 + Math.floor(Math.abs(turn) / 2));
+        const x = 124 + d * (t < 120 ? 15 : Math.max(6, 15 - Math.floor((t - 120) / 3)));
+        const y = t < 120 ? 108 : 105;
+        px(x - w, y, w * 2, 16, ink);
+        px(x - w + 1, y + 1, w * 2 - 2, 14, turn < 0 ? "#9581DF" : white);
+        if (w >= 5) {
+          if (turn >= 0) heart(x, y + 8);
+          else for (let j = 3; j <= 12; j += 4) px(x - 3, y + j, 6, 1, "#E8D9FF");
+        }
+      }
+    }
+    for (const p of playProps()) {
+      const x = Math.round(p.x), y = Math.round(p.y);
+      if (scene.kind === "bubbles") {
+        const r = p.r;
+        for (let dy = -r; dy <= r; dy++) {
+          const w = Math.round(Math.sqrt(r * r - dy * dy));
+          px(x - w, y + dy, 2 * w + 1, 1, "#89DCFF66");
+          for (const d of [-1, 1]) px(x + d * w, y + dy, 1, 1, dy < 0 ? white : "#92E6FA");
+        }
+        px(x - 2, y - r, 5, 1, white);
+        px(x - 2, y + r, 5, 1, "#FDAADB");
+        px(x - r + 2, y - 2, 2, 2, white);
+      } else if (scene.kind === "plane") {
+        if (scene.surprise) {
+          px(x - 8, y - 5, 16, 11, ink);
+          px(x - 7, y - 4, 14, 9, white);
+          for (let i = 0; i < 5; i++) for (const d of [-1, 1]) px(x + (6 - i) * d, y - 4 + i, 1, 1, "#E5ABA7");
+          heart(x, y + 1);
+        } else {
+          for (let j = -7; j <= 7; j++) {
+            const h = Math.round((7 - j) / 3);
+            px(x + j * p.dir, y - h, 1, h + 1, white);
+            px(x + j * p.dir, y + 1, 1, h, "#8AC5F3");
+          }
+          px(x - 5, y, 10, 1, "#597CA5");
+        }
+      } else if (scene.kind === "flower") {
+        if (!p.pinned) {
+          px(x, y, 1, 8, "#397741");
+          px(x - 3, y + 5, 3, 2, "#6CA757");
+        }
+        for (const [dx, dy] of [[0,-3],[3,0],[0,3],[-3,0]]) px(x + dx - 1, y + dy - 1, 3, 3, white);
+        px(x - 1, y - 1, 3, 3, "#FFB632");
+        if (scene.surprise) {
+          const k = calmMotion() ? 1 : Math.min(1, (t - scene.surpriseAt) / 80);
+          const bx = x + s * (8 + 32 * (1 - k)), by = y - 5 - (1 - k) * 18;
+          const w = calmMotion() || t % 16 < 8 ? 4 : 2;
+          px(bx - w, by - 2, w, 4, "#D574F1");
+          px(bx + 1, by - 2, w, 4, "#FA83BF");
+          px(bx, by - 1, 1, 4, ink);
+        }
+      } else if (scene.kind === "earbuds") {
+        for (const d of [-1, 1]) {
+          const ey = d === s ? ngoc.y - 22 : khanh.y - 23;
+          px(x + 5 * d - 1, ey - 1, 3, 3, white);
+          for (let j = 0; j < y - ey; j++) px(x + d * (5 - 4 * (j / (y - ey)) ** 2), ey + j, 1, 1, white);
+        }
+        px(x - 5, y - 5, 11, 13, ink);
+        px(x - 4, y - 4, 9, 11, scene.surprise ? gold : "#92E6FA");
+        px(x - 3, y - 3, 7, 4, ink);
+        for (let j = 0; j < 3; j++) {
+          const h = 1 + (calmMotion() ? 1 : (Math.floor(t / 10) + j) % 3);
+          px(x - 2 + 2 * j, y - h, 1, h, gold);
+        }
+        px(x - 1, y + 3, 3, 3, white);
+      }
+    }
+    if (scene.kind === "bubbles" && scene.phase === "act") {
+      const x = ngoc.x - 9 * s, y = ngoc.y - 21;
+      px(x, y + 3, 2, 7, rose);
+      px(x - 2, y - 3, 6, 7, "#B44276");
+      px(x - 1, y - 2, 4, 5, "#BAEFFE");
+    }
+  }
+
+  function drawPaperBag() {
+    const px = PixelSprites.px;
+    const x = Math.round(bong.x), y = bong.y;
+    const wiggle = calmMotion() ? 0 : Math.round(2 * Math.sin(bong.timer / 7));
+    px(ctx, x + 9, y - 6, 8, 3, "#EF9638");
+    px(ctx, x + 14, y - 11 + wiggle, 3, 6 - wiggle, "#E98935");
+    px(ctx, x + 14, y - 13 + wiggle, 3, 3, "#FFFBEF");
+    px(ctx, x - 11, y - 20, 22, 21, "#734331");
+    px(ctx, x - 10, y - 19, 20, 19, "#FFCB87");
+    px(ctx, x - 10, y - 19, 20, 4, "#DE9255");
+    px(ctx, x - 10, y - 15, 3, 15, "#EDA767");
+    for (const dx of [-4, 4]) {
+      px(ctx, x + dx - 2, y - 12, 5, 5, "#583A39");
+      if (bong.timer % 90 < 80) px(ctx, x + dx, y - 11, 2, 2, "#FFF9BA");
+    }
+    px(ctx, x - 1, y - 7, 3, 2, "#EC7884");
   }
 
   function render() {
@@ -4893,7 +5233,9 @@ window.RoomScene = (() => {
         })
       }]
       : [];
-    const bongSprite = onLap || inBoxNow
+    const bongSprite = bagHiding()
+      ? [{ y: bong.y, draw: drawPaperBag }]
+      : onLap || inBoxNow
       ? [] // drawn on her lap inside the bean-bag sprite / inside the box
       : onPerch
       ? [{ y: bong.y, draw: () => PixelSprites.drawBongCurled(ctx, bong.x, bong.y, frame, worn.bong, bong.purr) }]
@@ -4911,6 +5253,7 @@ window.RoomScene = (() => {
       .sort((a, b) => a.y - b.y)
       .forEach((c) => c.draw());
     drawButterfly();
+    drawPlayProps();
 
     // Thought bubble with a raindrop while Ngọc watches the rain from under the window
     if (ngoc.mode === "watch") {

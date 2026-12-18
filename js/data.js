@@ -154,13 +154,37 @@ window.GAME_DATA = {
   // Agent-written copy (section 20 of noi-dung-can-duyet.md).
   coupleActions: [
     { id: "five", name: "Đập tay", emoji: "🙌", level: 1 },
+    { id: "bubbles", name: "Thổi bong bóng", emoji: "🫧", level: 2 },
     { id: "pat", name: "Xoa đầu", emoji: "🤲", level: 3 },
+    { id: "plane", name: "Máy bay giấy", emoji: "🛩️", level: 4 },
     { id: "kiss", name: "Thơm má", emoji: "💋", level: 5 },
+    { id: "flower", name: "Tặng hoa", emoji: "🌼", level: 6 },
     { id: "slowdance", name: "Nhảy chậm", emoji: "💃", level: 8 },
+    { id: "earbuds", name: "Chung tai nghe", emoji: "🎧", level: 10 },
     { id: "backhug", name: "Ôm từ phía sau", emoji: "🫂", level: 12 },
     { id: "piggy", name: "Cõng em", emoji: "🎒", level: 16 }
   ],
   coupleLines: {
+    bubbles: [
+      "Em thổi đi, anh bắt cho. Ơ, dính kính anh rồi!",
+      "Thi xem ai thổi được quả to hơn ná.",
+      "Khoan, còn một quả đậu trên tóc em kìa."
+    ],
+    plane: [
+      "Chuyến này bay thẳng từ Hà Nội xuống chỗ em đấy.",
+      "Em đón hộ anh nhé, bên trong có thư.",
+      "Anh gấp hơi lệch. May mà nó vẫn bay về phía em."
+    ],
+    flower: [
+      "Đi qua hàng hoa thấy bông này, anh nghĩ ngay đến em.",
+      "Đứng yên tí, anh cài lên tóc cho.",
+      "Em cúi xuống một tí nào. Ừ, xinh rồi đấy."
+    ],
+    earbuds: [
+      "Tai bên này của em, đừng kéo anh đi xa quá ná.",
+      "Đợi đến điệp khúc nhé, đoạn này anh thích nhất.",
+      "Hôm nay em chọn bài đi, anh nghe cùng."
+    ],
     five: [
       "Đập tay cái nào! Hai đứa mình ngầu đấy.",
       "Bộp! Tay em bé tí mà đập đau phết ý.",
@@ -208,6 +232,8 @@ window.GAME_DATA = {
     { id: "smother", group: "Hai đứa", emoji: "😵", name: "Ngộp vì được ôm", hint: "Ôm anh liền mấy lần thật nhanh" },
     { id: "shy", group: "Hai đứa", emoji: "🙈", name: "Ngọc ngại ngùng", hint: "Chạm vào Ngọc ba lần thật nhanh" },
     { id: "readWait", group: "Hai đứa", emoji: "📖", name: "Đợi em đọc nốt trang", hint: "Chạm vào Ngọc lúc Ngọc đang đọc sách" },
+    { id: "dodge", group: "Hai đứa", emoji: "💨", name: "Chạy trước một bước", hint: "Lúc hai đứa đứng xa nhau ban ngày, xem Ngọc có chạy né anh không" },
+    { id: "push", group: "Hai đứa", emoji: "👐", name: "Lùi hai bước nhé", hint: "Đợi lúc Khánh chạy tới làm nũng mà Ngọc lại chìa hai tay ra" },
     { id: "stroll", group: "Hai đứa", emoji: "👫", name: "Dạo bước tay trong tay", hint: "Ghé phòng ban ngày và đợi một lát" },
     { id: "tea", group: "Hai đứa", emoji: "🍵", name: "Trà chiều", hint: "Có bàn trà, ghé phòng lúc 14–17 giờ" },
     { id: "beanbag", group: "Hai đứa", emoji: "🛋️", name: "Ngồi ghế lười cùng nhau", hint: "Đặt một chiếc ghế lười trong phòng" },
@@ -220,9 +246,13 @@ window.GAME_DATA = {
     { id: "sleepyPoke", group: "Hai đứa", emoji: "😴", name: "Chọc người đang ngủ", hint: "Ghé phòng sau 22 giờ" },
     { id: "bedHug", group: "Hai đứa", emoji: "🛏️", name: "Ôm nhau ngủ", hint: "Bấm “Ôm anh” lúc hai đứa đã đi ngủ" },
     { id: "c_five", group: "Cử chỉ thân mật", emoji: "🙌", name: "Đập tay", hint: "Giữ tay lên anh Khánh (cấp 1)" },
+    { id: "c_bubbles", group: "Cử chỉ thân mật", emoji: "🫧", name: "Thổi bong bóng", hint: "Giữ tay lên anh Khánh (cấp 2)" },
     { id: "c_pat", group: "Cử chỉ thân mật", emoji: "🤲", name: "Xoa đầu", hint: "Giữ tay lên anh Khánh (cấp 3)" },
+    { id: "c_plane", group: "Cử chỉ thân mật", emoji: "🛩️", name: "Máy bay giấy", hint: "Giữ tay lên anh Khánh (cấp 4)" },
     { id: "c_kiss", group: "Cử chỉ thân mật", emoji: "💋", name: "Thơm má", hint: "Giữ tay lên anh Khánh (cấp 5)" },
+    { id: "c_flower", group: "Cử chỉ thân mật", emoji: "🌼", name: "Tặng hoa", hint: "Giữ tay lên anh Khánh (cấp 6)" },
     { id: "c_slowdance", group: "Cử chỉ thân mật", emoji: "💃", name: "Nhảy chậm", hint: "Giữ tay lên anh Khánh (cấp 8)" },
+    { id: "c_earbuds", group: "Cử chỉ thân mật", emoji: "🎧", name: "Chung tai nghe", hint: "Giữ tay lên anh Khánh (cấp 10)" },
     { id: "c_backhug", group: "Cử chỉ thân mật", emoji: "🫂", name: "Ôm từ phía sau", hint: "Giữ tay lên anh Khánh (cấp 12)" },
     { id: "c_piggy", group: "Cử chỉ thân mật", emoji: "🎒", name: "Cõng em", hint: "Giữ tay lên anh Khánh (cấp 16)" },
     { id: "water", group: "Mỗi ngày", emoji: "🌱", name: "Tưới cây buổi sáng", hint: "Ghé phòng buổi sáng" },
@@ -231,6 +261,8 @@ window.GAME_DATA = {
     { id: "dinner", group: "Mỗi ngày", emoji: "🍲", name: "Cơm tối có nhau", hint: "Ghé phòng lúc cơm tối" },
     { id: "r_study", group: "Mỗi ngày", emoji: "📚", name: "Học xong đập tay", hint: "Học xong một lượt ngoại ngữ" },
     { id: "r_banhmi", group: "Mỗi ngày", emoji: "🥖", name: "Bánh mì ăn chung", hint: "Bán đắt hàng ở Quán Bánh Mì" },
+    { id: "r_hide", group: "Mỗi ngày", emoji: "🛍️", name: "Bông đòi chơi tiếp", hint: "Đạt 50 điểm ở Bông Trốn Tìm rồi quay về phòng lúc cả nhà còn thức" },
+    { id: "r_memory", group: "Mỗi ngày", emoji: "🃏", name: "Cặp thẻ cuối cùng", hint: "Ghép đủ tám cặp thẻ rồi về phòng trước giờ ngủ" },
     { id: "r_answer", group: "Mỗi ngày", emoji: "📱", name: "Anh đọc câu trả lời", hint: "Trả lời “Câu hỏi hôm nay”" },
     { id: "blink", group: "Bé Bông", emoji: "😽", name: "Bông chớp mắt chậm", hint: "Giữ tay lên Bông một lúc" },
     { id: "pickup", group: "Bé Bông", emoji: "🐈", name: "Bế Bông lên", hint: "Kéo Bông đi chỗ khác" },
@@ -245,6 +277,11 @@ window.GAME_DATA = {
     { id: "nightTrip", group: "Ngọc sợ ma", emoji: "🌙", name: "Nửa đêm có anh dậy cùng", hint: "Quá nửa đêm, để hai đứa ngủ yên một lúc trong phòng" },
     { id: "bedCheck", group: "Ngọc sợ ma", emoji: "🛏️", name: "Soi gầm giường", hint: "Ghé phòng lúc 10 giờ tối, khi hai đứa đi ngủ" },
     { id: "fright", group: "Ngọc sợ ma", emoji: "👻", name: "Con ma túi ni lông", hint: "Buổi tối, gõ khẽ vào cửa sổ ba lần liền" },
+    { id: "pop", group: "Bí mật", emoji: "🫧", name: "Mưa tim tí hon", hint: "Làm vỡ ba bong bóng trong cùng một lần thổi" },
+    { id: "airmail", group: "Bí mật", emoji: "💌", name: "Thư bay Hà Nội – Hải Phòng", hint: "Chạm vào máy bay giấy khi nó còn ở trên không" },
+    { id: "pollen", group: "Bí mật", emoji: "🦋", name: "Bướm tìm hoa", hint: "Chạm vào bông hoa khi anh vừa cài lên tóc em" },
+    { id: "duet", group: "Bí mật", emoji: "🎤", name: "Song ca lệch tông", hint: "Thử bấm máy nghe nhạc khi đang chung tai nghe" },
+    { id: "peek", group: "Bí mật", emoji: "🐾", name: "Lộ cái đuôi rồi!", hint: "Sau ván trốn tìm, chạm vào chiếc túi đang ngọ nguậy" },
     { id: "milestone", group: "Bí mật", emoji: "📸", name: "Ảnh tròn trăm ngày", hint: "Ngày tròn 100, 200, 300… ngày bên nhau, chạm vào chùm bóng bay" },
     { id: "monthCandle", group: "Bí mật", emoji: "🕯️", name: "Thổi nến tròn tháng", hint: "Ngày 11 hằng tháng, chạm vào dải ruy băng trên cửa sổ" },
     { id: "wish1111", group: "Bí mật", emoji: "✨", name: "Điều ước 11:11", hint: "Đúng 11:11 hoặc 22:22, chạm vào đồng hồ hay cửa sổ" },
@@ -300,6 +337,23 @@ window.GAME_DATA = {
   // four-corner dance starts. One line per secret, not said every time (app.js wantsLine).
   // Agent-written (section 23 of noi-dung-can-duyet.md).
   secretLines: {
+    dodge: ["Ơ kìa, chân ngắn mà chạy nhanh thế!", "Anh còn chưa kịp giơ tay cơ mà.", "Thôi anh đứng đây. Sao em cứ quay lại cười anh thế?"],
+    push: ["Rồi rồi, anh lùi hai bước đây. Đủ chưa em?", "Tay bé tí mà đẩy anh đi rõ xa.", "Thôi, anh xin thua. Đừng cười anh nữa mà."],
+    pop: [
+      "Ơ, em làm mưa tim luôn rồi kìa!"
+    ],
+    airmail: [
+      "Thư có mỗi một dòng thôi. Anh nhớ em."
+    ],
+    pollen: [
+      "Có bạn cũng thích hoa của em này."
+    ],
+    duet: [
+      "Anh hát sai nhịp thì em cứ hát tiếp ná."
+    ],
+    peek: [
+      "Bông ơi, em giấu được đầu mà quên mất đuôi kìa."
+    ],
     party: [
       "Ơ, ai bật nhạc thế? Thôi kệ, nhảy đi em!",
       "Tiệc bí mật của nhà mình đấy, Bông cũng nhảy kìa.",
@@ -398,6 +452,16 @@ window.GAME_DATA = {
     ]
   },
   reactLines: {
+    hide: [
+      "Ơ, Bông đâu rồi em? Cái túi kia tự đi được à?",
+      "Anh đếm đến ba nhé. Bông trốn đi!",
+      "Vừa chơi xong mà có đứa muốn chơi tiếp kìa."
+    ],
+    memory: [
+      "Em giữ một lá, anh giữ một lá. Lần sau gặp mình ghép lại.",
+      "Còn một cặp nữa này, em lật cùng anh nhé.",
+      "Hai đứa chọn cùng một hình luôn."
+    ],
     study: [
       "Học xong rồi à? Giỏi cực, đập tay cái nào!",
       "Hôm nay em chăm thế, ngầu đấy.",
