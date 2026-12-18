@@ -1297,7 +1297,7 @@ document.addEventListener("DOMContentLoaded", () => {
       state.dailyInteractions.hugCount++;
       lastHugTime = now;
       saveState();
-      speech = "Cái ôm chào ngày mới nè! Chúc em một ngày thật vui nha 🤗";
+      speech = "Ôm chào ngày mới đây. Hôm nay vui nhé em.";
       addRewards(12, 3);
     } else if (hCount < 3) {
       if (elapsed > 60000) {
@@ -1305,17 +1305,17 @@ document.addEventListener("DOMContentLoaded", () => {
         lastHugTime = now;
         saveState();
         const lines = [
-          "Ôm cái cho đỡ mệt nào. Hôm nay mọi chuyện ổn chứ em? 🤗",
-          "Nạp xíu năng lượng rồi làm việc tiếp nha Ngọc!",
-          "Đứng yên anh ôm cái nào, lúc nào rảnh nhắn tin cho anh nha."
+          "Ôm cái cho đỡ mệt nào. Hôm nay ổn không em?",
+          "Nạp tí sức rồi làm tiếp ná Ngọc.",
+          "Đứng yên anh ôm cái nào, rảnh thì nhắn anh ná."
         ];
         speech = pickRandom(lines).item;
         addRewards(4, 1);
       } else {
         const quickLines = [
-          "Vừa ôm xong mà, nhớ anh đến thế cơ à? 🥰",
-          "Ôm thêm cái nữa nè, đứng yên một lát cho ấm nào!",
-          "Vẫn đang ôm em đây mà, đừng lo nha."
+          "Vừa ôm xong mà, nhớ anh đến thế cơ à?",
+          "Ôm thêm cái nữa đây, đứng yên một lát cho ấm.",
+          "Vẫn đang ôm em đây cơ mà."
         ];
         speech = pickRandom(quickLines).item;
         // 0 XP / 0 Candy on quick spam
@@ -1323,10 +1323,10 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       // 4th hug or more today: strictly 0 XP & 0 Candy
       const limitLines = [
-        "Hôm nay ôm nhiều thế cơ à, định cày thân mật đấy à? Đừng hòng nhé, nhưng mà anh vẫn thích được em ôm 🥰",
-        "Ôm em bao nhiêu lần cũng không chán, nhưng hôm nay hết điểm thân mật rồi đó nha cô nương 😜",
-        "Vẫn đang ôm em đây mà, thích nhõng nhẽo rồi đúng không?",
-        "Mỗi ngày được ôm em thế này là anh vui cả ngày rồi."
+        "Ôm nhiều thế, định cày thân mật đấy à? Đừng hòng ná, mà anh vẫn thích.",
+        "Ôm mấy lần anh cũng không chán, mà hôm nay hết điểm thân mật rồi đấy.",
+        "Lại thích nhõng nhẽo rồi đúng không?",
+        "Được ôm em thế này là anh vui cả ngày rồi ý."
       ];
       speech = pickRandom(limitLines).item;
       // 0 XP / 0 Candy
@@ -1596,11 +1596,11 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (who === "mck_vinyl") {
         AudioManager.playVinylChill();
         const vinylQuotes = [
-          "Đang bật Album 99% MCK cực chill cho em nghe cùng nè 💕",
-          "'Chìm Sâu' cùng em mỗi ngày là điều tuyệt vời nhất của anh 💖",
-          "Nghe nhạc cùng bé Ngọc thì bài nào cũng thành tình ca ngọt ngào ✨",
-          "Giai điệu 99% này là dành riêng cho công chúa Sún đó nha 🎶",
-          "Baby gọi cho anh mỗi khi em thấy không vui... có anh đây rồi! 💕"
+          "Anh bật 99% rồi đấy, nghe cùng anh đi.",
+          "Nghe 'Chìm Sâu' cùng em là anh thích cực.",
+          "Nghe với em thì bài nào cũng hay ý.",
+          "Bài này anh để riêng cho Sún ná.",
+          "Lúc nào không vui cứ gọi anh, anh đây."
         ];
         const { item } = pickRandom(vinylQuotes);
         showSpeech("Anh Khánh 🎵", item);

@@ -311,55 +311,55 @@ window.GAME_DATA = {
     },
     greet: {
       days: [
-        "Tròn {n} ngày rồi đấy em ơi! Cảm ơn em đã ở bên anh từng ấy ngày 💞",
-        "{n} ngày bên nhau rồi… nhanh thật đấy. Mình chụp một tấm kỷ niệm nhé? Chạm vào chùm bóng bay ấy 🎈",
-        "Hôm nay là ngày thứ {n} của hai đứa. Anh vẫn thương em như ngày đầu, à không, nhiều hơn 💞"
+        "Tròn {n} ngày rồi đấy em ơi! Cảm ơn em đã ở bên anh từng ấy ngày.",
+        "{n} ngày rồi… nhanh thật đấy. Mình chụp một tấm ná? Chạm vào chùm bóng bay ý.",
+        "Hôm nay là ngày thứ {n} của hai đứa. Anh thương em cực, hơn cả ngày đầu."
       ],
       month: [
-        "Tròn {n} tháng rồi em ơi 🕯️ Anh có cái bánh nhỏ cho em đấy, chạm vào dải ruy băng trên cửa sổ nhé!",
-        "Hôm nay mình tròn {n} tháng đấy, nhớ không? Anh nhớ 💕",
-        "{n} tháng bên nhau rồi. Cảm ơn em vì tháng nào cũng có em 🕯️"
+        "Tròn {n} tháng rồi em ơi. Anh có cái bánh nhỏ, chạm vào dải ruy băng trên cửa sổ ná!",
+        "Hôm nay mình tròn {n} tháng đấy, nhớ không? Anh nhớ nhé.",
+        "{n} tháng rồi đấy. Cảm ơn em vì tháng nào cũng có em."
       ]
     },
     milestone: [
-      "Tròn {n} ngày rồi đấy, nhanh ghê 💞",
-      "Để lát nữa mình chụp ảnh kỷ niệm {n} ngày nhé 📸",
-      "{n} ngày… anh vẫn muốn thêm nhiều trăm ngày nữa 💞"
+      "Tròn {n} ngày rồi đấy, nhanh ghê em nhỉ.",
+      "Lát nữa mình chụp ảnh {n} ngày ná.",
+      "{n} ngày… anh vẫn muốn thêm nhiều trăm ngày nữa cơ."
     ],
     monthTap: [
-      "Tròn {n} tháng rồi đấy em 💕",
-      "Mai anh mang bánh tròn {n} tháng cho em nhé 🕯️",
-      "{n} tháng rồi… anh nhớ từng tháng một đấy 💕"
+      "Tròn {n} tháng rồi đấy em.",
+      "Mai anh mang bánh tròn {n} tháng cho em ná.",
+      "{n} tháng rồi… tháng nào anh cũng nhớ đấy."
     ],
     selfie: [
-      "Nào, nhìn vào đây! Kỷ niệm {n} ngày, cười lên nào 📸",
-      "Một, hai, ba… {n} ngày bên nhau! 📸💞",
-      "Chụp thêm tấm nữa nhé, tấm này để dành lúc nhớ em 📸"
+      "Nè, nhìn vào đây! {n} ngày rồi, cười lên nào.",
+      "Một, hai, ba… {n} ngày bên nhau!",
+      "Chụp thêm tấm nữa ná, tấm này để lúc nhớ em."
     ],
     candle: [
-      "Tròn {n} tháng rồi, ước một điều rồi thổi nến đi em 🕯️",
-      "Bánh nhỏ thôi nhưng là của hai đứa. Ước đi em 🕯️",
-      "Nhắm mắt lại, ước gì đi, anh đứng đây chờ 🕯️"
+      "Tròn {n} tháng rồi, ước một điều rồi thổi nến đi em.",
+      "Bánh bé thôi mà là của hai đứa, ước đi em.",
+      "Nhắm mắt lại ước đi, anh đứng đây đợi."
     ],
     wish: [
-      "{t} rồi kìa em! Nhắm mắt lại, ước một điều đi ✨",
-      "Giờ đẹp thế này thì phải ước chứ! Mình cùng ước nhé ✨",
-      "{t}… nhanh lên em, ước đi kẻo hết phút mất ✨"
+      "{t} rồi kìa em! Nhắm mắt lại, ước một điều đi.",
+      "Giờ đẹp thế này thì phải ước chứ, mình cùng ước ná.",
+      "{t}… nhanh lên em, ước đi kẻo hết phút đấy."
     ],
     wishAsleep: [
-      "…ừm… {t} à… anh ước… em ngủ thật ngon… 😴",
-      "…ước rồi… mai anh kể… ngủ đi em… 😴",
-      "…{t}… điều anh ước… đang nằm ngay bên cạnh rồi… 😴"
+      "…ừm… {t} à… anh ước… em ngủ thật ngon…",
+      "…ước rồi… mai anh kể ná… ngủ đi em…",
+      "…{t}… điều anh ước… đang nằm ngay cạnh rồi ý…"
     ],
     cuoi: [
-      "Trăng tròn kìa em, thấy chú Cuội ngồi gốc cây đa chưa? 🌕",
-      "Chú Cuội lại ngồi gốc đa rồi kìa… chắc chú cũng đang nhớ ai đấy 🌕",
-      "Nhìn kỹ mà xem, có cả cây đa với chú Cuội trên trăng đấy 🌕"
+      "Trăng tròn kìa em, thấy chú Cuội ngồi gốc đa chưa?",
+      "Chú Cuội lại ngồi gốc đa kìa… chắc chú cũng đang nhớ ai ý.",
+      "Nhìn kỹ mà xem, có cả cây đa với chú Cuội đấy."
     ],
     cuoiAsleep: [
-      "…trăng tròn à… chú Cuội… chào chú… 😴",
-      "…ừm… trăng sáng thế… có chú Cuội trông cho rồi… ngủ đi em… 😴",
-      "…cây đa… chú Cuội… mai anh kể em nghe… 😴"
+      "…trăng tròn à… chú Cuội… chào chú…",
+      "…ừm… trăng sáng thế… chú Cuội trông cho rồi… ngủ đi em…",
+      "…cây đa… chú Cuội… mai anh kể em nghe ná…"
     ]
   },
   // Daily routines in the room (room.js: Ngọc waters the plant in the morning, brings Khánh tea at his laptop in the
@@ -906,12 +906,14 @@ window.GAME_DATA = {
       title: "Thư 1: Ngày 11/02 & ấn tượng đầu tiên",
       unlockLevel: 1,
       unlockDesc: "Mở sẵn từ ngày đầu như lời chào mừng",
-      body: `Hồi mới quen nhau hôm 11/02 trên Facebook Dating, ấn tượng đầu tiên của anh là em hiền, ít nói và có vẻ hay ngại. Nhưng càng nói chuyện, anh càng nhận ra đằng sau sự rụt rè đó là một cô gái rất chân thành, thật thà và biết để ý đến cảm xúc của người khác.
+      body: `Gửi Cục ba rọi của anh,
 
-Anh nhớ những hôm em chủ động nhắn tin hỏi han chuyện công việc, rồi lúc nào cũng dặn anh phải ăn uống đúng giờ, giữ sức khỏe. Những sự quan tâm bình dị, nhỏ xíu ấy lại là điều làm anh nhớ mãi.
+Hồi mới biết em hôm 11/02 trên Facebook Dating, anh thấy em hiền, ít nói, hình như hay ngại nữa. Càng nói chuyện anh càng thấy đằng sau cái vẻ rụt rè ý là một cô gái rất chân thành, thật thà, biết để ý đến cảm xúc người khác.
 
-Cảm ơn em vì từ ngày ấy đến giờ vẫn kiên nhẫn ở lại trò chuyện cùng một đứa đôi lúc hơi khô khan và ít nói lời hoa mỹ như anh.`,
-      sign: "— Khánh (Hà Nội) —"
+Anh vẫn nhớ những hôm em chủ động nhắn hỏi công việc của anh, rồi lúc nào cũng dặn ăn đúng giờ, giữ sức. Mấy điều nhỏ xíu thế thôi mà anh nhớ mãi đấy.
+
+Cảm ơn em vì đến giờ vẫn kiên nhẫn ngồi nói chuyện với một đứa lúc khô khan, chẳng nói được mấy câu hay ho như anh.`,
+      sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
     },
     {
       id: "letter_2",
@@ -919,12 +921,14 @@ Cảm ơn em vì từ ngày ấy đến giờ vẫn kiên nhẫn ở lại trò 
       unlockLevel: 4,
       reqHugs: 5,
       unlockDesc: "Đạt Cấp 4 thân mật & ôm anh ít nhất 5 lần",
-      body: `Có lần em đùa bảo với anh rằng em là "trẻ không có kẹo", vì người ta hay nói đứa trẻ nào hiểu chuyện thì thường chịu nhiều thiệt thòi nhất. Nghe em nói câu đấy, anh vừa thấy buồn cười nhưng vừa thấy thương nhiều hơn.
+      body: `Cục ba rọi ơi,
 
-Anh biết tính em sống tình cảm, lúc nào cũng sợ làm phiền người xung quanh, có chuyện gì buồn hay mệt mỏi cũng hay nén lại một mình rồi tự gánh lấy. Nhưng em nhớ này: ở cạnh anh, em không cần phải cố gồng mình làm một người lớn hiểu chuyện đâu.
+Có lần em đùa bảo em là "trẻ không có kẹo", vì đứa nào hiểu chuyện thì hay chịu thiệt. Anh nghe mà vừa buồn cười vừa thương em cực.
 
-Thích gì cứ nói, mệt cứ than, muốn nhõng nhẽo hay bắt nạt anh một chút cũng chẳng sao cả. Kẹo ở ngoài đời có thể khó kiếm, nhưng trong góc nhỏ này và trong lòng anh, kẹo lúc nào cũng để sẵn dành riêng cho em.`,
-      sign: "— Khánh —"
+Anh biết em sống tình cảm, lúc nào cũng sợ làm phiền người khác, buồn hay mệt cũng tự ôm lấy một mình. Nhưng nhớ này: ở cạnh anh, em không phải gồng lên làm người lớn hiểu chuyện đâu.
+
+Thích gì cứ nói, mệt cứ than, muốn nhõng nhẽo hay bắt nạt anh một tí cũng được. Kẹo ngoài đời khó kiếm, chứ trong góc nhỏ này, với trong lòng anh, lúc nào cũng để dành cho em ná.`,
+      sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
     },
     {
       id: "letter_3",
@@ -932,12 +936,14 @@ Thích gì cứ nói, mệt cứ than, muốn nhõng nhẽo hay bắt nạt anh 
       unlockLevel: 8,
       reqDecor: 3,
       unlockDesc: "Đạt Cấp 8 thân mật & sắm ít nhất 3 món đồ phòng",
-      body: `Anh ở Hà Nội, em ở Hải Phòng. Hơn 100 cây số không hẳn là quá xa, nhưng những ngày cả hai đứa đều bận rộn với công việc thì cũng chỉ biết nhìn màn hình điện thoại nhắn vài ba tin hỏi thăm nhau.
+      body: `Gửi Ngọc của anh,
 
-Nhiều lúc tan làm về, đi giữa đường phố Hà Nội đông đúc, anh lại tự hỏi không biết bên Hải Phòng lúc này em đã tan ca chưa, đi đường có an toàn không, hay lại đang lượn lờ đâu đó.
+Anh ở Hà Nội, em ở Hải Phòng. Hơn trăm cây số không hẳn là xa, mà những hôm hai đứa đều bận thì cũng chỉ biết nhìn màn hình, nhắn vài câu hỏi thăm.
 
-Mỗi lần sắp xếp được công việc để chạy xe xuống Hải Phòng gặp em, được nghe em dẫn đi ăn bánh đa cua Lạch Tray, cuốn Thủy Nguyên, hay ngồi uống cốc trà cúc ấm nóng, anh đều thấy mọi mệt mỏi của chuyến đi tan biến hết. Khoảng cách địa lý có thể là thử thách, nhưng chỉ cần hai đứa cùng hướng về nhau thì chẳng có con đường nào là xa cả.`,
-      sign: "— Khánh —"
+Nhiều hôm tan làm, đi giữa phố đông, anh cứ nghĩ không biết bên ý em tan ca chưa, đi đường có ổn không, hay lại đang lượn đâu đó.
+
+Lần nào xuống được Hải Phòng, được em dẫn đi ăn bánh đa cua Lạch Tray, cuốn Thủy Nguyên, ngồi uống cốc trà cúc nóng, là anh hết mệt luôn. Xa thì có xa, nhưng hai đứa cứ hướng về nhau là được, em nhỉ.`,
+      sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
     },
     {
       id: "letter_4",
@@ -945,12 +951,14 @@ Mỗi lần sắp xếp được công việc để chạy xe xuống Hải Phò
       unlockLevel: 12,
       reqJars: 8,
       unlockDesc: "Đạt Cấp 12 thân mật & mở Lọ lời nhắn ít nhất 8 lần",
-      body: `Anh thích nhất là những lúc em thoải mái trêu đùa anh. Hỏi ăn cơm chưa thì trả lời nhây, đi đường thì cứ bảo "tôi bay mà" làm anh ngồi từ xa mà cứ phải dặn đi chậm lại mãi.
+      body: `Cục ba rọi ơi,
 
-Nhưng anh cũng biết, em là đứa ngoài mặt thì cười đùa thế thôi chứ trong đầu hay suy nghĩ linh tinh lắm. Đôi khi một chuyện nhỏ xíu cũng làm em để tâm rồi tự buồn một mình.
+Anh thích nhất những lúc em thoải mái trêu anh. Hỏi ăn cơm chưa thì trả lời nhây, dặn đi đường thì bảo "tôi bay mà", làm anh ở xa cứ phải dặn mãi.
 
-Anh không phải kiểu người khéo ăn khéo nói, tính anh thẳng thắn và ghét sự giả dối. Nhưng một khi anh đã chọn ở bên cạnh em, thì mọi buồn vui, lo lắng của em anh đều muốn san sẻ. Có chuyện gì cứ trút hết vào anh, lúc nào anh cũng đứng về phía em mà.`,
-      sign: "— Khánh —"
+Nhưng anh cũng biết, ngoài mặt em cười thế thôi chứ trong đầu hay nghĩ ngợi lắm. Có khi một chuyện bé tí cũng để em buồn một mình.
+
+Anh không khéo ăn khéo nói, tính lại thẳng, ghét giả dối. Nhưng anh đã chọn ở cạnh em thì vui buồn gì của em anh cũng muốn nghe. Có gì cứ trút hết sang anh, anh đứng về phía em mà.`,
+      sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
     },
     {
       id: "letter_5",
@@ -958,12 +966,14 @@ Anh không phải kiểu người khéo ăn khéo nói, tính anh thẳng thắn
       unlockLevel: 18,
       reqDecor: 8,
       unlockDesc: "Đạt Cấp 18 thân mật & sắm trọn bộ 8 món trang trí phòng",
-      body: `Nếu em đang mở được lá thư này, chắc hẳn em đã gắn bó với góc nhỏ này rất nhiều ngày rồi, và căn phòng của chúng mình cũng đã có đủ ấm áp với bé Bông, chiếc giường nệm, bàn trà cúc và những món đồ nhỏ xinh.
+      body: `Gửi Cục ba rọi của anh,
 
-Anh tự tay làm cái app nhỏ này, ngồi vẽ từng nét áo polo đen, góc phòng quen thuộc, cành hoa phượng đỏ ngoài cửa sổ Hải Phòng, chỉ với một mong muốn giản dị: mỗi khi em đi làm về mệt mỏi, hay những lúc không có anh ở bên, em mở góc này lên sẽ cảm thấy lòng mình được an yên một chút.
+Em mở được lá thư này chắc là đã gắn bó với góc nhỏ này lâu rồi đấy, phòng của hai đứa cũng ấm hẳn lên, có Bông, có giường, có bàn trà cúc với mấy món nhỏ xinh.
 
-Cảm ơn em vì đã đến bên anh, cho anh một người để nhớ mỗi ngày, một lý do để cố gắng hơn trong cuộc sống. Dù sau này có thế nào, anh vẫn luôn ở đây làm điểm tựa vững chãi cho em. Chúc Sún của anh luôn bình an và mỉm cười thật nhiều nhé.`,
-      sign: "— Khánh (Hà Nội) —"
+Anh tự làm cái app này, ngồi vẽ từng tí: áo polo đen, góc phòng, cành phượng ngoài cửa sổ Hải Phòng. Anh chỉ mong đi làm về mệt, hay lúc không có anh ở cạnh, em mở ra thì thấy lòng nhẹ đi một chút.
+
+Cảm ơn em đã đến, để anh có người mà nhớ mỗi ngày. Anh không muốn hứa nhiều, chỉ mong em cứ nhìn anh của bây giờ, từng ngày một. Sún của anh bình an, cười nhiều ná.`,
+      sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
     },
     {
       id: "letter_6",
@@ -1180,25 +1190,25 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
   // Khánh's lines for the wall calendar (tap it). {days} = days left. Agent-written copy: the owner should proofread it.
   meetLines: {
     far: [
-      "Còn {days} ngày nữa là gặp em rồi, anh đếm từng ngày luôn đó 📅",
-      "{days} ngày nữa thôi, em nhớ ăn uống đầy đủ để gặp anh thật xinh nha 💕",
-      "Lịch trên tường còn {days} ngày, sáng nào anh cũng gạch thêm một ô ✏️"
+      "Còn {days} ngày nữa là gặp em rồi, anh đếm từng ngày đấy.",
+      "{days} ngày nữa thôi, em nhớ ăn uống đầy đủ ná.",
+      "Lịch còn {days} ngày, sáng nào anh cũng gạch một ô."
     ],
     soon: [
-      "Chỉ còn {days} ngày nữa thôi! Em muốn đi ăn gì để anh tìm trước nè? 🍜",
-      "Tuần này gặp nhau rồi, Bông còn hồi hộp hơn cả anh 🐱",
-      "{days} ngày nữa thôi, anh bắt đầu thấy nôn nao rồi đó 💓"
+      "Còn có {days} ngày thôi! Em muốn ăn gì để anh tìm trước nào?",
+      "Tuần này gặp nhau rồi, anh hồi hộp hơn cả Bông ý.",
+      "{days} ngày nữa, anh bắt đầu nôn nao rồi đấy."
     ],
     tomorrow: [
-      "Mai gặp nhau rồi! Tối nay ngủ sớm nha em 😴💕",
-      "Chỉ còn một đêm nữa thôi, anh hồi hộp không ngủ được luôn 🙈"
+      "Mai gặp nhau rồi! Tối nay ngủ sớm ná em.",
+      "Còn một đêm nữa thôi, anh hồi hộp không ngủ được. Đừng cười anh."
     ],
     today: [
-      "Hôm nay gặp nhau rồi! Đi đường cẩn thận, tới nơi nhắn anh liền nha 💕",
-      "Hà Nội ↔ Hải Phòng hôm nay chỉ còn 0 km thôi ✨"
+      "Hôm nay gặp nhau rồi! Đi đường cẩn thận, đến nơi nhắn anh ná.",
+      "Hà Nội với Hải Phòng hôm nay chẳng còn cây số nào nữa."
     ],
     banner: "💕 Hôm nay hai đứa gặp nhau rồi! Hà Nội ↔ Hải Phòng chỉ còn 0 km ✨",
-    greeting: "Hôm nay gặp nhau rồi nè! Đi đường nhớ cẩn thận, tới nơi nhắn anh liền nha 💕"
+    greeting: "Hôm nay gặp nhau rồi! Chắc anh đang cố tỏ ra bình tĩnh đấy. Đến nơi nhắn anh ná."
   },
 
   specialDays: {
@@ -1210,14 +1220,14 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       music: "tet",
       giftCandy: 88,
       banner: "🧧 Năm mới rồi! Chúc Sún năm mới bình an, luôn xinh xắn và bớt ngọng nha 🌸",
-      speech: "Năm mới chúc Ngọc luôn vui vẻ, nhiều sức khỏe, mọi điều thuận lợi và bớt bắt nạt anh lại nhé! 😂 Lì xì cho em +88 🍬 đầu năm lấy may nè! 🧧",
+      speech: "Năm mới chúc Ngọc vui, khỏe, mọi chuyện thuận lợi, và bớt bắt nạt anh ná. Lì xì cho em +88 🍬 lấy may đây.",
       quotes: [
-        "Tết bên Hải Phòng lạnh không em? Ra đường nhớ mặc áo ấm vào nha 🌸",
-        "Năm mới bớt bắt nạt anh lại nhé!",
-        "Bé Bông cũng chúc chị Ngọc năm mới ăn ngoan chóng lớn, ngoan ngoãn nha 🐱",
-        "Đợi mấy hôm nữa anh phi từ Hà Nội xuống Hải Phòng lì xì trực tiếp cho em nha! 🧧",
-        "Năm mới chúc hai đứa mình luôn gắn bó, cùng nhau cố gắng nha em 💕",
-        "Năm mới chúc em luyện nói chuẩn L với N nha, hết Tết là không được nói ngọng nữa đâu 👒"
+        "Tết bên Hải Phòng lạnh không em? Ra đường nhớ mặc ấm đấy.",
+        "Năm mới bớt bắt nạt anh đi ná.",
+        "Bông cũng chúc chị Ngọc năm mới ăn ngoan đấy.",
+        "Đợi anh xuống Hải Phòng lì xì tận tay ná.",
+        "Năm mới hai đứa mình cứ cùng nhau cố gắng, từng ngày một.",
+        "Năm mới luyện L với N cho chuẩn đi nhé, anh đợi đấy."
       ]
     },
     ngoc: {
@@ -1229,7 +1239,7 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       music: "birthday",
       giftCandy: 50,
       banner: "🎂 Chúc mừng sinh nhật Ngọc (15/04)! Hôm nay em là nhất! 🎉",
-      speech: "Chúc mừng sinh nhật em nhé (15/04)! Thêm tuổi mới chúc Ngọc luôn vui vẻ, mạnh khỏe, bớt suy nghĩ linh tinh. Hôm nay không cần làm 'trẻ hiểu chuyện' nữa, thích gì cứ bảo anh nha! Tặng em +50 🍬 trong hũ trước nè 🎂"
+      speech: "Sinh nhật vui vẻ ná Cục ba rọi (15/04). Tuổi mới vui, khỏe, bớt nghĩ linh tinh. Hôm nay không phải hiểu chuyện đâu, thích gì cứ bảo anh. Anh bỏ trước +50 🍬 vào hũ cho em rồi."
     },
     khanh: {
       speaker: "Anh Khánh 🎂",
@@ -1240,7 +1250,7 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       music: "birthday",
       giftCandy: 30,
       banner: "🎂 Hôm nay 01/06 — Sinh nhật anh Khánh!",
-      speech: "Hôm nay sinh nhật anh nè! Sinh đúng ngày Quốc tế Thiếu nhi luôn. Tặng em +30 🍬 mừng sinh nhật anh cùng bé Bông nha! 🎂"
+      speech: "Hôm nay sinh nhật anh đấy, đúng ngày Quốc tế Thiếu nhi luôn, đừng cười. Tặng em +30 🍬 ăn mừng cùng Bông ná."
     },
     anniversary: {
       speaker: "Anh Khánh 💕",
@@ -1251,7 +1261,7 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       music: "anniversary",
       giftCandy: 50,
       banner: "💕 Kỷ niệm ngày 11/02 — Ngày đầu hai đứa mình quen nhau! ✨",
-      speech: "Hôm nay lại tới 11/02 rồi nè! Tính từ ngày đầu nói chuyện trên Facebook Dating tới giờ cũng được {days} ngày rồi đó. Tặng em +50 🍬 với cả cái ôm thật chặt nha! 💕"
+      speech: "Lại đến 11/02 rồi em nhỉ. Từ ngày đầu nói chuyện trên Facebook Dating đến giờ được {days} ngày rồi đấy. Cảm ơn em nhé. Tặng em +50 🍬 với một cái ôm thật chặt."
     },
     noel: {
       speaker: "Anh Khánh 🎄",
@@ -1263,14 +1273,14 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       music: "noel",
       giftCandy: 60,
       banner: "🎄 Giáng Sinh an lành! Chúc Ngọc có một mùa Noel ấm áp và ngập tràn niềm vui ❄️",
-      speech: "Giáng Sinh an lành nha em yêu! Trời mùa đông lạnh lắm, ra đường nhớ quàng khăn ấm vào nhé. Anh tặng Ngọc hộp quà Giáng Sinh +60 🍬 ngọt ngào nè! 🎁🎄",
+      speech: "Giáng Sinh an lành ná em. Lạnh đấy, ra đường nhớ quàng khăn vào. Anh tặng em hộp quà +60 🍬 đây.",
       quotes: [
-        "Noel này bên Hải Phòng lạnh không em? Ra đường nhớ mặc áo phao dày với quàng khăn ấm nhé 🧣",
-        "Ước gì Noel này được ở cạnh nắm tay em đi dạo Nhà thờ lớn Hải Phòng nhỉ 🎄",
-        "Bé Bông cũng được đội mũ ông già Noel đỏ chót nè, trông yêu chưa! 🎅🐱",
-        "Giáng Sinh ấm áp nha cô gái nhỏ của anh 💕",
-        "Noel năm nay dù hai đứa ở hai thành phố nhưng trái tim anh lúc nào cũng hướng về em ✨",
-        "Cây thông Noel trong phòng sáng đèn lung linh ghê, chúc Ngọc lúc nào cũng rạng rỡ nha 🌟"
+        "Noel này Hải Phòng lạnh không em? Nhớ mặc áo phao với quàng khăn đấy.",
+        "Ước gì Noel này được nắm tay em đi dạo Nhà thờ lớn Hải Phòng.",
+        "Bông cũng đội mũ ông già Noel rồi kìa, yêu chưa.",
+        "Giáng Sinh ấm áp ná em.",
+        "Hai đứa hai thành phố mà anh vẫn nghĩ về em suốt đấy.",
+        "Cây thông sáng đèn đẹp ghê, em nhỉ."
       ]
     },
     // Vietnamese holidays (added 2026-11-24). Agent-written copy: the owner should proofread it.
@@ -1283,13 +1293,13 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       xp: 30,
       giftCandy: 40,
       banner: "💝 Valentine 14/02 — Chúc cô gái nhỏ của anh một ngày ngọt hơn cả socola! 🍫",
-      speech: "Valentine vui vẻ nha em! Hôm nay anh chưa ở cạnh được thì gửi tạm hộp socola +40 🍬 vào hũ trước, gặp nhau anh bù cho em cái ôm thật lâu nha 💝",
+      speech: "Valentine vui vẻ ná em. Anh chưa ở cạnh được thì gửi tạm hộp socola +40 🍬, gặp nhau anh bù cái ôm thật lâu.",
       quotes: [
-        "Valentine này anh chỉ muốn được nắm tay em đi dạo thôi à 💝",
-        "Hộp socola trong phòng là của em hết, không chia cho Bông đâu nha 🍫",
-        "Hà Nội với Hải Phòng có xa mấy thì hôm nay anh vẫn nghĩ về em đầu tiên 💕",
-        "Bé Bông cũng chúc chị Ngọc Valentine vui vẻ nè, meo 🐱💝",
-        "Cảm ơn em đã chọn anh nha, cô gái của anh 🌹"
+        "Valentine này anh chỉ muốn nắm tay em đi dạo thôi.",
+        "Hộp socola trong phòng của em hết đấy, đừng chia cho Bông.",
+        "Hà Nội với Hải Phòng xa mấy thì anh vẫn nghĩ đến em đầu tiên.",
+        "Bông cũng chúc chị Ngọc Valentine vui vẻ, meo.",
+        "Cảm ơn em đã cho anh được thương em."
       ]
     },
     women83: {
@@ -1301,12 +1311,12 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       xp: 25,
       giftCandy: 30,
       banner: "💐 Mùng 8/3 — Chúc Ngọc luôn xinh đẹp, vui vẻ và được yêu thương thật nhiều! 🌷",
-      speech: "8/3 vui vẻ nha em! Anh đặt sẵn bó hoa trong phòng với +30 🍬 cho em rồi đó. Hôm nay em không cần làm gì hết, chỉ cần vui thôi nha 💐",
+      speech: "8/3 vui vẻ ná em. Anh để sẵn bó hoa trong phòng với +30 🍬 rồi. Hôm nay em không phải làm gì đâu, vui là được.",
       quotes: [
-        "Bó hoa trong phòng là anh chọn cho em đó, thích không? 💐",
-        "Chúc cô gái của anh luôn cười tươi như hôm nay nha 🌷",
-        "Hôm nay em được quyền bắt nạt anh gấp đôi đó 😆",
-        "Bé Bông cũng tặng chị Ngọc một bông hoa nè 🐱🌸"
+        "Hoa trong phòng anh chọn cho em đấy, thích không?",
+        "Cứ cười như hôm nay là anh vui rồi.",
+        "Hôm nay em được bắt nạt anh gấp đôi, có hôm nay thôi đấy.",
+        "Bông cũng tặng chị Ngọc một bông hoa kìa."
       ]
     },
     women2010: {
@@ -1318,12 +1328,12 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       xp: 25,
       giftCandy: 30,
       banner: "🌷 20/10 — Chúc mừng ngày Phụ nữ Việt Nam! Chúc em luôn rạng rỡ và hạnh phúc 💕",
-      speech: "20/10 vui vẻ nha cô gái Hải Phòng của anh! Tặng em bó hoa với +30 🍬 nè. Cảm ơn em lúc nào cũng dễ thương với anh nha 🌷",
+      speech: "20/10 vui vẻ ná cô gái Hải Phòng của anh. Tặng em bó hoa với +30 🍬. Cảm ơn em vì luôn lắng nghe anh.",
       quotes: [
-        "Ngày của em mà, hôm nay em là nhất 🌷",
-        "Anh mong em lúc nào cũng được yêu thương, không chỉ riêng hôm nay đâu 💕",
-        "Hoa trong phòng nở đẹp như em vậy đó 💐",
-        "Bé Bông dặn anh hôm nay phải chiều chị Ngọc hết mức 🐱"
+        "Ngày của em mà, em là nhất.",
+        "Anh muốn thương em mỗi ngày, đâu riêng hôm nay.",
+        "Hoa trong phòng nở đẹp đấy, mà em vẫn xinh hơn.",
+        "Bông dặn anh hôm nay phải chiều chị Ngọc hết mức."
       ]
     },
     trungthu: {
@@ -1334,13 +1344,13 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       xp: 25,
       giftCandy: 30,
       banner: "🏮 Trung thu rằm tháng Tám — Chúc Ngọc một đêm trăng tròn thật vui và ấm áp! 🥮",
-      speech: "Trung thu vui vẻ nha em! Anh treo đèn ông sao trong phòng với để sẵn đĩa bánh +30 🍬 rồi đó. Tối nay ngắm trăng nhớ nghĩ tới anh nha 🌕",
+      speech: "Trung thu vui vẻ ná em. Anh treo đèn ông sao với để sẵn đĩa bánh +30 🍬 rồi đấy. Tối ngắm trăng nhớ nghĩ đến anh nhé.",
       quotes: [
-        "Trăng rằm tháng Tám tròn ghê, ước gì được ngắm cùng em 🌕",
-        "Em thích bánh nướng hay bánh dẻo hơn? Lần sau anh mang xuống cho 🥮",
-        "Đèn ông sao anh treo trong phòng đó, đẹp không em? 🏮",
-        "Bé Bông đòi rước đèn mà sợ lửa nên chỉ đứng nhìn thôi 🐱",
-        "Hà Nội với Hải Phòng chung một ông trăng, nên anh thấy gần em hơn chút rồi ✨"
+        "Trăng rằm tròn ghê, ước gì được ngắm cùng em.",
+        "Em thích bánh nướng hay bánh dẻo ý? Lần sau anh mang xuống.",
+        "Đèn ông sao anh treo đấy, đẹp không em?",
+        "Bông đòi rước đèn mà sợ lửa nên chỉ đứng nhìn thôi.",
+        "Hà Nội với Hải Phòng chung một ông trăng, em nhỉ, nghe gần hơn hẳn."
       ]
     }
   }
