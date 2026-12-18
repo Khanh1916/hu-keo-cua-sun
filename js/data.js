@@ -69,15 +69,27 @@ window.GAME_DATA = {
       ["Hứ! Em quay đi ngủ đây, không chơi nữa 😤💤", "Thêm cái nữa là mai em dỗi cả ngày đấy… zzz", "Hừm… mai tính sổ sau nhé, giờ em ngủ đã 💤"]
     ],
     khanh: [
-      ["Ưm… anh ngủ rồi mà em…", "Hử… Ngọc đấy à… mai anh nói chuyện nhé… zzz", "Zzz… ừm… anh vẫn nghe đây… zzz"],
-      ["Khuya rồi mà em, ngủ đi không mai lại mệt đấy…", "Muộn thế này rồi mà em vẫn thức à? Đi ngủ đi nhé… 😤", "Em lại trêu anh đấy à… cho anh ngủ năm phút thôi mà…"],
-      ["Hừm… anh dỗi đấy… nhưng vẫn thương em, ngủ ngon nhé 😤💕", "Thôi anh quay đi ngủ đây, mai đền em sau nhé… zzz", "Chọc nữa là anh ôm chặt không cho dậy luôn đấy… zzz"]
+      [
+        "Ưm… anh ngủ rồi mà em…",
+        "Hử… Ngọc đấy à… mai anh kể cho ná… zzz",
+        "Ừm… anh vẫn nghe đây ý… zzz"
+      ],
+      [
+        "Khuya rồi mà em, ngủ đi không mai lại mệt đấy…",
+        "Muộn thế này mà em còn thức à? Ngủ đi nhé…",
+        "Em lại trêu anh đấy à… cho anh ngủ năm phút thôi…"
+      ],
+      [
+        "Anh dỗi đấy nhé… mà vẫn thương em cực… zzz",
+        "Thôi anh quay đi ngủ đây, mai đền em sau ná… zzz",
+        "Chọc nữa là anh ôm chặt không cho dậy đâu đấy… zzz"
+      ]
     ],
     hug: [
-      "Ôm em ngủ ngon nhé, mơ thấy anh đấy 🤗💤",
-      "Ngủ ngon nhé em, anh ôm thế này cho ấm…",
-      "Suỵt… nhắm mắt vào, anh ôm em ngủ đây 💕",
-      "Khuya rồi, rúc vào đây anh ôm, mai dậy sớm nhé 🌙"
+      "Ngủ ngon ná, mơ thấy anh đấy.",
+      "Ngủ đi em, anh ôm thế này cho ấm…",
+      "Suỵt… nhắm mắt vào, anh ở đây cơ mà.",
+      "Khuya rồi, rúc vào đây anh ôm đi Cục ba rọi…"
     ],
     bong: [
       "Rừ rừ… (Bông cuộn tròn ngủ say, chỉ ve vẩy đuôi một cái)",
@@ -91,21 +103,21 @@ window.GAME_DATA = {
   // noi-dung-can-duyet.md).
   welcomeLines: {
     short: [
-      "Em về rồi! Mấy hôm nay em bận gì thế? Kể anh nghe với 🥰",
-      "A, Ngọc đây rồi! Anh nhớ em ghê, ôm cái nào 🤗",
-      "Mấy hôm không thấy em, chắc bận lắm nhỉ. Nghỉ tay với anh tí nhé 💕",
-      "Em về đúng lúc anh đang nhớ em luôn 🥰"
+      "Em về rồi! Mấy hôm nay bận gì thế, kể anh nghe với.",
+      "A, Ngọc đây rồi! Anh nhớ em cực, ôm cái nào.",
+      "Mấy hôm không thấy em, chắc bận lắm nhỉ. Nghỉ tay với anh tí ná.",
+      "Em về đúng lúc anh đang nhớ em luôn ý."
     ],
     long: [
-      "Lâu lắm mới thấy em, anh vui quá 🥹 ôm anh lâu lâu tí nhé!",
-      "{days} ngày rồi đấy… anh với Bông nhớ em lắm 🥹 em về là tốt rồi.",
-      "Em về rồi! Bận thế nào cũng được, miễn em vẫn ổn là anh vui 🥹💕",
-      "Ôm cái thật lâu cho bù mấy hôm nay nào 🥹 Cây của hai đứa vẫn chờ em đấy."
+      "Lâu lắm mới thấy em, anh vui cực. Ôm lâu lâu tí nhé.",
+      "{days} ngày rồi đấy… anh với Bông nhớ em lắm. Em về là tốt rồi.",
+      "Bận thế nào cũng được, miễn em vẫn ổn là anh vui.",
+      "Ôm một cái thật lâu cho bù nào. Cây của hai đứa vẫn đợi em đấy."
     ],
     night: [
-      "Em về rồi à… ôm anh ngủ đi, mai kể anh nghe nhé 😴",
-      "Ưm… nhớ em quá, vào đây anh ôm tí nào 😴💕",
-      "Khuya rồi mà em vẫn ghé, ngoan thế… ngủ ngon nhé 😴"
+      "Em về rồi à… ôm anh ngủ đi, mai kể anh nghe ná…",
+      "Ưm… nhớ em quá, vào đây anh ôm tí nào…",
+      "Khuya rồi mà em vẫn ghé, thương thế… ngủ ngon nhé…"
     ]
   },
   // Rare sights at the window (2026-12-06): wish = the window tapped while a shooting star flies (wishAsleep: at bedtime);
@@ -113,28 +125,28 @@ window.GAME_DATA = {
   // scenes say one line at most and not every time (app.js wantsLine). Nothing pays. Agent-written (section 20 of noi-dung-can-duyet.md).
   skyLines: {
     wish: [
-      "Sao băng kìa! Em kịp ước chưa? Ước gì thế, kể anh nghe với ✨",
-      "Em vừa ước gì đấy? Thôi khỏi kể, anh đoán có anh trong đó 😏✨",
-      "Nhanh thế mà em vẫn kịp ước à? Mong điều ước của em thành thật nhé 🌠"
+      "Sao băng kìa! Em kịp ước chưa? Ước gì thế, kể anh nghe đi.",
+      "Nè! Em vừa ước gì đấy? Có anh trong đấy không?",
+      "Nhanh thế mà em vẫn kịp ước à? Ngầu đấy."
     ],
     wishAsleep: [
-      "Ưm… sao băng à… em ước cho cả hai đứa nhé… zzz 🌠",
-      "Ngủ đi em… điều ước của em… anh giữ cho… zzz 🌠"
+      "Ưm… sao băng à… ước cho cả hai đứa ná… zzz",
+      "Ngủ đi em… điều em ước… anh giữ cho… zzz"
     ],
     rainbow: [
-      "Tạnh mưa rồi, có cầu vồng kìa em! 🌈",
-      "Cầu vồng đẹp chưa! Ra cửa sổ ngắm với anh nào 🌈",
-      "Mưa xong là có cầu vồng, như anh có em ấy 🌈💕"
+      "Tạnh mưa rồi, có cầu vồng kìa em!",
+      "Cầu vồng đẹp chưa kìa, ra cửa sổ ngắm với anh đi.",
+      "Mưa xong là có cầu vồng, em nhỉ."
     ],
     sparrow: [
-      "Có chim sẻ đậu bậu cửa kìa em! Bông dán mắt nhìn không chớp luôn 😆🐦",
-      "Chim sẻ ghé chơi kìa, Bông sắp không ngồi yên được rồi 🐦",
-      "Suỵt… có chú chim sẻ đang nhảy lò cò ngoài bậu cửa 🐦"
+      "Có chim sẻ đậu bậu cửa kìa em! Bông nhìn không chớp luôn.",
+      "Chim sẻ ghé chơi kìa, Bông sắp ngồi không yên rồi đấy.",
+      "Suỵt… chú chim sẻ đang nhảy lò cò ngoài cửa kìa."
     ],
     butterfly: [
-      "Ơ, có con bướm bay vào nhà kìa em! 🦋",
-      "Bướm vào nhà là sắp có tin vui đấy em 🦋✨",
-      "Con bướm xinh thế, chắc nó thích phòng mình 🦋"
+      "Ơ, con bướm bay vào nhà kìa em!",
+      "Bướm vào nhà là sắp có tin vui ý, em nhỉ.",
+      "Con bướm xinh thế, chắc nó thích phòng mình."
     ]
   },
   // Couple gestures (2026-12-06): hold a finger on Khánh in the room → a list; each one unlocks at an intimacy level
@@ -150,39 +162,39 @@ window.GAME_DATA = {
   ],
   coupleLines: {
     five: [
-      "Đập tay cái nào! Team mình là nhất 🙌",
-      "Bộp! Tay em bé xíu mà đập đau phết đấy 😆",
-      "Hôm nay em giỏi lắm, đập tay phát ăn mừng nào!"
+      "Đập tay cái nào! Hai đứa mình ngầu đấy.",
+      "Bộp! Tay em bé tí mà đập đau phết ý.",
+      "Hôm nay em giỏi lắm, đập tay ăn mừng đi."
     ],
     pat: [
-      "Ngoan nào, để anh xoa đầu cái 🥰",
-      "Đầu tròn tròn xinh xinh, xoa mãi không chán",
-      "Em vất vả rồi, anh xoa đầu cho đỡ mệt nhé"
+      "Ngoan nào, để anh xoa đầu cái.",
+      "Đầu tròn tròn, anh xoa mãi không chán ý.",
+      "Em vất vả rồi, anh xoa đầu cho đỡ mệt ná."
     ],
     kiss: [
-      "Ơ… tự nhiên thơm má anh à? Thêm cái nữa đi 😳",
-      "Má anh đỏ hết lên rồi đây này 😳",
-      "Được thơm thế này thì anh đứng im cả ngày cũng được"
+      "Ơ… tự nhiên thơm má anh à? Anh ngại lắm đấy.",
+      "Má anh đỏ hết lên rồi đây này.",
+      "Thơm thế này thì anh đứng im cả ngày cũng được."
     ],
     slowdance: [
-      "Nhạc chậm, mình nhảy một bài nhé 🎶",
-      "Cứ giẫm chân anh thoải mái, anh không kêu đâu",
-      "Nhảy với em thì bài nào cũng thành bài anh thích nhất"
+      "Nhạc chậm kìa, nhảy với anh một bài ná.",
+      "Cứ giẫm chân anh thoải mái, anh không kêu đâu.",
+      "Nhảy với em thì bài nào anh cũng thích cực."
     ],
     backhug: [
-      "Bắt được em rồi nhé, đứng im cho anh ôm tí 🫂",
-      "Ôm từ đằng sau thế này thì em hết đường chạy nhé",
-      "Cho anh tựa vào một tí, hôm nay anh nhớ em lắm"
+      "Bắt được em rồi nhé, đứng im cho anh ôm tí.",
+      "Ôm từ đằng sau thế này là em hết đường chạy đấy.",
+      "Cho anh tựa tí ná, hôm nay anh nhớ em cực."
     ],
     piggy: [
-      "Lên đây anh cõng một vòng nào! Bám chắc vào nhé 🎒",
-      "Em nhẹ như bông ấy, cõng cả ngày cũng được",
-      "Đi đâu cũng được, miễn là em ở trên lưng anh"
+      "Lên đây anh cõng một vòng! Bám chắc vào đấy.",
+      "Em nhẹ tênh ý, cõng cả ngày cũng được.",
+      "Đi đâu cũng được, miễn là em ở trên lưng anh."
     ],
     // asked while they are asleep / off to bed
     bedtime: [
-      "Khuya rồi, mai mình làm nhé 😴",
-      "Hai đứa đi ngủ rồi, để mai anh chiều em nhé 😴"
+      "Khuya rồi, mai mình làm ná.",
+      "Hai đứa đi ngủ rồi, mai anh chiều em nhé."
     ]
   },
   // Khánh reacts in the room to what Ngọc just did in the app (2026-12-06): study = finished a study round (a high five),
@@ -255,9 +267,9 @@ window.GAME_DATA = {
       "Anh cầm đèn đi cùng em ra ngoài với, em không dám đi một mình đâu…"
     ],
     hum: [
-      "♪ La la la… anh vẫn đứng đây này… ♪ (anh Khánh hát to lên cho em yên tâm)",
-      "♪ Tò te tí te… ♪ Anh hát dở thế này thì ma cũng phải chạy mất dép 😆",
-      "♪ Hừm hừm hừm… ♪ Em nghe thấy anh hát chưa? Anh vẫn đứng đây nhé 🎶"
+      "♪ La la la… anh vẫn đứng đây này… ♪",
+      "♪ Tò te tí te… ♪ Anh hát dở thế này ma cũng chạy mất, em đừng cười.",
+      "♪ Hừm hừm… ♪ Nghe thấy không? Anh vẫn đứng đây ná."
     ],
     wake: [
       "Anh ơi… anh ơi dậy đi… em buồn đi vệ sinh mà tối thế này em sợ ma lắm 🥺",
@@ -270,14 +282,14 @@ window.GAME_DATA = {
       "Anh xem hộ em dưới gầm có gì không… em không dám nhìn đâu 🥺"
     ],
     reveal: [
-      "Haha, cái túi ni lông mắc trên cành phượng thôi mà em 😆🔦",
-      "Ma đâu mà ma, túi ni lông bị gió thổi bay thôi, nhìn này 😆",
-      "Đấy, anh soi rồi nhé: túi ni lông đi chợ nhà ai bay lên đấy 😆"
+      "Cái túi ni lông mắc trên cành phượng thôi mà em.",
+      "Ma đâu mà ma, túi ni lông gió thổi bay đấy, nhìn này.",
+      "Nè! Anh soi rồi nhé: túi đi chợ nhà ai bay lên thôi."
     ],
     hideAsleep: [
-      "Ừm… lại đây anh ôm… không có gì đâu, ngủ đi em… 😴",
-      "Gió thổi thôi mà… có anh đây rồi 😴",
-      "Chui vào chăn rồi à… lại đây, anh ôm cho hết sợ 😴"
+      "Ừm… lại đây anh ôm… không có gì đâu ý…",
+      "Gió thôi mà… có anh đây rồi…",
+      "Chui vào chăn rồi à… lại đây anh ôm cho hết sợ…"
     ]
   },
   // Hidden secrets (2026-12-07; nothing pays). Milestones (SpecialDays.milestone): every 100th day together and the 11th
@@ -289,9 +301,9 @@ window.GAME_DATA = {
   // Agent-written (section 23 of noi-dung-can-duyet.md).
   secretLines: {
     party: [
-      "Ơ, ai bật nhạc thế? Thôi kệ, nhảy thôi em ơi! 🪩",
-      "Tiệc bí mật của nhà mình! Bông cũng nhảy kìa 😂",
-      "Đèn đổi màu rồi! Nắm tay anh nào, nhảy đi 💃🕺"
+      "Ơ, ai bật nhạc thế? Thôi kệ, nhảy đi em!",
+      "Tiệc bí mật của nhà mình đấy, Bông cũng nhảy kìa.",
+      "Đèn đổi màu rồi! Nắm tay anh nhảy đi ná."
     ],
     banner: {
       days: "🎉 Hôm nay tròn {n} ngày bên nhau rồi đấy!",
@@ -360,9 +372,9 @@ window.GAME_DATA = {
       "Tưới cây xong rồi, hôm nay chắc chắn là một ngày đẹp trời 🌱"
     ],
     tea: [
-      "Em pha trà cho anh à? Thương em ghê, làm việc hết cả mệt ☕",
-      "Có cốc trà em pha là anh ngồi làm thêm được mấy tiếng nữa ☕💕",
-      "Đang mải làm mà có người mang trà tận nơi, sướng nhất anh rồi ☕"
+      "Em pha trà cho anh à? Thương em cực.",
+      "Có cốc trà em pha là anh cắm đồ án thêm được mấy tiếng ý.",
+      "Đang mải làm mà có người mang trà tận nơi, sướng nhất anh rồi."
     ],
     lunch: [
       "Trưa rồi, ăn cơm thôi anh ơi! Hôm nay có trứng rán đấy 🍚",
@@ -375,31 +387,31 @@ window.GAME_DATA = {
       "Tối nào cũng được ăn cơm với anh, thích ghê 🍲💕"
     ],
     zoom: [
-      "Bông lại lên cơn chạy buổi tối rồi kìa em, cẩn thận kẻo vấp 😂",
-      "Ơ kìa Bông, chạy gì mà như có ai đuổi thế 😂",
-      "Tối nào Bông cũng chạy mấy vòng, chắc là đang tập thể dục 🐾"
+      "Bông lại lên cơn chạy kìa em, coi chừng vấp đấy.",
+      "Ơ kìa Bông, chạy gì mà như ai đuổi thế.",
+      "Tối nào Bông cũng chạy mấy vòng, chắc tập thể dục ý."
     ],
     box: [
-      "Em nhìn kìa, Bông chui vào hộp rồi, chỉ thò mỗi hai cái tai 📦",
-      "Mua bao nhiêu đồ chơi không chơi, cứ thích mỗi cái hộp các-tông 📦😂",
-      "Bông trốn trong hộp, tưởng không ai nhìn thấy đấy 📦"
+      "Em nhìn kìa, Bông chui vào hộp, thò mỗi hai cái tai.",
+      "Mua bao nhiêu đồ chơi không chơi, cứ mê cái hộp các-tông cơ.",
+      "Bông trốn trong hộp, tưởng không ai thấy đấy."
     ]
   },
   reactLines: {
     study: [
-      "Học xong rồi à? Giỏi quá, đập tay cái nào! 🙌",
-      "Hôm nay em lại chăm học thế, anh tự hào lắm đấy 🙌",
-      "Thêm mấy từ mới vào đầu rồi nhé, đập tay phát! 📚"
+      "Học xong rồi à? Giỏi cực, đập tay cái nào!",
+      "Hôm nay em chăm thế, ngầu đấy.",
+      "Thêm mấy từ mới rồi nhé, đập tay phát ná."
     ],
     banhmi: [
-      "Bán hàng vất vả rồi, anh mua bánh mì về hai đứa ăn chung nhé 🥖",
-      "Bà chủ quán giỏi quá, thưởng em ổ bánh mì nóng giòn này 🥖",
-      "Đứng bếp cả buổi chắc đói lắm, ăn với anh một ổ nào 🥖"
+      "Bán hàng vất rồi, anh mua bánh mì về mình ăn chung ná.",
+      "Bà chủ quán giỏi ghê, thưởng em ổ bánh mì nóng giòn đây.",
+      "Đứng bếp cả buổi chắc đói lắm, ăn với anh một ổ đi."
     ],
     answer: [
-      "Anh đọc câu trả lời của em rồi, cười suốt đây này 🥰",
-      "Đọc câu em viết xong anh thấy thương em thêm một chút 📱💕",
-      "Câu trả lời của em hay lắm, anh đọc đi đọc lại mấy lần rồi 🥰"
+      "Anh đọc em viết rồi, cười suốt đây này.",
+      "Đọc xong anh thấy thương em thêm một tí ý.",
+      "Anh đọc đi đọc lại mấy lần rồi đấy."
     ]
   },
   // Gestures on Bông (2026-12-06): hold a finger on her (blink = she slow-blinks back), pick her up (pickup), drop her
@@ -470,10 +482,10 @@ window.GAME_DATA = {
   // reads (again = tapped once more before the page is done); doneReading = she closes the book and turns to him.
   notNowLines: {
     hugged: [
-      "Thôi thôi, ngộp anh rồi 😆 cho anh thở tí đã nào!",
-      "Ôm chặt thế này anh hết thở luôn đấy 😆 nghỉ tí rồi ôm tiếp nhé.",
-      "Phù… nóng quá, để anh quạt tí đã 😆 lát ôm tiếp.",
-      "Em định ôm anh cả ngày à? Ngộp mà vẫn thích 😆"
+      "Thôi thôi, ngộp anh rồi, cho anh thở tí đã.",
+      "Ôm chặt thế này anh hết thở mất, nghỉ tí rồi ôm tiếp ná.",
+      "Phù… nóng quá, để anh quạt tí đã nhé.",
+      "Em định ôm anh cả ngày à? Ngộp mà vẫn thích ý."
     ],
     reading: [
       "Đợi em đọc nốt trang này đã 📖",
@@ -496,22 +508,22 @@ window.GAME_DATA = {
   // shy = Ngọc tapped three times quickly; mirror = someone shows off (new) clothes in the mirror; clock = tap the wall
   // clock ({t} = the real time); thunder = a thunderclap; together = said when an activity starts.
   shyLines: [
-    "Ơ… anh cứ nhìn em mãi thế, em ngại đấy… 🙈",
-    "Thôi mà, khen mãi em đỏ hết mặt rồi đây này 🙈",
-    "Hứ… trêu em vừa thôi, em xấu hổ lắm đấy…",
-    "Anh nhìn gì mà nhìn, em che mặt lại bây giờ 🙈💕"
+    "Ơ… anh cứ nhìn mãi thế, em ngại đấy…",
+    "Thôi mà, khen mãi em đỏ hết mặt rồi này.",
+    "Trêu em vừa thôi, em xấu hổ lắm đấy…",
+    "Anh nhìn gì mà nhìn, em che mặt lại bây giờ."
   ],
   mirrorLines: {
     ngoc: [
-      "Em mặc thế này xinh quá, anh nhìn mãi không chán 😍",
-      "Ai mà xinh thế này nhỉ, à người yêu anh 💕",
-      "Đẹp lắm em ơi, xoay thêm một vòng cho anh ngắm nào ✨",
-      "Gương ơi gương, ai xinh nhất nhà này? Ngọc chứ ai 😚"
+      "Em mặc thế này xinh cực, anh nhìn mãi không chán.",
+      "Ai mà xinh thế kia nhỉ, à, Cục ba rọi của anh.",
+      "Đẹp lắm, xoay thêm vòng nữa cho anh ngắm đi.",
+      "Trong mắt anh em xinh cực kì đấy, khỏi hỏi gương."
     ],
     khanh: [
-      "Anh mặc cái này trông được không em? Đẹp trai chưa 😎",
-      "Áo mới đấy, em thấy anh có bảnh không? 😏",
-      "Chỉnh lại cổ áo tí… thế này ra dáng người yêu Ngọc chưa em? ✨"
+      "Anh mặc cái này trông được không em?",
+      "Áo mới đấy, em thấy anh có bảnh không? Đừng cười nhé.",
+      "Chỉnh cổ áo tí… thế này ra dáng chồng hờ của em chưa?"
     ],
     bong: [
       "(Bông ngắm mình trong gương, vểnh râu ra vẻ điệu lắm 😼)",
@@ -520,22 +532,63 @@ window.GAME_DATA = {
     ]
   },
   clockLines: {
-    morning: ["{t} rồi đấy em, ăn sáng chưa? Nhớ ăn gì nóng nóng nhé ☀️", "Mới {t} thôi, hôm nay mình cố lên nhé 💪"],
-    noon: ["{t} rồi, đến giờ ăn trưa đấy, đừng bỏ bữa nhé em 🍚", "{t} rồi, ăn xong nhớ nghỉ trưa một tí nhé 😴"],
-    afternoon: ["{t} rồi em ơi, uống nước đi, đừng ngồi lì một chỗ nhé 💧", "{t} rồi, chiều nay em thấy thế nào?"],
-    evening: ["{t} rồi, ăn tối chưa em? Hôm nay vất vả rồi 🌙", "{t} rồi đấy, tối nay đi ngủ sớm nhé em 💕"],
-    late: ["{t} rồi mà em còn thức à? Đi ngủ thôi nhé 🌙", "Đã {t} rồi đấy, nhắm mắt vào ngủ đi em…"],
-    asleep: ["Zzz… mấy giờ rồi em… {t} à… ngủ tiếp đi em… zzz", "Ưm… {t} thôi mà… còn sớm, ngủ thêm đi em… zzz"]
+    morning: [
+      "{t} rồi đấy em, ăn sáng chưa? Ăn gì nóng nóng ná.",
+      "Mới {t} thôi, hôm nay mình cùng cố nhé."
+    ],
+    noon: [
+      "{t} rồi, đến giờ cơm đấy, đừng bỏ bữa nhé em.",
+      "{t} rồi, ăn xong chợp mắt một tí ná."
+    ],
+    afternoon: [
+      "{t} rồi em ơi, uống nước đi, đừng ngồi lì một chỗ.",
+      "{t} rồi, chiều nay em thấy thế nào ý?"
+    ],
+    evening: [
+      "{t} rồi, ăn tối chưa em? Hôm nay vất vả rồi.",
+      "{t} rồi đấy, tối nay ngủ sớm ná."
+    ],
+    late: [
+      "{t} rồi mà em còn thức à? Đi ngủ thôi.",
+      "{t} rồi đấy, nhắm mắt vào ngủ đi em…"
+    ],
+    asleep: [
+      "Zzz… mấy giờ rồi ý… {t} à… ngủ tiếp đi em… zzz",
+      "Ưm… {t} thôi mà… còn sớm, ngủ thêm đi em… zzz"
+    ]
   },
   thunderLines: {
-    awake: ["Sấm to quá nhỉ, lại đây anh ôm, không sợ nhé ⛈️🤗", "Ầm một cái giật cả mình! Có anh đây rồi, đừng sợ 💕", "Mưa to sấm chớp thế này, ở trong nhà với anh cho ấm nhé ⛈️"],
-    asleep: ["Suỵt… sấm thôi mà, anh ôm đây rồi, ngủ tiếp đi em… 🤗💤", "Không sao đâu, anh đây… nhắm mắt vào ngủ tiếp nhé ⛈️💤"]
+    awake: [
+      "Sấm to thế, lại đây anh ôm, không sợ nhé.",
+      "Ầm một cái giật cả mình! Có anh đây rồi cơ mà.",
+      "Mưa gió thế này ở trong nhà với anh cho ấm ná."
+    ],
+    asleep: [
+      "Suỵt… sấm thôi mà, anh ôm đây, ngủ tiếp đi em…",
+      "Không sao đâu, anh đây… nhắm mắt vào ná…"
+    ]
   },
   togetherLines: {
-    stroll: ["Đi dạo với anh một vòng nào, nắm tay anh đây 💕", "Nắm tay đi một vòng cho đỡ mỏi chân em nhé 🤝", "Tay em lạnh thế, để anh nắm cho ấm 💕"],
-    tea: ["Đến giờ uống trà chiều rồi, anh pha cho em một chén nhé 🍵", "Trà nóng đây, uống cùng anh cho ấm bụng nào 🍵", "Ngồi xuống đây, anh rót trà cho em nhé ☕"],
-    beanbag: ["Ngồi xuống đây với anh một lúc nào, dựa vai anh này 💕", "Nghỉ một tí đi em, ngồi sát vào anh cho ấm 🤗", "Cái ghế lười này vừa đủ cho hai đứa mình thôi đấy 😚"],
-    photo: ["Đứng yên đấy, anh chụp cho em một kiểu nhé 📸", "Cười lên nào, một hai ba… tách! 📸", "Tạo dáng đi em, ảnh này anh treo lên dây ảnh luôn 📸💕"]
+    stroll: [
+      "Đi dạo với anh một vòng đi, tay anh đây.",
+      "Nắm tay đi một vòng cho đỡ mỏi chân ná.",
+      "Tay em lạnh thế, để anh nắm cho ấm."
+    ],
+    tea: [
+      "Đến giờ trà chiều rồi, anh pha cho em một chén ná.",
+      "Trà nóng đây, uống với anh cho ấm bụng.",
+      "Ngồi xuống đây anh rót trà cho."
+    ],
+    beanbag: [
+      "Ngồi xuống đây với anh một lúc, dựa vai anh này.",
+      "Nghỉ tí đi em, ngồi sát vào anh cho ấm.",
+      "Cái ghế lười này vừa đủ hai đứa mình thôi, vừa vặn ghê."
+    ],
+    photo: [
+      "Đứng yên đấy, anh chụp em một kiểu ná.",
+      "Cười lên nào, một hai ba… tách!",
+      "Tạo dáng đi em, ảnh này anh treo lên dây luôn."
+    ]
   },
   bongDialogues: [
     "Meooo~ (Bông chạy lại gần, cọ cọ đầu vào chân em 🐱)",
