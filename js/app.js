@@ -2066,6 +2066,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (window.BanhMiGame) {
     BanhMiGame.init(mgCanvas, {
+      candyGain,
       onHudUpdate: handleArcadeHud,
       onGameOver: (res) => handleArcadeGameOver("banhmi", res),
       getRegulars: () => state.banhMiRegulars || {},

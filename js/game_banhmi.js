@@ -515,6 +515,7 @@ window.BanhMiGame = (() => {
     if (served % 2 === 0) gain += 1;
     points = Math.round(points * mult);
     score += points;
+    const shownGain = callbacks.candyGain?.(candies, gain) ?? gain;
     candies += gain;
     if (frac >= 0.5) perfect++;
     fastest = Math.min(fastest, c.waited);
@@ -523,11 +524,11 @@ window.BanhMiGame = (() => {
     c.t = 0;
     const lines = wasRegular ? LINES.regular : (LINES[c.kind] || LINES.neighbour).happy;
     addPopup(lineX, BUBBLE_BOTTOM - 4, pick(lines), "#E46B94");
-    addPopup(lineX, BUBBLE_BOTTOM + 10, `+${points}${gain ? ` +${gain}🍬` : ""}`, "#2F9E44");
+    addPopup(lineX, BUBBLE_BOTTOM + 10, `+${points}${shownGain ? ` +${shownGain}🍬` : " điểm"}`, "#2F9E44");
     for (let i = 0; i < 4; i++) {
       hearts.push({ x: lineX - 8 + Math.random() * 16, y: 84 + Math.random() * 8, vy: -0.6 - Math.random() * 0.4, life: 40 });
     }
-    if (gain) AudioManager.playPowerup();
+    if (shownGain) AudioManager.playPowerup();
     else AudioManager.playCandy();
     if (combo >= 3) AudioManager.playCombo(combo);
     announceUnlock();
