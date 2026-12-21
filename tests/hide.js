@@ -95,3 +95,20 @@ for (const hz of [60, 120]) {
   assert.equal(game.getHud().score, 0);
   assert.equal(game.getHud().livesText, "60s");
 }
+
+// A dash between pointerdown and pointerup must not turn a good tap into a miss.
+{
+  const { game, tick, tap, events, pointer } = harness(() => 0);
+  game.start();
+  tick(0);
+  for (let i = 0; i < 5; i++) {
+    tap(...(i % 2 ? [120, 84] : [36, 66]));
+    tick((i + 1) * 800);
+  }
+  tick(8950);
+  events.pointerdown(pointer(120, 84));
+  tick(9050);
+  events.pointerup(pointer(120, 84));
+  assert.equal(game.getHud().score, 70);
+  assert.equal(game.getHud().livesText, "51s");
+}

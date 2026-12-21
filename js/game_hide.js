@@ -75,6 +75,7 @@ window.HideGame = (() => {
   }
 
   function catchBong() {
+    press = null;
     if (reveal || miss) return;
     const [x, y] = spots[spot];
     if (Math.abs(lamp.x - x) <= 28 && Math.abs(lamp.y - y) <= 25) {
@@ -178,7 +179,7 @@ window.HideGame = (() => {
     canvas.addEventListener("pointerdown", (e) => {
       if (!running || paused || e.button !== 0 || !e.isPrimary) return;
       canvas.setPointerCapture(e.pointerId);
-      press = { ...point(e), id: e.pointerId, dragged: !!reveal || !!miss };
+      press = { ...point(e), spot, id: e.pointerId, dragged: !!reveal || !!miss };
       move(e);
     });
     canvas.addEventListener("pointermove", (e) => {
@@ -189,6 +190,11 @@ window.HideGame = (() => {
       if (!press || press.id !== e.pointerId) return;
       move(e);
       const tap = !press.dragged && press.y < 250;
+      // Resolve a tap against the hiding place visible when the finger landed.
+      if (tap && press.spot !== spot) {
+        const [x, y] = spots[press.spot];
+        if (Math.abs(lamp.x - x) <= 28 && Math.abs(lamp.y - y) <= 25) spot = press.spot;
+      }
       press = null;
       if (tap) catchBong();
     });
