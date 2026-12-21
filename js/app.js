@@ -239,6 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
     while (state.xp >= xpNeededForLevel(state.level)) {
       state.xp -= xpNeededForLevel(state.level);
       state.level++;
+      Journey.remember("Đạt cấp thân mật " + state.level);
       state.candy += 10; // Level up bonus candy!
       leveledUp = true;
     }
@@ -260,6 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // anything else (quiz, match) counts against STUDY_DAILY_LIMIT. Returns { granted, remaining }.
   function grantStudyReward(kind, xp, candy) {
     syncDailyReset();
+    window.Journey?.record("study");
     // A study day counts even when the reward is capped: the player still finished a lesson (study_days_7 / _30)
     const today = window.SpecialDays.localDateKey();
     if (state.lastStudyDay !== today) {
@@ -685,6 +687,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderQuestsModal() {
     syncDailyReset();
+    Journey.render();
     const listEl = document.getElementById("questList");
     if (!listEl) return;
     listEl.innerHTML = "";
@@ -754,6 +757,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function claimDailyQuests() {
+    syncDailyReset();
     AudioManager.playClick();
     const q = state.dailyQuests;
     if (!q || q.claimed) return;
@@ -762,6 +766,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showToast("Hãy hoàn thành đủ cả 3 việc nhỏ trước nhé!");
       return;
     }
+    Journey.record("quest");
     q.claimed = true;
     addRewards(QUEST_XP, QUEST_CANDY);
     saveState();
@@ -811,6 +816,7 @@ document.addEventListener("DOMContentLoaded", () => {
         RoomScene.triggerBongHappy();
         showSpeech("Anh Khánh & Bé Bông", food.reaction);
 
+        Journey.record("food");
         if (!state.foodsFed.includes(food.id)) {
           state.foodsFed.push(food.id);
         }
@@ -1143,6 +1149,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("notePaper").classList.remove("hidden");
 
     state.jarReads++;
+    Journey.record("jar");
     state.moodLog[window.SpecialDays.localDateKey()] = jarKey;
     pruneDateMap(state.moodLog);
     renderMoodStrip();
@@ -1297,6 +1304,7 @@ document.addEventListener("DOMContentLoaded", () => {
     RoomScene.triggerKhanhHappy("happy");
     const hug = RoomScene.triggerHug ? RoomScene.triggerHug() : null; // Ngọc runs over and hugs Khánh
     state.hugCount++;
+    Journey.record("hug");
     if (RoomScene.isBedtime && RoomScene.isBedtime()) markMoment("bedHug");
     else {
       markMoment("hug");
@@ -1372,6 +1380,7 @@ document.addEventListener("DOMContentLoaded", () => {
     AudioManager.playMeow();
     if (!part) RoomScene.triggerBongHappy(); // a tap on her head / chin / tail / belly plays its own scene in the room
     state.petCount++;
+    Journey.record("pet");
 
     syncDailyReset();
 
@@ -1920,7 +1929,9 @@ document.addEventListener("DOMContentLoaded", () => {
       state.bestBanhMiServed = Math.max(state.bestBanhMiServed || 0, served || 0);
       state.banhMiKhanhServed = (state.banhMiKhanhServed || 0) + (khanhServed || 0);
     }
+    globalThis.Journey?.record(gameKey, score);
     const isNewBest = score > state[meta.bestKey];
+    if (isNewBest) globalThis.Journey?.remember(`Kỷ lục ${Journey.games[gameKey]} · ${score} điểm`);
     if (isNewBest) state[meta.bestKey] = score;
     document.getElementById("mgBest").textContent = state[meta.bestKey];
 
@@ -2789,6 +2800,9 @@ document.addEventListener("DOMContentLoaded", () => {
       updateGreetingBanner();
       renderHUD();
       if (dateChanged) {
+        Journey.calendar(state);
+        saveState();
+        if (!document.getElementById("modalQuests").classList.contains("hidden")) renderQuestsModal();
         const game = ARCADE_META[activeGameKey].mod();
         if (game?.isRunning()) renderRunCandy(game.getCandies ? game.getCandies() : game.getHud().candies);
         if (checkSpecialDayEvent()) specialToastAtBoot = true;
