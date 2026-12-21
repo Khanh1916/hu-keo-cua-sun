@@ -3488,3 +3488,14 @@ textarea:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+#saveWarning {
+  position: fixed;
+  z-index: 20000;
+  inset: env(safe-area-inset-top, 0) 0 auto;
+  padding: 8px 14px;
+  background: #802337;
+  color: white;
+  text-align: center;
+  font: bold 14px/1.4 sans-serif;
+}

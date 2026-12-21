@@ -97,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return merged;
   }
 
+  let savedSnapshot = null;
   let state = loadState();
   let speechTimeout = null;
   let lastLineAt = 0; // when the last speech bubble opened (any line)
@@ -109,6 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function loadState() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
+      savedSnapshot = raw;
       if (!raw) return freshDefaults();
       return normalizeState(JSON.parse(raw));
     } catch {
@@ -116,13 +118,34 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function saveState() {
+  function warnSave(message) {
+    const notice = document.getElementById("saveWarning");
+    notice.textContent = message;
+    notice.hidden = false;
+    return false;
+  }
+
+  function saveState(next = state) {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      // Also check synchronously on pagehide: a queued storage event can arrive too late.
+      if (localStorage.getItem(SAVE_KEY) !== savedSnapshot) {
+        return warnSave("Tab khác đã lưu tiến trình mới. Tải lại trang này trước khi chơi tiếp nhé.");
+      }
+      const json = JSON.stringify(next);
+      if (json !== savedSnapshot) localStorage.setItem(SAVE_KEY, json);
+      savedSnapshot = json;
+      document.getElementById("saveWarning").hidden = true;
+      return true;
     } catch {
-      // Ignore storage quota errors
+      return warnSave("Chưa lưu được. Hãy giải phóng bộ nhớ hoặc cho phép lưu dữ liệu, rồi thử lại.");
     }
   }
+
+  window.addEventListener("storage", (event) => {
+    if ((event.key === SAVE_KEY || event.key === null) && localStorage.getItem(SAVE_KEY) !== savedSnapshot) {
+      warnSave("Tiến trình đã thay đổi ở tab khác. Tải lại trang này trước khi chơi tiếp nhé.");
+    }
+  });
 
   window.GameState = {
     get: () => state,
@@ -2499,8 +2522,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     try {
-      state = decodeSaveCode(rawCode);
-      saveState();
+      const restored = decodeSaveCode(rawCode);
+      if (!saveState(restored)) return;
+      state = restored;
       seenUnreadLetterIds.clear();
       letterNoticeDismissed = false;
       updateGreetingBanner();
@@ -2516,9 +2540,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Reset Save
   document.getElementById("btnResetSave").addEventListener("click", () => {
     if (confirm("Bạn có chắc muốn xóa dữ liệu lưu để chơi lại từ đầu không?")) {
-      localStorage.removeItem(SAVE_KEY);
-      state = freshDefaults();
-      saveState();
+      const clean = freshDefaults();
+      if (!saveState(clean)) return;
+      state = clean;
       seenUnreadLetterIds.clear();
       letterNoticeDismissed = false;
       renderHUD();
