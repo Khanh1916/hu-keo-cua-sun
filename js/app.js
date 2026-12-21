@@ -1701,7 +1701,7 @@ document.addEventListener("DOMContentLoaded", () => {
     crossing: {
       title: "🚗 Qua Đường Đi Bông!",
       overlayTitle: "Bông Sang Đường 🐱",
-      overlayDesc: `Giúp bé Bông nhảy qua đường phố né xe, và nhảy lên <strong>thuyền gỗ</strong> để qua sông an toàn!<br />Nhớ nhặt kẹo & tim dọc đường nhé.`,
+      overlayDesc: `Giúp bé Bông nhảy qua đường phố né xe, và nhảy lên <strong>thuyền gỗ</strong> để qua sông an toàn!<br />Nhặt kẹo và tim dọc đường. Khi đủ kẹo, mỗi sao ⭐ được 15 điểm!`,
       hint: "Vuốt lên/xuống/trái/phải trên màn hình, dùng nút D-pad bên dưới hoặc phím mũi tên!",
       bestKey: "bestCrossing",
       defaultLives: "🐱",
@@ -1980,6 +1980,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   CrossingGame.init(mgCanvas, {
+    candyGain,
     onHudUpdate: handleArcadeHud,
     onGameOver: (res) => handleArcadeGameOver("crossing", res)
   });

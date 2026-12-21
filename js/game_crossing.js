@@ -142,6 +142,14 @@ window.CrossingGame = (() => {
     }
   }
 
+  function milestone(label, amount, duration) {
+    const gain = callbacks.candyGain?.(candies, amount) ?? amount;
+    candies += amount;
+    bannerText = gain ? `${label} +${gain} 🍬` : label;
+    bannerTimer = duration;
+    AudioManager.playPowerup();
+  }
+
   function move(dCol, dRow) {
     if (!running || isPaused) return;
     const nextCol = Math.round(playerCol + dCol);
@@ -181,25 +189,13 @@ window.CrossingGame = (() => {
 
       // Hải Phòng Milestones!
       if (maxRowReached === 10) {
-        candies += 1;
-        bannerText = "📍 Qua Cầu Bính rồi! +1 🍬";
-        bannerTimer = 110;
-        AudioManager.playPowerup();
+        milestone("📍 Qua Cầu Bính rồi!", 1, 110);
       } else if (maxRowReached === 20) {
-        candies += 2;
-        bannerText = "📍 Tới Lạch Tray ăn bánh đa cua! +2 🍬";
-        bannerTimer = 110;
-        AudioManager.playPowerup();
+        milestone("📍 Tới Lạch Tray ăn bánh đa cua!", 2, 110);
       } else if (maxRowReached === 35) {
-        candies += 2;
-        bannerText = "📍 Về Thủy Nguyên uống Cing House! +2 🍬";
-        bannerTimer = 120;
-        AudioManager.playPowerup();
+        milestone("📍 Về Thủy Nguyên uống Cing House!", 2, 120);
       } else if (maxRowReached > 35 && maxRowReached % 20 === 0) {
-        candies += 2;
-        bannerText = `📍 Siêu tốc ${maxRowReached} bước! +2 🍬`;
-        bannerTimer = 100;
-        AudioManager.playPowerup();
+        milestone(`📍 Siêu tốc ${maxRowReached} bước!`, 2, 100);
       }
 
       if (callbacks.onHudUpdate) callbacks.onHudUpdate({ score, candies, livesText: "🐱" });
@@ -211,14 +207,15 @@ window.CrossingGame = (() => {
       targetLane.coins.forEach((cn) => {
         if (!cn.taken && cn.col === Math.round(playerCol)) {
           cn.taken = true;
-          const addC = 1;
-          candies += addC;
+          const gain = callbacks.candyGain?.(candies, 1) ?? 1;
+          candies++;
           score += 15;
-          AudioManager.playCandy();
+          if (gain) AudioManager.playCandy();
+          else AudioManager.playClick();
           const sx = playerCol * TILE + TILE / 2;
           const sy = rowToScreenY(playerRow) + TILE / 2;
           spawnSparks(sx, sy, cn.kind === "heart" ? "#F05D8E" : "#FFE066");
-          addPopup(sx, sy - 10, `+${addC} 🍬`, "#E46B94");
+          addPopup(sx, sy - 10, gain ? "+1 🍬" : "+15 điểm", "#E46B94");
           if (callbacks.onHudUpdate) callbacks.onHudUpdate({ score, candies, livesText: "🐱" });
         }
       });
@@ -406,6 +403,7 @@ window.CrossingGame = (() => {
   }
 
   function draw() {
+    const pointsOnly = callbacks.candyGain?.(candies, 1) === 0;
     const px = PixelSprites.px;
     px(ctx, 0, 0, 240, 280, "#D9F0D1");
 
@@ -484,7 +482,7 @@ window.CrossingGame = (() => {
           if (cn.taken) return;
           PixelSprites.drawCatchItem(
             ctx,
-            { x: cn.col * TILE + TILE / 2, y: sy + TILE / 2, kind: cn.kind },
+            { x: cn.col * TILE + TILE / 2, y: sy + TILE / 2, kind: pointsOnly ? "star" : cn.kind },
             frame
           );
         });
