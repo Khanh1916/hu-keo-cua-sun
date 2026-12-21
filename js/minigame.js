@@ -453,7 +453,8 @@ window.MiniGame = (() => {
       ctx.fillStyle = p.color;
       ctx.font = "bold 10px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(p.text, p.x, p.y);
+      const margin = Math.ceil(ctx.measureText(p.text).width / 2) + 2;
+      ctx.fillText(p.text, Math.max(margin, Math.min(canvas.width - margin, p.x)), p.y);
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
     });
