@@ -2525,6 +2525,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const restored = decodeSaveCode(rawCode);
       if (!saveState(restored)) return;
       state = restored;
+      stopAllGames(true);
+      syncDailyReset();
       seenUnreadLetterIds.clear();
       letterNoticeDismissed = false;
       updateGreetingBanner();
@@ -2543,6 +2545,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const clean = freshDefaults();
       if (!saveState(clean)) return;
       state = clean;
+      stopAllGames(true);
+      syncDailyReset();
       seenUnreadLetterIds.clear();
       letterNoticeDismissed = false;
       renderHUD();
