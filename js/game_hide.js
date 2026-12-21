@@ -11,7 +11,15 @@ window.HideGame = (() => {
   let running = false, paused = false, raf, last, accumulator;
   let ticks, left, found, spot, age, reveal, miss, lamp, press;
 
-  const names = ["kệ trái", "cửa sổ", "kệ phải", "đèn ngủ", "gối đôi", "chậu cây", "hộp giấy", "gầm giường", "giỏ gấu"];
+  let area = -1, exposed;
+  const titles = ["Phòng ngủ", "Nhà bếp", "Ban công", "Phòng khách"];
+  const landmarks = [
+    ["kệ trái", "cửa sổ", "kệ phải", "đèn ngủ", "gối đôi", "chậu cây", "hộp giấy", "gầm giường", "giỏ gấu"],
+    ["tủ trái", "kệ gia vị", "tủ phải", "nồi súp", "bếp đôi", "ấm trà", "sọt rau", "lò nướng", "thùng gạo"],
+    ["giỏ trái", "chuông gió", "giỏ phải", "chậu hồng", "bàn trà", "chậu cúc", "ghế trái", "giỏ cây", "ghế phải"],
+    ["kệ sách", "tranh núi", "kệ đĩa", "đèn bàn", "ti vi", "bình hoa", "gối trái", "ghế dài", "gối phải"]
+  ];
+  let names = landmarks[0];
   const ids = spots.map((_, i) => i);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const row = (i) => Math.floor(i / 3);
@@ -53,13 +61,20 @@ window.HideGame = (() => {
   let hunt, streak, bestStreak, score, bonus, lastPoints, trail;
   function getHud() {
     const help = found < 2 ? "Kéo để soi, chạm để bắt. Bắt đúng 3 lần liên tiếp để bật đèn thần!"
-      : found < 5 ? "★ là mốc. Mèo sai hàng hoặc cột là thú bông. Chạm nhầm mất 2 giây!"
-      : "Mèo giả cũng cử động! Kề cạnh là ngang hoặc dọc. Sau 5 giây, theo dấu chân.";
+      : found < 5 ? "Chạm ★ để loại một mèo giả. Mỗi 4 lần bắt đổi phòng. Chạm nhầm mất 2 giây!"
+      : "Chạm ★ để loại một mèo giả. Theo dấu vàng, tránh dấu tím. Kề cạnh là ngang hoặc dọc.";
     return { score, candies: Math.floor(found / 2), livesText: Math.ceil(left / 60) + "s",
-      hint: bonus ? "Đèn thần! Mèo giả có dấu ×. Bắt đúng được gấp đôi điểm!" : help };
+      hint: titles[area] + " · " + (bonus ? "Đèn thần! Mèo giả có dấu ×. Bắt đúng được gấp đôi điểm!" : help) };
   }
 
   function hide() {
+    const next = Math.floor(found / 4) % titles.length;
+    if (next !== area) {
+      area = next;
+      names = landmarks[area];
+      paintRoom();
+    }
+    exposed = false;
     hunt = makeHunt(found, spot);
     spot = hunt.target;
     trail = null;
@@ -78,6 +93,13 @@ window.HideGame = (() => {
   function catchBong() {
     press = null;
     if (reveal || miss) return;
+    if (!bonus && hunt.star != null) {
+      const [sx, sy] = spots[hunt.star];
+      if (Math.abs(lamp.x - sx) <= 22 && Math.abs(lamp.y - sy) <= 20) {
+        exposed = true;
+        return;
+      }
+    }
     const [x, y] = spots[spot];
     if (Math.abs(lamp.x - x) <= 28 && Math.abs(lamp.y - y) <= 25) {
       found++;
@@ -130,7 +152,6 @@ window.HideGame = (() => {
 
   function start() {
     stop();
-    if (!room) paintRoom();
     running = true;
     left = 60 * 60;
     streak = bestStreak = score = 0;
@@ -255,6 +276,7 @@ window.HideGame = (() => {
     room.width = 240;
     room.height = 280;
     const c = room.getContext("2d");
+    if (area > 0) return paintAnnex(c);
     const wood = "#b86558", oak = "#ec9d68", mint = "#66b3a2";
     rect(c, 0, 0, 240, 180, "#dc94a5");
     for (let x = 0; x < 240; x += 12) rect(c, x, 0, 5, 180, "#f3acaf");
@@ -362,6 +384,49 @@ window.HideGame = (() => {
     for (let x = 180; x < 234; x += 10) rect(c, x, 218, 3, 22, oak);
   }
 
+  function paintAnnex(c) {
+    const wall = ["", "#a2d9bf", "#697cbd", "#deb383"][area];
+    rect(c, 0, 0, 240, 250, wall);
+    for (let x = 0; x < 240; x += 16) {
+      rect(c, x, 0, 2, 180, "#ffffff25");
+      if (area === 2) rect(c, x, 120, 4, 70, cream);
+    }
+    if (area === 1) for (let y = 0; y < 180; y += 16) rect(c, 0, y, 240, 2, "#ffffff35");
+    if (area === 2) rect(c, 0, 116, 240, 5, cream);
+    rect(c, 0, 180, 240, 70, "#a45852");
+    for (let y = 181; y < 250; y += 14) rect(c, 0, y, 240, 2, "#cd8460");
+    spots.forEach(([x,y], i) => {
+      const middle = i % 3 === 1;
+      if (area === 1) {
+        tile(c, x-32,y-10,64,45,"#e4a261");
+        tile(c, x-27,y-6,54,36, middle ? "#42516a" : "#ffcd91");
+        rect(c, x-7,y+12,14,4,cream);
+        if (i === 4) for (const d of [-17,17]) tile(c,x+d-8,y+10,16,14,rose);
+      } else if (area === 2) {
+        if (i < 3) for (const d of [-18,18]) rect(c,x+d,0,2,y+4,cream);
+        tile(c,x-26,y+4,52,25,middle ? "#dc9166" : "#ae6b56");
+        for (let j = -2; j <= 2; j++) {
+          rect(c,x+j*9-3,y-6,7,15,"#45876b");
+          tile(c,x+j*9-4,y-12+(j%2)*5,9,9,i%2 ? gold : rose);
+        }
+      } else if (i < 6) {
+        tile(c,x-32,y-16,64,48,"#a56a54");
+        tile(c,x-28,y-12,56,36,"#403455");
+        if (!middle) for (let j=0; j<7; j++) rect(c,x-24+j*7,y+5-j%3*3,6,14+j%3*3,[gold,rose,cream][j%3]);
+        else rect(c,x-22,y+15,44,3,"#8fbce9");
+      } else {
+        tile(c,x-40,y-11,80,44,"#bf6680");
+        tile(c,x-38,y+6,76,18,"#ed97a6");
+      }
+      c.fillStyle = cream;
+      rect(c,x-32,y+26,64,13,ink);
+      c.font = "bold 9px sans-serif";
+      c.textAlign = "center";
+      c.fillStyle = cream;
+      c.fillText(names[i],x,y+36,60);
+    });
+  }
+
   function drawCat(x, y, calm, place = spot) {
     const t = calm ? 0 : ticks;
     if (!reveal && age < 300 && found >= 5 && place % 3 === 0) {
@@ -402,13 +467,13 @@ window.HideGame = (() => {
     });
   }
 
-  function drawTrail(x, y, calm) {
+  function drawTrail(x, y, calm, fake = false) {
     const count = calm ? 6 : Math.min(6, Math.floor((age - 300) / 6));
     for (let i = 0; i < count; i++) {
       const t = i / 6;
       const px = Math.round(trail[0] * (1 - t) + x * t);
       const py = Math.round(trail[1] * (1 - t) + y * t) + (i % 2 ? 3 : -3);
-      const color = i < 3 ? "#ffce9088" : gold;
+      const color = fake ? "#b797ef" : i < 3 ? "#ffce9088" : gold;
       rect(ctx, px - 2, py, 5, 3, color);
       for (const d of [-3, 0, 3]) rect(ctx, px + d, py - (d ? 3 : 4), 2, 2, color);
     }
@@ -445,6 +510,13 @@ window.HideGame = (() => {
     if (lit || found < 2 || age >= 540) drawCat(x, y, calm);
     for (const i of hunt.fakes) {
       const [fx, fy] = spots[i];
+      if (exposed && i === hunt.fakes[0]) {
+        for (let j = -5; j <= 5; j++) {
+          rect(ctx, fx+j, fy+j, 3, 3, rose);
+          rect(ctx, fx-j, fy+j, 3, 3, rose);
+        }
+        continue;
+      }
       if (!bonus && Math.hypot(fx - lx, fy - ly) >= radius) continue;
       // Experienced players need the clue, even when the hiding place shows only a tail.
       if (found >= 5 && !bonus && !reveal && age < 540) {
@@ -475,6 +547,7 @@ window.HideGame = (() => {
     // Glass eyes reflect light too. A glint identifies a candidate, not the answer.
     if (!reveal && !bonus && age < 300 && age % 120 >= 93 && age % 120 < 112) {
       for (const i of [spot, ...hunt.fakes]) {
+        if (exposed && i === hunt.fakes[0]) continue;
         const [gx, gy] = spots[i];
         if (Math.hypot(gx - lx, gy - ly) < radius) continue;
         rect(ctx, gx - 6, gy, 3, 3, gold);
@@ -505,7 +578,10 @@ window.HideGame = (() => {
     ctx.font = "bold 11px sans-serif";
     ctx.textAlign = "center";
     if (hunt.star !== undefined) drawStar();
-    if (!reveal && trail && age < 540) drawTrail(x, y, calm);
+    if (!reveal && trail && age < 540) {
+      if (found >= 8 && !exposed) drawTrail(...spots[hunt.fakes[0]], calm, true);
+      drawTrail(x, y, calm);
+    }
     if (!reveal && (age >= 540 || (age >= 300 && found < 2))) {
       tile(ctx, x - 20, y - 33, 40, 18, cream);
       ctx.fillStyle = ink;
