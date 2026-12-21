@@ -38,8 +38,9 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
+  // An HTTP cache hit for "./" can otherwise install last release's HTML with new script URLs.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS.map(url => new Request(url, { cache: "reload" })))).then(() => self.skipWaiting())
   );
 });
 
