@@ -190,6 +190,14 @@ window.FlappyGame = (() => {
     }
   }
 
+  function milestone(label, amount, duration) {
+    const gain = callbacks.candyGain?.(candies, amount) ?? amount;
+    candies += amount;
+    bannerText = gain ? `${label} +${gain} 🍬` : label;
+    bannerTimer = duration;
+    AudioManager.playPowerup();
+  }
+
   function update() {
     frame++;
     const phase = skyPhaseOf(score);
@@ -260,17 +268,11 @@ window.FlappyGame = (() => {
           milestonesHit.add(160);
           milestonesHit.add(100);
           milestonesHit.add(50);
-          candies += 3;
-          bannerText = "⭐ Bay xuyên đêm luôn! +3 🍬";
-          bannerTimer = 100;
-          AudioManager.playPowerup();
+          milestone("⭐ Bay xuyên đêm luôn!", 3, 100);
         } else if (score >= 100 && !milestonesHit.has(100)) {
           milestonesHit.add(100);
           milestonesHit.add(50);
-          candies += 2;
-          bannerText = "🌙 Hoàng hôn tới rồi! +2 🍬";
-          bannerTimer = 100;
-          AudioManager.playPowerup();
+          milestone("🌙 Hoàng hôn tới rồi!", 2, 100);
         } else if (score >= 50 && !milestonesHit.has(50)) {
           milestonesHit.add(50);
           bannerText = "✨ 50 điểm! Đúng nhịp Flappy rồi!";
@@ -286,11 +288,12 @@ window.FlappyGame = (() => {
         const cy = p.topH + p.gap / 2;
         if (Math.abs(birdX - cx) < 14 && Math.abs(birdY - cy) < 14) {
           p.candyTaken = true;
-          const addC = 1;
-          candies += addC;
+          const gain = callbacks.candyGain?.(candies, 1) ?? 1;
+          candies++;
           score += 5;
-          AudioManager.playCandy();
-          popups.push({ x: cx, y: cy - 8, text: `+${addC} 🍬`, color: "#E46B94", life: 32 });
+          if (gain) AudioManager.playCandy();
+          else AudioManager.playClick();
+          popups.push({ x: cx, y: cy - 8, text: gain ? "+1 🍬" : "+5 điểm", color: "#E46B94", life: 32 });
           if (callbacks.onHudUpdate) callbacks.onHudUpdate({ score, candies, livesText: "🪽" });
         }
       }
@@ -357,6 +360,7 @@ window.FlappyGame = (() => {
   }
 
   function draw() {
+    const pointsOnly = callbacks.candyGain?.(candies, 1) === 0;
     const px = PixelSprites.px;
     drawSky(skyFrom);
     if (skyMix < 1) {
@@ -383,7 +387,7 @@ window.FlappyGame = (() => {
       if (p.pickup && !p.candyTaken) {
         PixelSprites.drawCatchItem(
           ctx,
-          { x: p.x + p.w / 2, y: p.topH + p.gap / 2, kind: p.pickup },
+          { x: p.x + p.w / 2, y: p.topH + p.gap / 2, kind: pointsOnly ? "star" : p.pickup },
           frame
         );
       }
