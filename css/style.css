@@ -3517,3 +3517,16 @@ textarea:focus-visible,
 .journal h3:not(:first-child) { margin-top: 14px; border-top: 1px dashed #b88260; padding-top: 10px; }
 .journal button { margin-top: 6px; min-height: 36px; }
 .journal button:disabled { opacity: .65; cursor: default; }
+
+.game-option { font-weight: 700; font-size: 13px; max-width: 100%; }
+.game-option select {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 7px;
+  border: 2px solid var(--ink);
+  background: #fff4dd;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+}

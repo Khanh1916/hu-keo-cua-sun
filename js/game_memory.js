@@ -18,10 +18,17 @@ window.MemoryGame = (() => {
     { id: "trai_tim", icon: "💖", name: "Trái tim" }
   ];
 
-  const MAX_TURNS = 12;
+  const theme = rows => rows.map(([icon, name], id) => ({ icon, name, id }));
+  const decks = {
+    classic: PAIR_ITEMS,
+    picnic: theme([["🍓","Dâu"], ["🥪","Bánh"], ["🧃","Nước"], ["🍉","Dưa"], ["🧺","Giỏ"], ["🪁","Diều"]]),
+    flash: theme([["🌙","Trăng"], ["☀️","Nắng"], ["⭐","Sao"], ["🌧️","Mưa"], ["🌈","Cầu vồng"], ["⚡","Chớp"], ["☁️","Mây"], ["🪐","Sao Thổ"]])
+  };
+  let deckItems = PAIR_ITEMS;
+  let maxTurns = 12;
   let cards = [];
   let selected = [];
-  let turnsLeft = MAX_TURNS;
+  let turnsLeft = maxTurns;
   let pairsFound = 0;
   let streak = 0;
   let score = 0;
@@ -76,7 +83,7 @@ window.MemoryGame = (() => {
 
   function initCards() {
     const deck = [];
-    PAIR_ITEMS.forEach((item, itemIdx) => {
+    deckItems.forEach((item, itemIdx) => {
       deck.push({ ...item, key: `${item.id}_a`, pairIdx: itemIdx, flipped: true, matched: false });
       deck.push({ ...item, key: `${item.id}_b`, pairIdx: itemIdx, flipped: true, matched: false });
     });
@@ -87,7 +94,7 @@ window.MemoryGame = (() => {
       col: idx % 4,
       row: Math.floor(idx / 4),
       x: 8 + (idx % 4) * 58,
-      y: 44 + Math.floor(idx / 4) * 56,
+      y: (deckItems.length === 6 ? 72 : 44) + Math.floor(idx / 4) * 56,
       w: 50,
       h: 50
     }));
@@ -142,7 +149,7 @@ window.MemoryGame = (() => {
 
         // Strategic combo reward: consecutive matches award +1 bonus turn!
         if (streak >= 2) {
-          turnsLeft = Math.min(MAX_TURNS, turnsLeft + 1);
+          turnsLeft = Math.min(maxTurns, turnsLeft + 1);
           statusBanner = `🔥 Chuỗi x${streak}! Thưởng +1 lượt lật ✨`;
           if (window.AudioManager) AudioManager.playCombo(streak);
         } else {
@@ -155,7 +162,7 @@ window.MemoryGame = (() => {
         updateHud();
 
         // Check Victory / out of turns right after a successful match
-        if (pairsFound === 8) {
+        if (pairsFound === deckItems.length) {
           later(() => finish(handleVictory), 500);
         } else if (turnsLeft <= 0) {
           isLocked = true;
@@ -169,7 +176,7 @@ window.MemoryGame = (() => {
         isLocked = true;
         updateHud();
 
-        if (turnsLeft <= 0 && pairsFound < 8) {
+        if (turnsLeft <= 0 && pairsFound < deckItems.length) {
           statusBanner = "Hết lượt lật rồi!";
           statusTimer = 45;
           later(() => finish(handleDefeat), 750);
@@ -212,7 +219,7 @@ window.MemoryGame = (() => {
       callbacks.onGameOver({
         score,
         candies,
-        reason: `Hết 12 lượt rồi! Lần sau hãy tận dụng 2 giây nhìn lướt đầu ván nhé em 💕`
+        reason: `Hết ${maxTurns} lượt rồi! Lần sau hãy tận dụng thời gian nhìn lướt đầu ván nhé em 💕`
       });
     }
   }
@@ -306,11 +313,11 @@ window.MemoryGame = (() => {
     ctx.font = "bold 11px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Lượt: ${turnsLeft}/${MAX_TURNS}`, 14, 22);
+    ctx.fillText(`Lượt: ${turnsLeft}/${maxTurns}`, 14, 22);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#E46B94";
-    ctx.fillText(`Cặp: ${pairsFound}/8`, 120, 22);
+    ctx.fillText(`Cặp: ${pairsFound}/${deckItems.length}`, 120, 22);
 
     ctx.textAlign = "right";
     ctx.fillStyle = streak >= 2 ? "#D90429" : "#6E4A3A";
@@ -368,7 +375,7 @@ window.MemoryGame = (() => {
         cards.forEach((c) => {
           c.flipped = false;
         });
-        statusBanner = `Bắt đầu! (Giới hạn ${MAX_TURNS} lượt)`;
+        statusBanner = `Bắt đầu! (Giới hạn ${maxTurns} lượt)`;
         statusTimer = 50;
         updateHud();
       }
@@ -407,7 +414,10 @@ window.MemoryGame = (() => {
     isPaused = false;
     lastTime = 0;
     acc = 0;
-    turnsLeft = MAX_TURNS;
+    const mode = callbacks.getDeck?.() || "classic";
+    deckItems = decks[mode] || PAIR_ITEMS;
+    maxTurns = deckItems.length === 6 ? 9 : 12;
+    turnsLeft = maxTurns;
     pairsFound = 0;
     streak = 0;
     score = 0;
@@ -420,7 +430,7 @@ window.MemoryGame = (() => {
     initCards();
     isPeeking = true;
     isLocked = true;
-    peekTimer = 110; // ~1.85 seconds at 60fps
+    peekTimer = mode === "flash" ? 60 : 120;
     statusBanner = "👀 Nhìn lướt ghi nhớ nhanh nào!";
     statusTimer = 110;
 
@@ -473,7 +483,7 @@ window.MemoryGame = (() => {
 
       ctx.fillStyle = "#4A302C";
       ctx.font = "10.5px sans-serif";
-      ctx.fillText(`Đã ghép: ${pairsFound}/8 cặp • Còn: ${turnsLeft} lượt`, 120, 142);
+      ctx.fillText(`Đã ghép: ${pairsFound}/${deckItems.length} cặp • Còn: ${turnsLeft} lượt`, 120, 142);
     }
   }
 
@@ -500,6 +510,7 @@ window.MemoryGame = (() => {
     getScore: () => score,
     getCandies: () => candies,
     getTurnsLeft: () => turnsLeft,
+    getPairCount: () => deckItems.length,
     getPairsFound: () => pairsFound
   };
 })();

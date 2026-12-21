@@ -1760,7 +1760,7 @@ document.addEventListener("DOMContentLoaded", () => {
     memory: {
       title: "🃏 Ghép Cặp Kỷ Niệm",
       overlayTitle: "Ghép Cặp Kỷ Niệm 💕",
-      overlayDesc: `Lật mở từng cặp thẻ bài <strong>Kỷ Niệm Của Hai Đứa</strong> (Bánh mì cay, Trà cúc, Bé Bông, Đĩa than MCK 99%...)!<br />Tìm đủ 8 cặp trước khi hết 12 lượt lật. 2s đầu tiên được nhìn lướt ghi nhớ! Ghép đúng liên tiếp được +1 lượt!`,
+      overlayDesc: `Lật mở từng cặp thẻ bài <strong>Kỷ Niệm Của Hai Đứa</strong> (Bánh mì cay, Trà cúc, Bé Bông, Đĩa than MCK 99%...)!<br />Ghép hết các cặp trước khi hết lượt. Chọn bộ thẻ và nhìn nhanh đầu ván! Ghép đúng liên tiếp được +1 lượt!`,
       hint: "Ghi nhớ nhanh ở 2s đầu • Ghép đúng liên tiếp được thưởng thêm +1 lượt ✨",
       bestKey: "bestMemory",
       defaultLives: "🎯 12 lượt",
@@ -1962,7 +1962,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (own && rewarded && ((served || 0) >= 8 || isNewBest) && typeof RoomScene !== "undefined" && RoomScene.react) RoomScene.react("banhmi");
 
     if (gameKey === "hide" && score >= 50) RoomScene.react("hide");
-    if (gameKey === "memory" && MemoryGame.getPairsFound() === 8) RoomScene.react("memory");
+    if (gameKey === "memory") document.getElementById("memoryModeBox").classList.remove("hidden");
+    if (gameKey === "memory" && MemoryGame.getPairsFound() === MemoryGame.getPairCount()) RoomScene.react("memory");
 
     if (score >= 50 && state.dailyQuests && !state.dailyQuests.gameDone) {
       state.dailyQuests.gameDone = true;
@@ -2089,6 +2090,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.MemoryGame) {
     MemoryGame.init(mgCanvas, {
       onHudUpdate: handleArcadeHud,
+      getDeck: () => document.getElementById("memoryMode").value,
       onGameOver: (res) => handleArcadeGameOver("memory", res)
     });
   }
@@ -2139,6 +2141,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("arcadeStage").classList.remove("hidden");
 
     const isNonLaPaused = gameKey === "nonla" && NonLaGame.isPaused() && NonLaGame.isRunning();
+    document.getElementById("memoryModeBox").classList.toggle("hidden", gameKey !== "memory" || MemoryGame.isPaused());
     const isMemoryPaused = gameKey === "memory" && window.MemoryGame && MemoryGame.isPaused() && MemoryGame.isRunning();
     const restartBtn = document.getElementById("btnRestartMiniGame");
 
@@ -2179,7 +2182,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("mgLives").textContent = `${MemoryGame.getTurnsLeft()} lượt`;
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = "⏸ Ván Đang Tạm Dừng";
-      document.getElementById("mgOverlayDesc").innerHTML = `Em đang tạm dừng ở <strong>${MemoryGame.getPairsFound()}/8 cặp</strong> (còn ${MemoryGame.getTurnsLeft()} lượt lật).<br />Bấm nút dưới để tiếp tục giải mã nhé!`;
+      document.getElementById("mgOverlayDesc").innerHTML = `Em đang tạm dừng ở <strong>${MemoryGame.getPairsFound()}/${MemoryGame.getPairCount()} cặp</strong> (còn ${MemoryGame.getTurnsLeft()} lượt lật).<br />Bấm nút dưới để tiếp tục giải mã nhé!`;
       document.getElementById("mgTouchHint").textContent = meta.hint;
       document.getElementById("btnStartMiniGame").textContent = "▶ Tiếp Tục Chơi";
       if (restartBtn) restartBtn.classList.remove("hidden");
