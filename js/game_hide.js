@@ -53,7 +53,7 @@ window.HideGame = (() => {
   function getHud() {
     const help = found < 2 ? "Kéo để soi, chạm để bắt. Bắt đúng 3 lần liên tiếp để bật đèn thần!"
       : found < 5 ? "★ là mốc. Mèo sai hàng hoặc cột là thú bông. Chạm nhầm mất 2 giây!"
-      : "★ là mốc. Kề cạnh tính ngang hoặc dọc. Sau 5 giây, lần theo dấu chân!";
+      : "Mèo giả cũng cử động! Kề cạnh là ngang hoặc dọc. Sau 5 giây, theo dấu chân.";
     return { score, candies: Math.floor(found / 2), livesText: Math.ceil(left / 60) + "s",
       hint: bonus ? "Đèn thần! Mèo giả có dấu ×. Bắt đúng được gấp đôi điểm!" : help };
   }
@@ -361,9 +361,9 @@ window.HideGame = (() => {
     for (let x = 180; x < 234; x += 10) rect(c, x, 218, 3, 22, oak);
   }
 
-  function drawCat(x, y, calm) {
+  function drawCat(x, y, calm, place = spot) {
     const t = calm ? 0 : ticks;
-    if (!reveal && age < 300 && found >= 5 && spot % 3 === 0) {
+    if (!reveal && age < 300 && found >= 5 && place % 3 === 0) {
       // A twitching white-tipped tail where Bông has tucked her head away.
       const sway = Math.round(3 * Math.sin(t / 10));
       rect(ctx, x - 3, y, 6, 8, "#ee963a");
@@ -371,7 +371,7 @@ window.HideGame = (() => {
       rect(ctx, x - 3 + 2 * sway, y - 10, 6, 6, cream);
       return;
     }
-    const toy = spot === 8 && age < 300;
+    const toy = place === 8 && age < 300;
     const bob = calm || toy ? 0 : Math.round(2 * Math.sin(t / 9));
     const jump = reveal && !calm ? Math.round(16 * Math.sin(Math.PI * reveal / 54)) : 0;
     const peek = toy ? 19 : found >= 3 && age < 300 ? 6 : 10;
@@ -421,8 +421,8 @@ window.HideGame = (() => {
     if (reveal) message = (streak % 3 === 0 ? "Mở đèn thần!" : "Bắt được rồi!") + " +" + lastPoints;
     else if (miss) message = "Hụt rồi!  −2s";
     else if (bonus) message = "Đèn thần  ×2";
-    else if (found >= 5 && age >= 240 && age < 300) message = "Bông sắp chạy!";
-    else if (trail && age < 375) message = "Bông chạy rồi!";
+    else if (found >= 5 && age >= 240 && age < 300) message = "⏳ " + hunt.clue;
+    else if (trail && age < 375) message = "🐾 " + hunt.clue;
     ctx.fillText(message, 77, 270, 150);
     const progress = reveal && streak % 3 === 0 ? 3 : streak % 3;
     for (let i = 0; i < 3; i++) {
@@ -445,6 +445,11 @@ window.HideGame = (() => {
     for (const i of hunt.fakes) {
       const [fx, fy] = spots[i];
       if (!bonus && Math.hypot(fx - lx, fy - ly) >= radius) continue;
+      // Experienced players need the clue, even when the hiding place shows only a tail.
+      if (found >= 5 && !bonus && !reveal && age < 540) {
+        drawCat(fx, fy, calm, i);
+        continue;
+      }
       ctx.save();
       ctx.translate(fx, fy - 6);
       ctx.scale(2, 2);
