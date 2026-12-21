@@ -131,6 +131,8 @@ window.BanhMiGame = (() => {
   let candies = 0;
   let lives = MAX_LIVES;
   let served = 0;
+  let shopLevel = 0, chefVisited = false, chefHappy = false;
+  const cookTime = () => shopLevel >= 1 ? 135 : EGG_COOK;
   let khanhServed = 0;
   let combo = 0;
   let bestCombo = 0;
@@ -219,6 +221,7 @@ window.BanhMiGame = (() => {
 
   function makeItems(kind) {
     if (kind === "bong") return [banhItem(["pate"])];
+    if (kind === "chef") return [banhItem(["pate", "cha", "dua"]), teaItem()];
     if (kind === "special") return special.tea ? [banhItem(special.fillings), teaItem()] : [banhItem(special.fillings)];
     if (kind === "khanh") return generalOrder(4);
     const p = PEOPLE[kind];
@@ -243,7 +246,7 @@ window.BanhMiGame = (() => {
 
   function patienceFor(kind, items) {
     const fillings = items.reduce((n, it) => n + it.fillings.length, 0);
-    const typeMult = kind === "khanh" ? 1.3 : kind === "special" ? 1.6 : kind === "bong" ? 1 : TYPES[PEOPLE[kind].type].patience;
+    const typeMult = kind === "khanh" ? 1.3 : (kind === "special" || kind === "chef") ? 1.6 : kind === "bong" ? 1 : TYPES[PEOPLE[kind].type].patience;
     const difficulty = Math.max(0.55, 1 - served * 0.025);
     return Math.round((900 + 150 * fillings + 240 * (items.length - 1)) * difficulty * typeMult);
   }
@@ -261,6 +264,7 @@ window.BanhMiGame = (() => {
   function pickKind() {
     const present = new Set(customers.map((c) => c.kind));
     if (!specialSpawned && served >= SPECIAL_FROM) return "special";
+    if (!chefVisited && served >= 13) return "chef";
     const roll = Math.random();
     if (roll < 0.13 && !present.has("khanh")) return "khanh";
     if (roll < 0.22 && !present.has("bong")) return "bong";
@@ -272,7 +276,8 @@ window.BanhMiGame = (() => {
   }
 
   function announce(kind, items) {
-    if (kind === "special") say(`✨ Món đặc biệt: ${special.name}`, "#B26A00");
+    if (kind === "chef") say("Đầu bếp thử bánh kèm trà! Giao đủ +50 điểm");
+    else if (kind === "special") say(`✨ Món đặc biệt: ${special.name}`, "#B26A00");
     else if (kind === "bac_toan") say("Bác Toàn: nhanh hộ bác nhé cháu, bác đang chạy xe!");
     else if (kind === "be_na") say("Bé Na: cho cháu 2 cái giống nhau ạ!");
     else if (kind === "co_hanh") {
@@ -288,6 +293,7 @@ window.BanhMiGame = (() => {
     if (!free.length || customers.length >= maxCustomers()) return false;
     const kind = pickKind();
     if (!kind) return false;
+    if (kind === "chef") chefVisited = true;
     if (kind === "special") specialSpawned = true;
     const slot = pick(free);
     const items = makeItems(kind);
@@ -297,7 +303,7 @@ window.BanhMiGame = (() => {
       id: ++customerSeq,
       slot,
       kind,
-      look: PEOPLE[kind] ? PEOPLE[kind].look : kind === "special" ? REVIEWER_LOOK : null,
+      look: kind === "chef" ? { ...REVIEWER_LOOK, shirt: "#fffaf2", glasses: true } : PEOPLE[kind] ? PEOPLE[kind].look : kind === "special" ? REVIEWER_LOOK : null,
       items,
       patience: patienceMax,
       patienceMax,
@@ -477,7 +483,7 @@ window.BanhMiGame = (() => {
     combo++;
     bestCombo = Math.max(bestCombo, combo);
     const mult = comboMult() * (rushOn() ? RUSH_MULT : 1);
-    const itemPoints = item.kind === "tra" ? 6 : 10 + 3 * item.fillings.length;
+    const itemPoints = item.kind === "tra" ? 6 : 10 + 3 * item.fillings.length + (shopLevel >= 2 ? 3 : 0);
     if (c.items.some((it) => !it.done)) {
       c.patience = Math.min(c.patienceMax, c.patience + Math.round(c.patienceMax * REFILL_PER_ITEM));
       const points = Math.round(itemPoints * mult);
@@ -500,6 +506,7 @@ window.BanhMiGame = (() => {
     served++;
     let points = itemPoints + Math.round(10 * frac);
     let gain = 0;
+    if (c.kind === "chef") { chefHappy = true; points += 50; }
     if (person) points += TYPES[person.type].tip;
     if (wasRegular) points += 10;
     if (c.kind === "khanh") {
@@ -585,6 +592,11 @@ window.BanhMiGame = (() => {
     lines.push(closedByTime
       ? "🔔 Trụ trọn cả ca 2 phút rưỡi 💪"
       : `😅 Quán đóng cửa sớm ở phút ${clockText(SHIFT_STEPS - shiftLeft)} (cả ca là 2:30)`);
+    const rating = served ? Math.min(5, 1 + Math.floor(perfect * 3 / served) + Number(closedByTime)) : 0;
+    lines.push(`Đánh giá ${"★".repeat(rating)}${"☆".repeat(5 - rating)} · ${rating}/5`);
+    if (chefVisited) lines.push(chefHappy ? "Đầu bếp khen bánh giòn, trà mát!" : "Lần sau nhớ trà của đầu bếp nhé.");
+    if (shopLevel < 2 && served >= 10) lines.push("Ca sau tự rắc vừng, +3 điểm mỗi bánh!");
+    else if (!shopLevel && served >= 5) lines.push("Ca sau bếp chiên trứng nhanh hơn 25%!");
     if (served > 0) {
       const sec = (fastest / 60).toFixed(1).replace(".", ",");
       lines.push(`⭐ ${perfect}/${served} món hoàn hảo · 🔥 chuỗi ${bestCombo} · ⚡ nhanh nhất ${sec} giây`);
@@ -644,7 +656,7 @@ window.BanhMiGame = (() => {
   function updateStove() {
     if (stove.state === "empty") return;
     stove.t++;
-    if (stove.state === "cooking" && stove.t >= EGG_COOK) {
+    if (stove.state === "cooking" && stove.t >= cookTime()) {
       stove = { state: "ready", t: 0 };
       AudioManager.playNote();
     } else if (stove.state === "ready" && stove.t >= EGG_READY) {
@@ -868,7 +880,7 @@ window.BanhMiGame = (() => {
     px(0, COUNTER_Y - 8, W, 8, "#C9C3BA"); // pavement
     // awning (turns orange with a timer bar during "Giờ tan học")
     const on = rushOn();
-    const stripe = on ? "#E8590C" : "#D94F4F";
+    const stripe = on ? "#E8590C" : ["#D94F4F", "#246875", "#733f88"][shopLevel];
     px(0, 0, W, 12, stripe);
     const closing = closedByTime && endTimer > 0;
     const title = closing ? "🔔 HẾT CA · ĐÓNG CỬA" : on ? `🔔 GIỜ TAN HỌC · ĐIỂM ×${RUSH_MULT}` : "BÁNH MÌ CAY · SÚN";
@@ -1052,7 +1064,7 @@ window.BanhMiGame = (() => {
     const shake = mood === "sad" && !reduceMotion() ? (frame % 8 < 4 ? -1 : 1) : 0;
     const cx = Math.round(c.x) + shake;
     const { icons, breads } = bubbleIcons(c);
-    const isSpecial = c.kind === "special";
+    const isSpecial = c.kind === "special" || c.kind === "chef";
     const perRow = isSpecial ? 3 : 2;
     const rows = Math.ceil(icons.length / perRow);
     const cols = Math.min(perRow, icons.length);
@@ -1145,7 +1157,7 @@ window.BanhMiGame = (() => {
     ctx.globalAlpha = 1;
     // progress bar + label
     if (stove.state === "cooking" || stove.state === "ready") {
-      const k = stove.state === "cooking" ? stove.t / EGG_COOK : 1 - stove.t / EGG_READY;
+      const k = stove.state === "cooking" ? stove.t / cookTime() : 1 - stove.t / EGG_READY;
       px(10, 157, 36, 4, "#4A302C");
       px(11, 158, Math.round(34 * Math.max(0, k)), 2, stove.state === "cooking" ? "#FAB005" : k > 0.4 ? "#40C057" : "#FA5252");
     }
@@ -1205,6 +1217,9 @@ window.BanhMiGame = (() => {
     px(98, topY + 1, 3, 1, "#F6D49A");
     px(118, topY + 1, 3, 1, "#F6D49A");
     px(138, topY + 1, 3, 1, "#F6D49A");
+    if (shopLevel >= 2) {
+      for (let i = 0; i < 12; i++) px(89 + i * 5, topY + i % 3, 2, 1, "#fff5bc");
+    }
     // small icons of what is inside (×2 marked)
     const kinds = unique(layers);
     const iconsW = kinds.length * 12;
@@ -1310,6 +1325,9 @@ window.BanhMiGame = (() => {
   }
 
   function start() {
+    const best = callbacks.bestOrders?.() || 0;
+    shopLevel = best >= 10 ? 2 : best >= 5 ? 1 : 0;
+    chefVisited = chefHappy = false;
     frame = 0;
     score = 0;
     candies = 0;

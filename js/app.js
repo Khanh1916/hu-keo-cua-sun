@@ -1778,7 +1778,7 @@ document.addEventListener("DOMContentLoaded", () => {
     banhmi: {
       title: "🥖 Quán Bánh Mì Cay",
       overlayTitle: "Quán Bánh Mì Cay Của Sún 🥖",
-      overlayDesc: `Chạm <strong>Bánh mì</strong>, thêm đủ nhân trong <strong>bong bóng</strong> rồi <strong>chạm vào khách</strong> để giao. Bán càng nhiều càng mở thêm: trà đá, <strong>chảo trứng 🍳</strong> (chín thì chạm gắp, để lâu là cháy), nhân <strong>×2</strong>, <strong>món đặc biệt ✨</strong> mỗi ngày. <strong>Giờ tan học 🔔</strong> điểm ×1.5; phục vụ nhanh để hàng xóm thành <strong>khách quen ⭐</strong>.<br />Mỗi ca bán <strong>2 phút rưỡi ⏱</strong>; khách hết kiên nhẫn là bỏ về, 3 lần là phải đóng quán sớm 😅`,
+      overlayDesc: `Chạm <strong>Bánh mì</strong>, thêm đủ nhân trong <strong>bong bóng</strong> rồi <strong>chạm vào khách</strong> để giao. Bán càng nhiều càng mở thêm: trà đá, <strong>chảo trứng 🍳</strong> (chín thì chạm gắp, để lâu là cháy), nhân <strong>×2</strong>, <strong>món đặc biệt ✨</strong> mỗi ngày. <strong>Giờ tan học 🔔</strong> điểm ×1.5; phục vụ nhanh để hàng xóm thành <strong>khách quen ⭐</strong>.<br />Kỷ lục 5 đơn mở bếp nhanh, 10 đơn thêm vừng tự rắc (+3 điểm/bánh). Sau 13 đơn, đầu bếp ghé thử món! Mỗi ca bán <strong>2 phút rưỡi ⏱</strong>; khách hết kiên nhẫn là bỏ về, 3 lần là phải đóng quán sớm 😅`,
       hint: "Chạm nguyên liệu, chảo trứng rồi chạm khách • Máy tính: 1–7, 0 bỏ, R chảo trứng, Q/W/E giao trái/giữa/phải",
       bestKey: "bestBanhMi",
       defaultLives: "❤️❤️❤️",
@@ -2113,6 +2113,7 @@ document.addEventListener("DOMContentLoaded", () => {
       candyGain,
       onHudUpdate: handleArcadeHud,
       onGameOver: (res) => handleArcadeGameOver("banhmi", res),
+      bestOrders: () => state.bestBanhMiServed,
       getRegulars: () => state.banhMiRegulars || {},
       onRegularsChange: (regulars, became) => handleBanhMiRegulars(regulars, became)
     });
