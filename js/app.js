@@ -1742,7 +1742,7 @@ document.addEventListener("DOMContentLoaded", () => {
     flappy: {
       title: "🍬 Bông Bay Tìm Kẹo",
       overlayTitle: "Bông Bay Tìm Kẹo 🍬",
-      overlayDesc: `Chạm màn hình (hoặc phím Space) để bé Bông vỗ cánh bay nhặt kẹo và né các cột hoa phượng.<br />Khi đủ kẹo, nhặt <strong>sao ⭐</strong> giữa khe để ghi thêm 5 điểm!`,
+      overlayDesc: `Chạm màn hình (hoặc phím Space) để bé Bông vỗ cánh bay nhặt kẹo và né các cột hoa phượng.<br />Mỗi cột thứ 5 có hai lối. Vòng sao trên +25 điểm, lối dưới có kẹo (đủ kẹo thì sao +5). Hai lần liên tiếp bay sát mép ngoài +20 điểm!`,
       hint: "Chạm liên tục nhịp đều để giữ Bông bay lơ lửng nhé ✨",
       bestKey: "bestFlappy",
       defaultLives: "🪽",

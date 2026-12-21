@@ -24,6 +24,7 @@ window.FlappyGame = (() => {
 
   let score = 0;
   let candies = 0;
+  let edgeChain = 0;
   let pipesPassed = 0;
   let pipesSpawned = 0;
   let pipes = [];
@@ -129,6 +130,7 @@ window.FlappyGame = (() => {
     birdTilt = 0;
     score = 0;
     candies = 0;
+    edgeChain = 0;
     pipesPassed = 0;
     pipesSpawned = 0;
     pipes = [];
@@ -167,7 +169,8 @@ window.FlappyGame = (() => {
   function spawnPipe() {
     pipesSpawned++;
     // First 2 pipes give extra-wide onboarding comfort, then classic steady 88px gap
-    const gap = pipesSpawned <= 2 ? 104 : 88;
+    const fork = pipesSpawned % 5 === 0;
+    const gap = fork ? 140 : pipesSpawned <= 2 ? 104 : 88;
     const minTop = 30;
     const maxTop = 250 - gap - 30;
     const topH = minTop + Math.floor(Math.random() * (maxTop - minTop));
@@ -177,7 +180,8 @@ window.FlappyGame = (() => {
       topH,
       gap,
       passed: false,
-      pickup: Math.random() < 0.8 ? (Math.random() < 0.35 ? "heart" : "candy") : null,
+      fork,
+      pickup: fork ? "candy" : Math.random() < 0.8 ? (Math.random() < 0.35 ? "heart" : "candy") : null,
       candyTaken: false
     });
   }
@@ -253,6 +257,12 @@ window.FlappyGame = (() => {
         const distTop = birdY - 4 - p.topH;
         const distBot = p.topH + p.gap - (birdY + 4);
         const nearMiss = Math.min(distTop, distBot) < 10;
+        edgeChain = nearMiss ? edgeChain + 1 : 0;
+        if (edgeChain === 2) {
+          score += 20;
+          edgeChain = 0;
+          popups.push({ x: 105, y: birdY + 20, text: "Sát mép ×2! +20", color: "#90384e", life: 55 });
+        }
         score += nearMiss ? 15 : 10;
         if (pipesPassed % 4 === 0) candies += 1;
         AudioManager.playCombo(Math.floor(score / 10));
@@ -285,7 +295,15 @@ window.FlappyGame = (() => {
 
       if (p.pickup && !p.candyTaken) {
         const cx = p.x + p.w / 2;
-        const cy = p.topH + p.gap / 2;
+        const middle = p.topH + p.gap / 2;
+        const cy = middle + (p.fork ? 38 : 0);
+        if (p.fork && Math.abs(birdX - cx) < 12 && Math.abs(birdY - (middle - 38)) < 11) {
+          p.candyTaken = true;
+          score += 25;
+          AudioManager.playPowerup();
+          popups.push({ x: cx, y: middle - 48, text: "Vòng sao +25", color: "#90384e", life: 38 });
+          callbacks.onHudUpdate?.({ score, candies, livesText: "🪽" });
+        }
         if (Math.abs(birdX - cx) < 14 && Math.abs(birdY - cy) < 14) {
           p.candyTaken = true;
           const gain = callbacks.candyGain?.(candies, 1) ?? 1;
@@ -302,7 +320,8 @@ window.FlappyGame = (() => {
       const hitX = birdX + 5 > p.x && birdX - 5 < p.x + p.w;
       const hitTop = birdY - 4 < p.topH;
       const hitBot = birdY + 4 > p.topH + p.gap;
-      if (hitX && (hitTop || hitBot)) {
+      const hitDivider = p.fork && Math.abs(birdY - (p.topH + p.gap / 2)) < 10;
+      if (hitX && (hitTop || hitBot || hitDivider)) {
         endGame("Ơ kìa bảo 'tôi bay mà' sao lại đụng cột hoa phượng rồi! 😂");
         return;
       }
@@ -384,10 +403,24 @@ window.FlappyGame = (() => {
       px(ctx, p.x + 5, botY + 2, 5, 4, "#E84A4A");
       px(ctx, p.x + 16, botY + 2, 4, 3, "#FF7A70");
 
+      if (p.fork) {
+        const mid = p.topH + p.gap / 2;
+        px(ctx, p.x, mid - 6, p.w, 12, "#814358");
+        px(ctx, p.x + 2, mid - 4, p.w - 4, 8, "#ff9875");
+        if (!p.candyTaken) {
+          const x = p.x + p.w / 2, y = mid - 38;
+          ctx.beginPath();
+          ctx.arc(x, y, 12, 0, 2 * Math.PI);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#bb5d16";
+          ctx.stroke();
+          PixelSprites.drawCatchItem(ctx, { x, y, kind: "star" }, frame);
+        }
+      }
       if (p.pickup && !p.candyTaken) {
         PixelSprites.drawCatchItem(
           ctx,
-          { x: p.x + p.w / 2, y: p.topH + p.gap / 2, kind: pointsOnly ? "star" : p.pickup },
+          { x: p.x + p.w / 2, y: p.topH + p.gap / 2 + (p.fork ? 38 : 0), kind: pointsOnly ? "star" : p.pickup },
           frame
         );
       }
