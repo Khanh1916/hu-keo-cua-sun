@@ -631,6 +631,8 @@
         click($("btnPlayMiniGame"));
         click(doc.querySelector('.arcade-card[data-game="memory"]'));
         $("memoryMode").value = deck;
+        $("memoryMode").dispatchEvent(new w.Event("change"));
+        if (!$("mgLives").textContent.includes(turns + " lượt")) problems.push("wrong turn preview for " + deck);
         click($("btnStartMiniGame"));
         if (w.MemoryGame.getPairCount() !== pairs || w.MemoryGame.getTurnsLeft() !== turns)
           problems.push("wrong board for " + deck);

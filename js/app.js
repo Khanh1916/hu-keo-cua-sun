@@ -1775,7 +1775,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "🃏 Ghép Cặp Kỷ Niệm",
       overlayTitle: "Ghép Cặp Kỷ Niệm 💕",
       overlayDesc: `Lật mở từng cặp thẻ bài <strong>Kỷ Niệm Của Hai Đứa</strong> (Bánh mì cay, Trà cúc, Bé Bông, Đĩa than MCK 99%...)!<br />Ghép hết các cặp trước khi hết lượt. Chọn bộ thẻ và nhìn nhanh đầu ván! Ghép đúng liên tiếp được +1 lượt!`,
-      hint: "Ghi nhớ nhanh ở 2s đầu • Ghép đúng liên tiếp được thưởng thêm +1 lượt ✨",
+      hint: "Bầu trời cho xem 1 giây, hai bộ còn lại 2 giây • Ghép đúng liên tiếp được thêm 1 lượt ✨",
       bestKey: "bestMemory",
       defaultLives: "🎯 12 lượt",
       mod: () => MemoryGame
@@ -2153,6 +2153,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("arcadeStage").classList.add("hidden");
   }
 
+  function previewMemoryDeck() {
+    const deck = document.getElementById("memoryMode").value;
+    document.getElementById("mgLives").textContent = deck === "picnic" ? "🎯 9 lượt" : ARCADE_META.memory.defaultLives;
+  }
+  document.getElementById("memoryMode").addEventListener("change", previewMemoryDeck);
+
   function openArcadeGame(gameKey) {
     activeGameKey = gameKey;
     const meta = ARCADE_META[gameKey];
@@ -2217,6 +2223,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("mgScore").textContent = "0";
       renderRunCandy(0);
       document.getElementById("mgLives").textContent = meta.defaultLives;
+      if (gameKey === "memory") previewMemoryDeck();
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = meta.overlayTitle;
       document.getElementById("mgOverlayDesc").innerHTML = meta.overlayDesc;
