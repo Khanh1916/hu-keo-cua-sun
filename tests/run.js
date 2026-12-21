@@ -3322,12 +3322,75 @@ const gameSkyHarness = (file, globalName, opts = {}) => {
   vm.createContext(sb);
   vm.runInContext(src, sb);
   const G = sb[globalName];
-  G.init(canvas, {});
+  G.init(canvas, opts.callbacks || {});
   G.start();
   const run = (ms, hz = 60) => { for (let e = 0; e < ms; e += 1000 / hz) { t += 1000 / hz; const cb = rafCb; rafCb = null; if (cb) cb(t); } };
   const frame = () => { calls.length = 0; const cb = rafCb; rafCb = null; if (cb) cb(t); return calls.slice(); };
   return { G, sb, run, frame };
 };
+
+check("arcade: full runs switch existing pickups to stars, partial rewards and score popups stay accurate", (() => {
+  const out = [];
+  const assert = require("node:assert/strict");
+  try {
+    let limit = 12;
+    const candyGain = Function("runCandyLimit", `${extractFunction(app, "candyGain")} return candyGain;`)(() => limit);
+    // Seed precise collisions in the test VM without exposing game internals to players.
+    function setup(file, name, body) {
+      const patch = (s) => s.replace("  function draw() {",
+        `  window.scenario = () => { ${body} };\n  function draw() {`);
+      const h = gameSkyHarness(file, name, { patch, callbacks: { candyGain } });
+      h.sb.scenario();
+      return h;
+    }
+    const pickups = (h) => h.frame().filter((c) => c.name === "drawCatchItem").map((c) => c.a[1].kind);
+    const fly = setup("js/game_flappy.js", "FlappyGame", `
+      started = true; pipeTimer = 100; candies = 11;
+      pipes = [52, 190].map(x => ({ x, w: 28, topH: 80, gap: 100, pickup: "candy" }));
+      window.collect = () => { pipes.find(p => !p.candyTaken).x = 52; update(); return popups.at(-1).text; };
+      window.bonus = () => { candies = 11; milestone("test", 3, 100); return bannerText; };
+    `);
+    assert.deepEqual(pickups(fly), ["candy", "candy"]);
+    assert.equal(fly.sb.collect(), "+1 🍬");
+    assert.deepEqual(pickups(fly), ["star"]);
+    assert.equal(fly.sb.collect(), "+5 điểm");
+    assert.equal(fly.G.getHud().score, 10);
+    assert.equal(fly.sb.bonus(), "test +1 🍬");
+    limit = 0;
+    assert.equal(fly.sb.bonus(), "test");
+    const road = setup("js/game_crossing.js", "CrossingGame", `
+      lanes[1].coins = [{ col: 5, kind: "heart" }];
+      window.collect = () => { move(1, 0); return popups.at(-1).text; };
+    `);
+    assert.ok(pickups(road).includes("star"));
+    assert.equal(road.sb.collect(), "+15 điểm");
+    assert.equal(road.G.getHud().score, 15);
+    const basket = setup("js/minigame.js", "MiniGame", `
+      feverTimer = 60; spawnCooldown = 30;
+      items = [{ x: playerX, y: playerY, vy: 0, kind: "candy", candyVal: 2, pts: 15 }];
+      window.collect = () => { update(); return popups.at(-1).text; };
+    `);
+    assert.deepEqual(pickups(basket), ["star"]);
+    assert.equal(basket.sb.collect(), "+45 điểm");
+    assert.equal(basket.G.getHud().score, 45);
+    const hat = setup("js/game_nonla.js", "NonLaGame", `
+      window.jump = () => { triggerJump(); return statusBanner; };
+    `);
+    assert.match(hat.sb.jump(), /\+15 điểm/);
+    const shop = setup("js/game_banhmi.js", "BanhMiGame", `
+      window.serve = () => {
+        finishOrder({ slot: 0, kind: "special", patience: 60, patienceMax: 60, waited: 0 }, 10, 1);
+        return popups.at(-1).text;
+      };
+    `);
+    assert.match(shop.sb.serve(), /\+60 điểm/);
+    limit = 6;
+    assert.match(shop.sb.serve(), /\+1🍬$/);
+  } catch (e) {
+    out.push(e.stack);
+  }
+  return out;
+})());
 
 check("Flappy sky: day → sunset → night cross-fade in 1.5 s of steps (60 Hz = 120 Hz), draw-only frames, real moon and stars, calm when asked", (() => {
   const out = [];
