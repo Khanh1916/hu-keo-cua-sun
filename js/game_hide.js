@@ -86,7 +86,7 @@ window.HideGame = (() => {
   function finish() {
     stop();
     const rank = found >= 12 ? "Thám tử siêu hạng" : found >= 8 ? "Cao thủ dấu chân" : found >= 5 ? "Mắt cú mèo" : "Thám tử tập sự";
-    callbacks.onGameOver({ ...getHud(), reason: rank + " • Tìm thấy Bông " + found +
+    callbacks.onGameOver({ ...getHud(), bestStreak, reason: rank + " • Tìm thấy Bông " + found +
       " lần. Chuỗi đúng dài nhất: " + bestStreak + "!" });
   }
 

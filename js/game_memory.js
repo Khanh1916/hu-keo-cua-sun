@@ -204,6 +204,7 @@ window.MemoryGame = (() => {
 
     if (callbacks.onGameOver) {
       callbacks.onGameOver({
+        perfectPairs: streak === 8,
         score: finalScore,
         candies: finalCandies,
         reason: `Tuyệt vời! Em hoàn thành xuất sắc và còn dư ${turnsLeft} lượt lật 💕`

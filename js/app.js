@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
     bestNonla: 0,
     bestMemory: 0,
     bestHide: 0,
+    hideChain: 0,
+    memoryClean: false,
     bestBanhMi: 0,
     bestBanhMiServed: 0, // most orders served in one Quán Bánh Mì run
     banhMiKhanhServed: 0, // orders served to Khánh in Quán Bánh Mì, all runs together
@@ -386,6 +388,8 @@ document.addEventListener("DOMContentLoaded", () => {
       level_5: state.level >= 5,
       crossing_100: state.bestCrossing >= 100,
       flappy_50: state.bestFlappy >= 50,
+      hide_chain: state.hideChain >= 9,
+      memory_clean: Boolean(state.memoryClean),
       nonla_75: state.bestNonla >= 75,
       banhmi_50: (state.bestBanhMi || 0) >= 50,
       banhmi_10_orders: (state.bestBanhMiServed || 0) >= 10,
@@ -1068,8 +1072,8 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="item-left">
           <span class="item-emoji">${ach.emoji}</span>
           <div class="item-meta">
-            <span class="item-title">${ach.name}</span>
-            <span class="item-desc">${ach.desc}</span>
+            <span class="item-title">${ach.secret && !done ? "Thành tựu bí mật" : ach.name}</span>
+            <span class="item-desc">${ach.secret && !done ? ach.secret : ach.desc}</span>
           </div>
         </div>
         <span class="achieve-badge ${done ? "done" : "pending"}">${done ? "Đã nhận ✓" : `+${ach.reward} 🍬`}</span>
@@ -1922,7 +1926,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason, served, khanhServed, summary }) {
+  function handleArcadeGameOver(gameKey, { score, candies, hitPoop, reason, served, khanhServed, summary, bestStreak, perfectPairs }) {
+    if (gameKey === "hide") state.hideChain = Math.max(state.hideChain, bestStreak || 0);
+    if (gameKey === "memory" && perfectPairs) state.memoryClean = true;
     const meta = ARCADE_META[gameKey];
     if (gameKey === "banhmi") {
       // Quán Bánh Mì achievements (banhmi_10_orders / banhmi_khanh_5); addRewards below re-checks achievements

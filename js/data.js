@@ -1132,6 +1132,8 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
       emoji: "👒"
     },
     // Quán Bánh Mì Cay (added 2026-12-02, agent-written names: the owner should proofread)
+    { id: "hide_chain", name: "Chín mạng mèo", desc: "Bắt đúng Bông 9 lần liền", secret: "Hãy giữ chuỗi đúng cho đến lần bật đèn thứ ba.", reward: 35, emoji: "🐾" },
+    { id: "memory_clean", name: "Một lần là nhớ", desc: "Ghép 8 cặp không sai lần nào", secret: "Ghép cả bàn 4 × 4 trong một chuỗi.", reward: 40, emoji: "🃏" },
     { id: "banhmi_50", name: "Mở hàng đắt khách", desc: "Đạt từ 50 điểm trong Quán Bánh Mì Cay", reward: 35, emoji: "🥖" },
     { id: "banhmi_10_orders", name: "Chủ quán chăm chỉ", desc: "Bán được 10 món trong một ván Quán Bánh Mì Cay", reward: 50, emoji: "🧑‍🍳" },
     { id: "banhmi_khanh_5", name: "Khách quen của em", desc: "Làm bánh mì cho anh Khánh 5 lần ở Quán Bánh Mì Cay", reward: 40, emoji: "💕" },
