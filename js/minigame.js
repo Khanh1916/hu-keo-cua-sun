@@ -14,6 +14,8 @@ window.MiniGame = (() => {
   let candies = 0;
   let lives = 3;
   let combo = 0;
+  const requests = [{ kind: "heart", name: "tim" }, { kind: "banhmi", name: "bánh mì" }];
+  let order = 0, matched = 0, slow = 0;
   let hitPoop = false;
 
   // Power-ups & Juice (Sawtooth curve + Hit-stop)
@@ -85,6 +87,7 @@ window.MiniGame = (() => {
 
   function start() {
     score = 0;
+    order = matched = slow = 0;
     candies = 0;
     lives = 3;
     combo = 0;
@@ -191,6 +194,11 @@ window.MiniGame = (() => {
       }
     }
 
+    if (feverTimer === 0 && r > 0.982) {
+      kind = "clock";
+      pts = 15;
+      candyVal = 0;
+    }
     items.push({
       x: 18 + Math.random() * (canvas.width - 36),
       y: -12,
@@ -211,6 +219,7 @@ window.MiniGame = (() => {
       hitStop--;
       return;
     }
+    if (slow > 0) slow--;
     if (feverTimer > 0) feverTimer--;
     if (magnetTimer > 0) magnetTimer--;
     if (shakeTimer > 0) shakeTimer--;
@@ -247,7 +256,7 @@ window.MiniGame = (() => {
 
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
-      it.y += it.vy;
+      it.y += it.vy * (slow ? 0.55 : 1);
 
       // Magnet pulls good items horizontally toward basket
       if (magnetTimer > 0 && it.kind !== "poop" && it.y > 40) {
@@ -301,7 +310,21 @@ window.MiniGame = (() => {
           AudioManager.playCombo(combo + 1);
         }
 
+        if (it.kind === "clock") {
+          slow = 240;
+          addPopup(120, 100, "Chậm lại 4 giây!", "#603993");
+        }
+        if (it.kind === requests[order].kind && ++matched === 3) {
+          matched = 0;
+          order = (order + 1) % requests.length;
+          score += 40;
+          addPopup(120, 80, "Đủ bộ! +40 điểm", "#90404e");
+        }
         combo++;
+        if (combo > 10 && combo % 5 === 0) {
+          score += 30;
+          addPopup(120, 126, `Chuỗi ${combo}! +30 điểm`, "#90404e");
+        }
         if (combo === 10 && feverTimer === 0) {
           feverTimer = 280;
           AudioManager.playPowerup();
@@ -405,6 +428,11 @@ window.MiniGame = (() => {
     items.forEach((it) => {
       if (it.kind === "magnet" || it.kind === "shield") {
         drawPowerupIcon(it);
+      } else if (it.kind === "clock") {
+        px(ctx, it.x - 6, it.y - 7, 13, 15, "#673c96");
+        px(ctx, it.x - 5, it.y - 5, 11, 11, "#fff8de");
+        px(ctx, it.x, it.y - 4, 2, 6, "#673c96");
+        px(ctx, it.x, it.y, 4, 2, "#673c96");
       } else {
         const star = pointsOnly && it.candyVal > 0;
         PixelSprites.drawCatchItem(ctx, star ? { x: it.x, y: it.y, kind: "star" } : it, frame);
@@ -429,7 +457,10 @@ window.MiniGame = (() => {
     });
 
     // Active status pills
-    let statusY = 15;
+    ctx.fillStyle = "#50253c";
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillText(`Hứng ${requests[order].name} ${matched}/3${slow ? " · Chậm " + Math.ceil(slow/60) + "s" : ""}`, 8, 14);
+    let statusY = 28;
     if (feverTimer > 0) {
       ctx.fillStyle = "#D97706";
       ctx.font = "bold 10px monospace";

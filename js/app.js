@@ -1724,7 +1724,7 @@ document.addEventListener("DOMContentLoaded", () => {
     catch: {
       title: "🍬 Hứng Kẹo Yêu Thương",
       overlayTitle: "Hứng Kẹo Yêu Thương 🍬",
-      overlayDesc: `Hứng <strong>kẹo ngọt, tim và món ngon</strong> và ăn <strong>Nam châm 🧲 / Khiên 🛡️</strong>! Combo 10 lần kích hoạt <strong>Cơn Mưa Kẹo x3</strong>!<br />Đủ kẹo thì hứng sao ⭐ để ghi điểm. Nhớ né chướng ngại vật nhé!`,
+      overlayDesc: `Hứng <strong>kẹo ngọt, tim và món ngon</strong> và ăn <strong>Nam châm 🧲 / Khiên 🛡️</strong>! Combo 10 lần kích hoạt <strong>Cơn Mưa Kẹo x3</strong>!<br />Hứng đủ 3 món được yêu cầu +40 điểm, đồng hồ làm chậm 4 giây. Đủ kẹo thì hứng sao ⭐!`,
       hint: "Chạm kéo 1 ngón tay siêu mượt • Combo 10 = Fever x3 ✨",
       bestKey: "bestScore",
       defaultLives: "❤️❤️❤️",
