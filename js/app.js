@@ -1692,7 +1692,7 @@ document.addEventListener("DOMContentLoaded", () => {
     catch: {
       title: "🍬 Hứng Kẹo Yêu Thương",
       overlayTitle: "Hứng Kẹo Yêu Thương 🍬",
-      overlayDesc: `Hứng <strong>kẹo ngọt, tim và món ngon</strong> và ăn <strong>Nam châm 🧲 / Khiên 🛡️</strong>! Combo 10 lần kích hoạt <strong>Cơn Mưa Kẹo x3</strong>!<br />Nhớ né chướng ngại vật kẻo mất mạng nhé 😂`,
+      overlayDesc: `Hứng <strong>kẹo ngọt, tim và món ngon</strong> và ăn <strong>Nam châm 🧲 / Khiên 🛡️</strong>! Combo 10 lần kích hoạt <strong>Cơn Mưa Kẹo x3</strong>!<br />Đủ kẹo thì hứng sao ⭐ để ghi điểm. Nhớ né chướng ngại vật nhé!`,
       hint: "Chạm kéo 1 ngón tay siêu mượt • Combo 10 = Fever x3 ✨",
       bestKey: "bestScore",
       defaultLives: "❤️❤️❤️",
@@ -1975,6 +1975,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   MiniGame.init(mgCanvas, {
+    candyGain,
     onHudUpdate: handleArcadeHud,
     onGameOver: (res) => handleArcadeGameOver("catch", res)
   });

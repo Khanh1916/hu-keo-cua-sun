@@ -290,7 +290,7 @@ window.MiniGame = (() => {
           hitStop = 3;
           AudioManager.playPowerup();
           spawnBurst(it.x, playerY - 8, "#FF6B6B", 10);
-          addPopup(it.x, playerY - 22, "Nam châm hút kẹo! 🧲", "#E04848");
+          addPopup(it.x, playerY - 22, "Bật nam châm! 🧲", "#E04848");
         } else if (it.kind === "shield") {
           hasShield = true;
           hitStop = 3;
@@ -305,7 +305,7 @@ window.MiniGame = (() => {
         if (combo === 10 && feverTimer === 0) {
           feverTimer = 280;
           AudioManager.playPowerup();
-          addPopup(120, 120, "🔥 CƠN MƯA KẸO NGỌT! 🔥", "#E46B94");
+          addPopup(120, 120, "🔥 MƯA ĐIỂM ×3! 🔥", "#E46B94");
           // Convert any existing poop on screen into candies!
           items.forEach((other) => {
             if (other.kind === "poop") {
@@ -319,11 +319,12 @@ window.MiniGame = (() => {
         const mult = feverTimer > 0 ? 3 : (combo >= 5 ? 2 : 1);
         const gainedPts = it.pts * mult;
         score += gainedPts;
+        const gain = callbacks.candyGain?.(candies, it.candyVal) ?? it.candyVal;
         candies += it.candyVal;
 
         spawnBurst(it.x, playerY - 6, it.kind === "heart" ? "#F05D8E" : "#FFE066", 5);
         if (it.kind !== "magnet" && it.kind !== "shield") {
-          const label = it.candyVal > 0 ? `+${it.candyVal} 🍬` : (mult > 1 ? `+${gainedPts} x${mult}!` : `+${gainedPts}`);
+          const label = gain ? `+${gain} 🍬` : `+${gainedPts} điểm`;
           addPopup(it.x, playerY - 18, label, "#E46B94");
         }
 
@@ -400,12 +401,13 @@ window.MiniGame = (() => {
     px(ctx, 0, 250, canvas.width, 30, "#F5DFCA");
     px(ctx, 0, 248, canvas.width, 2, "#D5AE8E");
 
-    // Falling items
+    const pointsOnly = callbacks.candyGain?.(candies, 1) === 0;
     items.forEach((it) => {
       if (it.kind === "magnet" || it.kind === "shield") {
         drawPowerupIcon(it);
       } else {
-        PixelSprites.drawCatchItem(ctx, it, frame);
+        const star = pointsOnly && it.candyVal > 0;
+        PixelSprites.drawCatchItem(ctx, star ? { x: it.x, y: it.y, kind: "star" } : it, frame);
       }
     });
 
