@@ -2023,6 +2023,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   NonLaGame.init(mgCanvas, {
+    candyGain,
     onHudUpdate: handleArcadeHud,
     onGameOver: (res) => handleArcadeGameOver("nonla", res),
     onMicState(listening, notice) {

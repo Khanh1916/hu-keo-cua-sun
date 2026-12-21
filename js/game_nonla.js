@@ -196,16 +196,22 @@ window.NonLaGame = (() => {
     if (obstacleX > 115) obstacleX = 115;
     streak++;
     const bonusCandy = streak % 3 === 0 ? 2 : 1;
-    score += 15 + Math.min(15, (streak - 1) * 3);
+    const points = 15 + Math.min(15, (streak - 1) * 3);
+    const gain = callbacks.candyGain?.(candies, bonusCandy) ?? bonusCandy;
+    const reward = gain ? `+${gain} 🍬` : `+${points} điểm`;
+    score += points;
     candies += bonusCandy;
 
     const silentAudioLock = isIOS && mode === "voice";
     if (streak >= 3) {
       if (!silentAudioLock && window.AudioManager) AudioManager.playCombo(streak);
-      statusBanner = `🔥 Chuỗi chuẩn x${streak}! +${bonusCandy} 🍬`;
+      statusBanner = `🔥 Chuỗi chuẩn x${streak}! ${reward}`;
     } else {
-      if (!silentAudioLock && window.AudioManager) AudioManager.playCandy();
-      statusBanner = `${msg || "Chuẩn L-N! 👒"} +${bonusCandy} 🍬`;
+      if (!silentAudioLock && window.AudioManager) {
+        if (gain) AudioManager.playCandy();
+        else AudioManager.playClick();
+      }
+      statusBanner = `${msg || "Chuẩn L-N! 👒"} ${reward}`;
     }
     statusTimer = 55;
     if (callbacks.onHudUpdate) {
