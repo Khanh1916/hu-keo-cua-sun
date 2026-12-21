@@ -95,6 +95,7 @@
           <p class="speech-text" id="speechText"></p>
         </div>
 
+        <button id="visitHouse" class="pixel-btn btn-cream" aria-label="Khám phá các phòng và album">🏠 Dạo nhà</button>
         <!-- Room quick floating badge -->
         <div class="room-cozy-badge" id="cozyBadge">
           🏡 Ấm cúng: <span id="decorCountBadge">0/8</span>
@@ -174,6 +175,21 @@
         <span class="unread-dot hidden" id="questDot">!</span>
       </button>
     </nav>
+  </div>
+
+  <div id="modalHouse" class="modal-backdrop hidden">
+    <section class="modal-card pixel-box" role="dialog" aria-labelledby="houseTitle">
+      <div class="modal-header">
+        <h2 id="houseTitle">🏡 Nhà mình</h2>
+        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalHouse">✕</button>
+      </div>
+      <div class="house-tabs" id="houseTabs"></div>
+      <canvas width="240" height="157" id="houseCanvas" aria-label="Căn phòng của Khánh, Ngọc và Bông"></canvas>
+      <p id="houseLine" role="status"></p>
+      <div id="houseActions" class="house-tabs"></div>
+      <details class="journal"><summary>🧵 Bộ sưu tập của hai đứa</summary><div id="collections"></div></details>
+      <details class="journal"><summary>📔 Album kỷ niệm</summary><ol id="houseHistory"></ol></details>
+    </section>
   </div>
 
   <!-- MODAL: Food Tray -->
@@ -633,6 +649,7 @@
   <script defer src="js/english.js?v=144"></script>
   <script defer src="js/photos.js?v=144"></script>
   <script defer src="js/journey.js?v=144"></script>
+  <script defer src="js/house.js?v=144"></script>
   <script defer src="js/app.js?v=144"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>

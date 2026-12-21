@@ -459,6 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const claimKey = `${key}_${claimYear}`;
     if (!state.claimedBirthdays.includes(claimKey)) {
       state.claimedBirthdays.push(claimKey);
+      Journey.remember(ev.giftLabel || "Ngày đặc biệt");
       addRewards(ev.xp || 25, ev.giftCandy);
       AudioManager.playPowerup();
       RoomScene.triggerKhanhHappy("happy");
@@ -821,6 +822,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showSpeech("Anh Khánh & Bé Bông", food.reaction);
 
         Journey.record("food");
+        state.lastBongMeal = Date.now();
         if (!state.foodsFed.includes(food.id)) {
           state.foodsFed.push(food.id);
         }
@@ -884,6 +886,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!item || state.candy < item.price) return;
         state.candy -= item.price;
         state.ownedDecor.push(item.id);
+        Journey.remember("Sắm " + item.name);
         state.placedDecor.push(item.id);
         AudioManager.playLevelUp();
         showToast(`✨ Đã sắm ${item.name} đặt vào phòng!`);
@@ -1385,6 +1388,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!part) RoomScene.triggerBongHappy(); // a tap on her head / chin / tail / belly plays its own scene in the room
     state.petCount++;
     Journey.record("pet");
+    state.lastBongPet = Date.now();
 
     syncDailyReset();
 

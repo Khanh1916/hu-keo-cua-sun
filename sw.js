@@ -33,6 +33,7 @@ const CORE_ASSETS = [
   `./js/english.js${q}`,
   `./js/photos.js${q}`,
   `./js/journey.js${q}`,
+  `./js/house.js${q}`,
   `./js/app.js${q}`
 ];
 

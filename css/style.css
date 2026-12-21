@@ -3530,3 +3530,19 @@ textarea:focus-visible,
   color: var(--ink);
   font: inherit;
 }
+
+#visitHouse {
+  position: absolute; top: 8px; right: 8px;
+  font-size: 12px; padding: 5px 8px; min-height: 32px;
+}
+#modalHouse .modal-card > * { flex: none; }
+.house-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.house-tabs button { flex: 1 0 auto; min-height: 38px; }
+#houseCanvas {
+  display: block; width: 100%; image-rendering: pixelated;
+  border-radius: 8px; border: 2px solid var(--ink);
+}
+#houseLine { min-height: 3em; font-size: 14px; line-height: 1.5; }
+#modalHouse summary { cursor: pointer; font-weight: 700; }
+#houseHistory { padding-left: 18px; }
+#houseHistory li, #collections p { padding: 7px 0; border-bottom: 1px dashed #c59774; }
