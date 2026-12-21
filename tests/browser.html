@@ -561,6 +561,70 @@
       return problems;
     });
 
+    const saveKey = "hu_keo_cua_sun_save_v1";
+    const importCode = data => {
+      $("restoreCodeInput").value = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      click($("btnRestoreSave"));
+    };
+    await test("a stale pagehide cannot overwrite another tab's record", () => {
+      w.GameState.save();
+      const before = localStorage.getItem(saveKey);
+      try {
+        localStorage.setItem(saveKey, JSON.stringify({ ...JSON.parse(before), bestHide: 210 }));
+        w.dispatchEvent(new w.Event("pagehide"));
+        if (JSON.parse(localStorage.getItem(saveKey)).bestHide !== 210 || $("saveWarning").hidden)
+          return "stale tab overwrote the record or failed to warn";
+      } finally {
+        localStorage.setItem(saveKey, before);
+        w.GameState.save();
+      }
+    });
+
+    await test("a full store rolls back the notebook and leaves progress untouched", async () => {
+      const key = "hu_keo_sun_starred_words";
+      localStorage.setItem(key, '["猫"]');
+      let code;
+      Object.defineProperty(w.navigator, "clipboard", { configurable: true, value: {
+        writeText: async text => { code = text; }
+      } });
+      click($("btnCopySave"));
+      await sleep(50);
+      delete w.navigator.clipboard;
+      const backup = JSON.parse(decodeURIComponent(escape(atob(code))));
+      if (backup.version !== 2 || backup.study[key] !== '["猫"]') return "notebook not exported";
+      const state = w.GameState.get();
+      const before = localStorage.getItem(saveKey);
+      backup.progress.candy = state.candy + 500;
+      localStorage.setItem(key, '["家"]');
+      const original = w.Storage.prototype.setItem;
+      try {
+        w.Storage.prototype.setItem = function (k, v) {
+          if (k === saveKey) throw new DOMException("Full", "QuotaExceededError");
+          original.call(this, k, v);
+        };
+        importCode(backup);
+        if (state !== w.GameState.get() || localStorage.getItem(saveKey) !== before ||
+            localStorage.getItem(key) !== '["家"]' || $("saveWarning").hidden) return "partial import";
+      } finally {
+        w.Storage.prototype.setItem = original;
+        w.GameState.save();
+      }
+      importCode({ candy: 500, journey: { entries: 5 }, home: {} });
+      if (w.GameState.get().candy !== 500 || localStorage.getItem(key) !== '["家"]')
+        return "legacy import should leave study data in place";
+    });
+
+    await test("reset discards a suspended run", () => {
+      click($("btnPlayMiniGame"));
+      click(doc.querySelector('.arcade-card[data-game="flappy"]'));
+      click($("btnStartMiniGame"));
+      w.dispatchEvent(new w.Event("pagehide"));
+      if (!w.FlappyGame.isPaused()) return "failed to suspend";
+      click($("btnCloseMiniGame"));
+      click($("btnResetSave"));
+      if (w.FlappyGame.isPaused() || w.FlappyGame.isRunning()) return "old run survived reset";
+    });
+
     await test("no uncaught errors in the app", () => errors.map((e) => e));
 
     // ---- finish: drop the app frame (it saves on pagehide), then put the real save back ----
