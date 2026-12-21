@@ -10,6 +10,8 @@ document.addEventListener("DOMContentLoaded", () => {
     bestCrossing: 0,
     bestFlappy: 0,
     bestNonla: 0,
+    hatMistakes: {},
+    home: { switches: [] },
     bestMemory: 0,
     bestHide: 0,
     hideChain: 0,
@@ -78,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Max rewarded quiz/match rounds per day across Chinese + English (daily 5-words lessons have their own once-a-day flag).
   const STUDY_DAILY_LIMIT = 4;
   const ARRAY_KEYS = ["ownedDecor", "placedDecor", "ownedOutfits", "studyFeats", "unlockedAchieve", "readLetters", "foodsFed", "claimedBirthdays", "seenMoments"];
-  const NESTED_KEYS = ["dailyInteractions", "dailyQuests", "dailyStudy", "dailyAnswers", "moodLog", "wornOutfits", "banhMiRegulars"];
+  const NESTED_KEYS = ["dailyInteractions", "dailyQuests", "dailyStudy", "dailyAnswers", "moodLog", "wornOutfits", "banhMiRegulars", "hatMistakes", "home"];
 
   // DEFAULT_STATE holds nested arrays/objects, so a shallow spread would share (and later mutate) them. Always deep-copy.
   function freshDefaults() {
@@ -96,6 +98,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const v = parsed && parsed[k];
       merged[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...base[k], ...v } : base[k];
     });
+    if (!Array.isArray(merged.home.switches)) merged.home.switches = [];
+    merged.journey = Journey.normalize(merged.journey);
+    merged.hatMistakes = Object.fromEntries(Object.entries(merged.hatMistakes)
+      .filter(([, count]) => Number.isSafeInteger(count) && count > 0));
     return merged;
   }
 
@@ -2532,6 +2538,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function decodeSaveCode(code) {
     const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if ("version" in data && data.version !== 2 && data.version !== 1) throw new Error("version");
     const parsed = data.version === 2 ? data.progress : data;
     if (!Number.isFinite(parsed?.candy) || parsed.candy < 0) throw new Error("invalid");
     for (const [key, value] of Object.entries(DEFAULT_STATE)) {
@@ -2555,6 +2562,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function restoreProgress({ progress, study }) {
     if (!study) return saveState(progress);
+    if (localStorage.getItem(SAVE_KEY) !== savedSnapshot) {
+      return warnSave("Tab khác đã lưu tiến trình mới. Tải lại trang trước khi khôi phục nhé.");
+    }
     const previous = studySnapshot();
     const changed = studyKeys.filter(k => study[k] !== previous[k]);
     const write = (key, value) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);

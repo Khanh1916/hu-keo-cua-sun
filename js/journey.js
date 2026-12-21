@@ -16,6 +16,28 @@ window.Journey = (() => {
     ({ key, goal, label: `${verb} ${goal} ${noun}` })));
   const trophies = ["🌙 Trăng mật ong", "🎏 Cá gió", "🌻 Hướng dương", "🪁 Diều hồng"];
   const dayKey = () => window.SpecialDays.localDateKey();
+  // Validate the saved calendar once on import, not on every tap.
+  function normalize(book) {
+    if (!book || typeof book !== "object" || Array.isArray(book)) return {};
+    const validCount = n => Number.isSafeInteger(n) && n >= 0;
+    const unique = (list, accept) => Array.isArray(list) ? [...new Set(list.filter(accept))] : [];
+    const { today, week } = book;
+    if (!validCount(today?.game) || !missions[today.game] || !validCount(today.errand) ||
+        !errands[today.errand] || !today.progress || typeof today.progress !== "object" ||
+        Array.isArray(today.progress)) delete book.today;
+    else today.progress = Object.fromEntries(Object.entries(today.progress).filter(([,n]) => validCount(n)));
+    if (!Number.isInteger(week?.id)) delete book.week;
+    else {
+      week.games = unique(week.games, k => typeof k === "string" && Object.hasOwn(games, k));
+      week.days = unique(week.days, d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d));
+    }
+    book.trophies = unique(book.trophies, x => trophies.includes(x));
+    book.entries = Array.isArray(book.entries) ? book.entries.filter(e =>
+      typeof e?.day === "string" && typeof e.text === "string").slice(0,60) : [];
+    if (!validCount(book.visits)) book.visits = 0;
+    if (!validCount(book.gifts) || book.gifts * 7 > book.visits) book.gifts = 0;
+    return book;
+  }
   function calendar(state, key = dayKey()) {
     const day = Date.parse(key + "T00:00:00Z") / 86400000;
     const week = Math.floor((day + 3) / 7);
@@ -109,5 +131,5 @@ window.Journey = (() => {
     });
     GameState.save();
   }
-  return { calendar, record, render, remember, games, missions, errands };
+  return { normalize, calendar, record, render, remember, games, missions, errands };
 })();
