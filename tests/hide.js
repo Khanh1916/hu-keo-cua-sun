@@ -27,7 +27,7 @@ function harness(random) {
   };
   // Keep the answer key private in the shipped game.
   vm.runInNewContext(source.replace("init, start, stop, suspend, getHud,",
-    "init, start, stop, suspend, getHud, makeHunt, current: () => ({ spot, hunt, trail }),"), world);
+    "init, start, stop, suspend, getHud, makeHunt, current: () => ({ spot, hunt, trail, area, exposed, bonus, spots }),"), world);
   const game = world.window.HideGame;
   game.init(canvas, { onHudUpdate() {}, onGameOver: (result) => results.push(result) });
   const pointer = (x, y) => ({ isPrimary: true, button: 0, pointerId: 1, clientX: x * 2 + 10, clientY: y * 2 + 20 });
@@ -112,4 +112,29 @@ for (const hz of [60, 120]) {
   events.pointerup(pointer(120, 84));
   assert.equal(game.getHud().score, 70);
   assert.equal(game.getHud().livesText, "51s");
+}
+
+// Visit all four rooms, use a landmark, return to the bedroom and earn the secret streak.
+{
+  const { game, tick, tap, results } = harness(() => (seed = seed * 16807 % 2147483647) / 2147483647);
+  game.start();
+  tick(0);
+  for (let found = 0; found < 17; found++) {
+    const { area, spot, spots, hunt, bonus, exposed } = game.current();
+    assert.equal(area, Math.floor(found / 4) % 4);
+    assert.equal(exposed, false);
+    if (found >= 2 && !bonus) {
+      const before = game.getHud();
+      tap(...spots[hunt.star]);
+      assert.equal(game.current().exposed, true);
+      assert.equal(game.getHud().livesText, before.livesText);
+      assert.equal(game.getHud().score, before.score);
+    }
+    tap(...spots[spot]);
+    tick((found + 1) * 800);
+  }
+  tick(60000);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].bestStreak, 17);
+  assert.equal(results[0].score, 220);
 }
