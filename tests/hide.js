@@ -52,12 +52,13 @@ for (const level of [2, 5, 8]) {
       const x = Math.abs(i % 3 - star % 3), y = Math.abs(Math.floor(i / 3) - Math.floor(star / 3));
       const kind = clue.split(" ").slice(0, 2).join(" ");
       seen.add(kind);
-      return { "Cùng hàng": y === 0, "Cùng cột": x === 0, "Kề cạnh": x + y === 1, "Chéo 1": x === 1 && y === 1 }[kind];
+      if (level < 8) assert.notEqual(kind, "Khác hàng");
+      return { "Khác hàng": x > 0 && y > 0, "Cùng hàng": y === 0, "Cùng cột": x === 0, "Kề cạnh": x + y === 1, "Chéo 1": x === 1 && y === 1 }[kind];
     };
     assert.ok(places.every(fits) && !fakes.some(fits), clue);
   }
 }
-assert.equal(seen.size, 4);
+assert.equal(seen.size, 5);
 
 for (const hz of [60, 120]) {
   const { game, results, tap, tick, events, pointer } = harness(() => 0);

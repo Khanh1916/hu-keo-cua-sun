@@ -20,7 +20,8 @@ window.HideGame = (() => {
     { label: "Cùng hàng với ", fits: (dx, dy) => dy === 0 },
     { label: "Cùng cột với ", fits: (dx, dy) => dx === 0 },
     { label: "Kề cạnh ", fits: (dx, dy) => dx + dy === 1 },
-    { label: "Chéo 1 ô từ ", fits: (dx, dy) => dx === 1 && dy === 1 }
+    { label: "Chéo 1 ô từ ", fits: (dx, dy) => dx === 1 && dy === 1 },
+    { label: "Khác hàng lẫn cột ★", fits: (dx, dy) => dx > 0 && dy > 0 }
   ];
 
   // The star marks a landmark, never a hiding spot. At least two cells must fit
@@ -31,12 +32,12 @@ window.HideGame = (() => {
       return { target, fakes: [], clue: ["Nhìn lên cao", "Tìm ở hàng giữa", "Soi sát sàn nhà"][row(target)] };
     }
     const options = [];
-    for (const rule of rules.slice(0, count < 5 ? 2 : 4)) {
+    for (const rule of rules.slice(0, count < 5 ? 2 : count < 8 ? 4 : 5)) {
       for (const star of ids) {
         const places = ids.filter((i) => i !== star &&
           rule.fits(Math.abs(col(i) - col(star)), Math.abs(row(i) - row(star))));
         if (places.length >= 2 && places.includes(target)) {
-          options.push({ star, places, clue: rule.label + names[star] });
+          options.push({ star, places, clue: rule.label.endsWith("★") ? rule.label : rule.label + names[star] });
         }
       }
     }
