@@ -797,7 +797,10 @@ body {
   image-rendering: crisp-edges;
 }
 
+.minigame-canvas-wrap:has(.mg-overlay:not(.hidden)) { touch-action: pan-y; }
+
 .mg-overlay {
+  touch-action: pan-y;
   position: absolute;
   inset: 0;
   background: rgba(255, 250, 243, 0.92);
@@ -812,6 +815,8 @@ body {
   padding: 18px;
   gap: 12px;
 }
+
+.mg-overlay > * { flex-shrink: 0; }
 
 .mg-overlay h3 {
   font-family: var(--font-pixel);
