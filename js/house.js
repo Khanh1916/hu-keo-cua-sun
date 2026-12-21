@@ -178,8 +178,7 @@
       refresh();
     },home.switches[area]);
     button(controls,"Vuốt Bông",()=>{
-      s.lastBongPet=Date.now();
-      AudioManager.playMeow();
+      byId("btnPetSun").click();
       refresh("Bông rừ rừ, dụi đầu vào tay em.");
     });
     if (mood(s)==="đói") button(controls,"Mời ăn",()=>{

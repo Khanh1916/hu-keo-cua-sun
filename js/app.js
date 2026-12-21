@@ -2245,7 +2245,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("btnHug").addEventListener("click", handleHug);
-  document.getElementById("btnPetSun").addEventListener("click", handlePetBong);
+  document.getElementById("btnPetSun").addEventListener("click", () => handlePetBong(RoomScene.isBedtime()));
 
   document.getElementById("btnFeed").addEventListener("click", () => {
     renderFoodGrid();
