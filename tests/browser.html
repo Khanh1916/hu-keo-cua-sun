@@ -625,6 +625,94 @@
       if (w.FlappyGame.isPaused() || w.FlappyGame.isRunning()) return "old run survived reset";
     });
 
+    await test("memory deck changes apply to the next game", () => {
+      const problems = [];
+      for (const [deck, pairs, turns] of [["picnic", 6, 9], ["flash", 8, 12], ["classic", 8, 12]]) {
+        click($("btnPlayMiniGame"));
+        click(doc.querySelector('.arcade-card[data-game="memory"]'));
+        $("memoryMode").value = deck;
+        click($("btnStartMiniGame"));
+        if (w.MemoryGame.getPairCount() !== pairs || w.MemoryGame.getTurnsLeft() !== turns)
+          problems.push("wrong board for " + deck);
+        w.MemoryGame.stop();
+        click($("btnCloseMiniGame"));
+      }
+      return problems;
+    });
+
+    await test("journey keeps visit stamps across gaps, resets Monday and pays once", () => {
+      const J = w.Journey;
+      const probe = {};
+      const sunday = J.calendar(probe, "2026-12-27");
+      sunday.week.games.push("hide");
+      J.calendar(probe, "2026-12-27");
+      const next = J.calendar(probe, "2026-12-29");
+      if (next.visits !== 2 || next.week.games.length) return "week or stamps did not roll over";
+      const state = w.GameState.get();
+      const book = J.calendar(state);
+      book.visits = 7;
+      book.gifts = 0;
+      book.week.days = ["a", "b", "c"];
+      for (const game of Object.keys(J.games)) J.record(game, 80);
+      for (let i = 0; i < 3; i++) J.record(J.errands[book.today.errand].key);
+      const { candy, xp } = state;
+      J.render();
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < 3; i++) click($("journey").querySelectorAll("button")[i]);
+      }
+      if (state.candy !== candy + 10 || state.xp !== xp + 5 || book.trophies.length !== 1 ||
+          !book.today.claimed || !book.week.claimed || book.gifts !== 1) return "incorrect payout";
+    });
+
+    await test("all home activities, switches, petting and collections use the shared save", () => {
+      const state = w.GameState.get(), data = w.GAME_DATA;
+      state.ownedOutfits = data.outfits.map(o => o.id);
+      state.ownedDecor = data.decorItems.map(o => o.id);
+      const before = state.petCount;
+      click($("visitHouse"));
+      for (let i = 0; i < 5; i++) {
+        click($("houseTabs").children[i]);
+        click($("houseActions").children[0]);
+        click($("houseActions").children[1]);
+      }
+      click($("houseActions").children[2]);
+      if (state.petCount !== before + 1 || state.home.switches.filter(Boolean).length !== 5 ||
+          state.journey.entries.length < 5) return "missing home activity";
+      if ($("collections").querySelectorAll("button").length !== 3) return "incomplete collections";
+      click($("collections").querySelector("button"));
+      click(doc.querySelector("[data-close=modalHouse]"));
+      const saved = JSON.parse(localStorage.getItem(saveKey));
+      if (!saved.placedDecor.includes("plant") || saved.wornOutfits.bong !== "b_frog")
+        return "outfit or decor was not saved";
+    });
+
+    await test("all achievement conditions award their listed candy only once", () => {
+      const state = w.GameState.get(), data = w.GAME_DATA;
+      const sevenDays = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ["2026-12-1" + i, true]));
+      Object.assign(state, {
+        hugCount: 1, petCount: 5, foodsFed: data.foods.slice(0,5).map(x => x.id), jarReads: 8,
+        bestScore: 200, bestCrossing: 100, bestFlappy: 50, bestNonla: 75, bestBanhMi: 50,
+        hideChain: 9, memoryClean: true, bestBanhMiServed: 10, banhMiKhanhServed: 5,
+        level: 5, visitDays: 365, nextMeetDate: "2027-01-01", studyDays: 30,
+        moodLog: sevenDays, dailyAnswers: sevenDays, seenMoments: data.moments.map(x => x.id),
+        studyFeats: ["perfect_cloze", "perfect_listen", "perfect_tone", "review_clear"]
+      });
+      const photos = w.PhotoWall.count, words = w.EnglishApp.masteredCount;
+      const remaining = data.achievements.filter(a => !state.unlockedAchieve.includes(a.id));
+      const expected = state.candy + remaining.reduce((n, a) => n + a.reward, 0);
+      try {
+        w.PhotoWall.count = () => 3;
+        w.EnglishApp.masteredCount = () => 200;
+        w.GameState.checkAchievements();
+        w.GameState.checkAchievements();
+        const missing = data.achievements.filter(a => !state.unlockedAchieve.includes(a.id));
+        if (missing.length || state.candy !== expected) return "missing " + missing.map(a => a.id) + ", candy " + state.candy + "/" + expected;
+      } finally {
+        w.PhotoWall.count = photos;
+        w.EnglishApp.masteredCount = words;
+      }
+    });
+
     await test("no uncaught errors in the app", () => errors.map((e) => e));
 
     // ---- finish: drop the app frame (it saves on pagehide), then put the real save back ----
