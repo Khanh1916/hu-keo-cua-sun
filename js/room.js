@@ -5413,7 +5413,7 @@ window.RoomScene = (() => {
   let lastTime = 0;
   let acc = 0;
 
-  let throttleTick = 0;
+  let lastPaint = -Infinity;
 
   // The room sits behind a translucent modal most of the time; render it at ~15fps then to save battery.
   function isCoveredByModal() {
@@ -5421,7 +5421,9 @@ window.RoomScene = (() => {
   }
 
   function loop(now) {
-    if (isCoveredByModal() && (throttleTick++ % 4) !== 0) {
+    // Use elapsed time rather than the display refresh rate (60/90/120 Hz).
+    const covered = isCoveredByModal();
+    if (document.hidden || (covered && now - lastPaint < 1000 / 15 - 0.5)) {
       rafId = requestAnimationFrame(loop);
       return;
     }
@@ -5434,7 +5436,10 @@ window.RoomScene = (() => {
       updateCharacters();
       acc -= FIXED_STEP;
     }
-    render();
+    if (now - lastPaint >= FIXED_STEP - 0.5) {
+      render();
+      lastPaint = now;
+    }
     rafId = requestAnimationFrame(loop);
   }
 
