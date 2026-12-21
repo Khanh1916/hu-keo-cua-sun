@@ -864,7 +864,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const disabled = state.candy < item.price ? "disabled" : "";
         btnHtml = `<button class="pixel-btn btn-gold btn-sm" data-buy="${item.id}" ${disabled}>Mua ${item.price} 🍬</button>`;
       } else {
-        btnHtml = `<button class="pixel-btn ${placed ? "btn-pink" : "btn-cream"} btn-sm" data-toggle="${item.id}">${placed ? "Đang đặt ✓" : "Cất đi"}</button>`;
+        btnHtml = `<button class="pixel-btn ${placed ? "btn-pink" : "btn-cream"} btn-sm" data-toggle="${item.id}">${placed ? "Cất đi" : "Đặt vào phòng"}</button>`;
       }
 
       row.innerHTML = `
@@ -883,7 +883,7 @@ document.addEventListener("DOMContentLoaded", () => {
     list.querySelectorAll("[data-buy]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const item = DATA.decorItems.find((d) => d.id === btn.dataset.buy);
-        if (!item || state.candy < item.price) return;
+        if (!item || state.ownedDecor.includes(item.id) || state.candy < item.price) return;
         state.candy -= item.price;
         state.ownedDecor.push(item.id);
         Journey.remember("Sắm " + item.name);
