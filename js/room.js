@@ -5420,7 +5420,7 @@ window.RoomScene = (() => {
     return Boolean(document.querySelector(".modal-backdrop:not(.hidden)"));
   }
 
-  function loop(now) {
+  function loop(now = performance.now()) {
     // Use elapsed time rather than the display refresh rate (60/90/120 Hz).
     const covered = isCoveredByModal();
     if (document.hidden || (covered && now - lastPaint < 1000 / 15 - 0.5)) {
