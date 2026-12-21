@@ -2069,6 +2069,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   NonLaGame.init(mgCanvas, {
+    onGameOver: (res) => handleArcadeGameOver("nonla", res),
     getPractice: () => document.getElementById("hatMode").value,
     mistakes: () => state.hatMistakes ||= {},
     onMistake(target) {
@@ -2078,7 +2079,6 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     candyGain,
     onHudUpdate: handleArcadeHud,
-    onGameOver: (res) => handleArcadeGameOver("nonla", res),
     onMicState(listening, notice) {
       const badge = document.getElementById("nonlaMicStatus");
       if (listening) {
