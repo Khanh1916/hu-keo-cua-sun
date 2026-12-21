@@ -444,7 +444,7 @@ window.MiniGame = (() => {
     if (magnetTimer > 0) {
       ctx.fillStyle = "#DC2626";
       ctx.font = "bold 10px monospace";
-      ctx.fillText(`🧲 HÚT KẸO (${Math.ceil(magnetTimer / 60)}s)`, 8, statusY);
+      ctx.fillText(`🧲 NAM CHÂM (${Math.ceil(magnetTimer / 60)}s)`, 8, statusY);
     }
 
     // Popups
