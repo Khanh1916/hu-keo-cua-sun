@@ -120,6 +120,31 @@
 
     // ---- every mini-game: start → leave the app (pagehide) → paused overlay → resume ----
     const GAMES = { catch: "MiniGame", crossing: "CrossingGame", flappy: "FlappyGame", nonla: "NonLaGame", memory: "MemoryGame", hide: "HideGame", banhmi: "BanhMiGame" };
+    await test("arcade HUD: remaining daily candy limits the run, with a separate Bánh Mì pool", () => {
+      const problems = [];
+      const daily = w.GameState.get().dailyInteractions;
+      const { arcadeCandy, banhMiCandy } = daily;
+      click($("btnPlayMiniGame"));
+      try {
+        daily.arcadeCandy = 149;
+        daily.banhMiCandy = 0;
+        click(doc.querySelector('.arcade-card[data-game="flappy"]'));
+        if ($("mgCandy").textContent !== "0/1 🍬") problems.push("one left today");
+        click($("btnBackArcade"));
+        daily.arcadeCandy = 150;
+        for (const key of Object.keys(GAMES)) {
+          click(doc.querySelector(`.arcade-card[data-game="${key}"]`));
+          const expected = key === "banhmi" ? "0/22 🍬" : "Đủ hôm nay ✓";
+          if ($("mgCandy").textContent !== expected) problems.push(key + ": " + $("mgCandy").textContent);
+          click($("btnBackArcade"));
+        }
+      } finally {
+        Object.assign(daily, { arcadeCandy, banhMiCandy });
+        click($("btnCloseMiniGame"));
+      }
+      return problems;
+    });
+
     for (const [key, modName] of Object.entries(GAMES)) {
       await test(`${key}: leaving mid-game pauses it, resume continues`, async () => {
         const mod = w[modName];

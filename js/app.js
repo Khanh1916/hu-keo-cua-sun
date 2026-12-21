@@ -1782,8 +1782,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const BANHMI_DAILY_CANDY = 80;
   const BANHMI_REGULAR_CANDY = 15;
 
-  function banhMiCandyLeft() {
-    syncDailyReset();
+  function banhMiCandyLeft(refresh = true) {
+    if (refresh) syncDailyReset();
     return Math.max(0, BANHMI_DAILY_CANDY - (state.dailyInteractions.banhMiCandy || 0));
   }
 
@@ -1812,8 +1812,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return di.arcadeFirstRuns;
   }
 
-  function arcadeCandyLeft() {
-    syncDailyReset();
+  function arcadeCandyLeft(refresh = true) {
+    if (refresh) syncDailyReset();
     return Math.max(0, ARCADE_DAILY_CANDY - (state.dailyInteractions.arcadeCandy || 0));
   }
 
@@ -1857,14 +1857,32 @@ document.addEventListener("DOMContentLoaded", () => {
       : "🍬 Hôm nay đã nhận đủ kẹo, mai chơi tiếp nha";
   }
 
+  // The clock and arcade menu handle daily resets. Drawing a pickup must not mutate the save.
+  function runCandyLimit() {
+    return activeGameKey === "banhmi"
+      ? Math.min(BANHMI_MAX_CANDY, banhMiCandyLeft(false))
+      : Math.min(ARCADE_MAX_CANDY, arcadeCandyLeft(false));
+  }
+
+  // Preview only the base reward. Keep raw totals for the end-of-run payout and separate bonuses.
+  function candyGain(candies, amount) {
+    return Math.min(amount, Math.max(0, runCandyLimit() - candies));
+  }
+
+  function renderRunCandy(candies) {
+    const limit = runCandyLimit();
+    const el = document.getElementById("mgCandy");
+    el.textContent = limit === 0 ? "Đủ hôm nay ✓"
+      : `${Math.min(limit, candies)}/${limit} 🍬${candies >= limit ? " ✓" : ""}`;
+  }
+
   function handleArcadeHud({ score, candies, lives, livesText, hint }) {
     if (hint) {
       const el = document.getElementById("mgTouchHint");
       if (el.textContent !== hint) el.textContent = hint;
     }
     document.getElementById("mgScore").textContent = score;
-    const cap = activeGameKey === "banhmi" ? BANHMI_MAX_CANDY : ARCADE_MAX_CANDY;
-    document.getElementById("mgCandy").textContent = Math.min(cap, candies);
+    renderRunCandy(candies);
     if (livesText !== undefined) {
       document.getElementById("mgLives").textContent = livesText;
     } else if (lives !== undefined) {
@@ -2089,7 +2107,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (NonLaGame.drawPausedPreview) NonLaGame.drawPausedPreview();
       document.getElementById("mgBest").textContent = state[meta.bestKey];
       document.getElementById("mgScore").textContent = NonLaGame.getScore();
-      document.getElementById("mgCandy").textContent = Math.min(ARCADE_MAX_CANDY, NonLaGame.getCandies());
+      renderRunCandy(NonLaGame.getCandies());
       document.getElementById("mgLives").textContent = "❤️".repeat(Math.max(1, NonLaGame.getLives()));
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = "⏸ Ván Đang Tạm Dừng";
@@ -2118,7 +2136,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (MemoryGame.drawPausedPreview) MemoryGame.drawPausedPreview();
       document.getElementById("mgBest").textContent = state[meta.bestKey];
       document.getElementById("mgScore").textContent = MemoryGame.getScore();
-      document.getElementById("mgCandy").textContent = Math.min(ARCADE_MAX_CANDY, MemoryGame.getCandies());
+      renderRunCandy(MemoryGame.getCandies());
       document.getElementById("mgLives").textContent = `${MemoryGame.getTurnsLeft()} lượt`;
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = "⏸ Ván Đang Tạm Dừng";
@@ -2129,7 +2147,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       document.getElementById("mgBest").textContent = state[meta.bestKey];
       document.getElementById("mgScore").textContent = "0";
-      document.getElementById("mgCandy").textContent = "0";
+      renderRunCandy(0);
       document.getElementById("mgLives").textContent = meta.defaultLives;
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = meta.overlayTitle;
@@ -2687,6 +2705,8 @@ document.addEventListener("DOMContentLoaded", () => {
       updateGreetingBanner();
       renderHUD();
       if (dateChanged) {
+        const game = ARCADE_META[activeGameKey].mod();
+        if (game?.isRunning()) renderRunCandy(game.getCandies ? game.getCandies() : game.getHud().candies);
         if (checkSpecialDayEvent()) specialToastAtBoot = true;
         checkMeetDay();
         setTimeout(() => checkMilestone(), 1600);

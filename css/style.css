@@ -763,6 +763,8 @@ body {
 /* Mini-Game */
 .game-hud-bar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
   justify-content: space-between;
   align-items: center;
   background: var(--pink-soft);
@@ -770,6 +772,10 @@ body {
   border-radius: 8px;
   padding: 5px 10px;
   font-size: 12.5px;
+}
+
+.game-hud-bar > span {
+  white-space: nowrap;
 }
 
 .minigame-canvas-wrap {
