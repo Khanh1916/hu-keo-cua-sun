@@ -2480,18 +2480,62 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Backup & Restore helpers (UTF-8 safe Base64)
+  // Never export arbitrary origin storage or photos. A v1 code restores only the main save.
+  const studyKeys = [
+    "hu_keo_study_lang", "hu_keo_sun_starred_words", "hu_keo_sun_hsk_level",
+    "hu_keo_sun_hsk_srs", "hu_keo_sun_hsk_streak", "hu_keo_sun_hsk_quiz_mode",
+    ...["starred", "srs", "level", "daily_offset", "daily_done_date", "quiz_mode"]
+      .map(key => `hu_keo_cua_sun_english_${key}_v1`)
+  ];
+  function studySnapshot() {
+    return Object.fromEntries(studyKeys.map(key => [key, localStorage.getItem(key)]));
+  }
+
   function encodeSaveCode() {
-    const json = JSON.stringify(state);
+    const json = JSON.stringify({ version: 2, progress: state, study: studySnapshot() });
     return btoa(unescape(encodeURIComponent(json)));
   }
 
   function decodeSaveCode(code) {
-    const json = decodeURIComponent(escape(atob(code.trim())));
-    const parsed = JSON.parse(json);
-    if (!parsed || typeof parsed !== "object" || typeof parsed.candy !== "number") {
-      throw new Error("invalid");
+    const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    const parsed = data.version === 2 ? data.progress : data;
+    if (!Number.isFinite(parsed?.candy) || parsed.candy < 0) throw new Error("invalid");
+    for (const [key, value] of Object.entries(DEFAULT_STATE)) {
+      if (typeof value === "number" && key in parsed && (!Number.isFinite(parsed[key]) || parsed[key] < 0)) throw new Error(key);
     }
-    return normalizeState(parsed);
+    const study = data.version === 2 ? data.study : null;
+    if (data.version === 2) {
+      for (const key of studyKeys) {
+        const value = study[key];
+        if (value === null) continue;
+        if (typeof value !== "string" || /[<>]/.test(value)) throw new Error(key);
+        if (/starred|srs|streak/.test(key)) {
+          const obj = JSON.parse(value);
+          if (!obj || typeof obj !== "object" || Array.isArray(obj) !== key.includes("starred") ||
+              /[<>]/.test(JSON.stringify(obj))) throw new Error(key);
+        }
+      }
+    }
+    return { progress: normalizeState(parsed), study };
+  }
+
+  function restoreProgress({ progress, study }) {
+    if (!study) return saveState(progress);
+    const previous = studySnapshot();
+    const changed = studyKeys.filter(k => study[k] !== previous[k]);
+    const write = (key, value) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
+    const written = [];
+    try {
+      for (const key of changed) {
+        write(key, study[key]);
+        written.push(key);
+      }
+      if (saveState(progress)) return true;
+    } catch {
+      warnSave("Không đủ chỗ lưu sổ học. Hãy giải phóng bộ nhớ và thử lại.");
+    }
+    for (const key of written.reverse()) write(key, previous[key]);
+    return false;
   }
 
   function isInAppBrowser() {
@@ -2501,11 +2545,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnCopySave").addEventListener("click", async () => {
     AudioManager.playClick();
-    state.lastBackupAt = Date.now(); // stops the backup reminder for a week
-    saveState();
-    const code = encodeSaveCode();
+    let code;
+    try {
+      code = encodeSaveCode();
+    } catch {
+      showToast("Chưa đọc được dữ liệu để sao lưu.");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(code);
+      state.lastBackupAt = Date.now();
+      saveState();
       showToast("📋 Đã sao chép mã lưu tiến trình!");
     } catch {
       document.getElementById("restoreCodeInput").value = code;
@@ -2523,8 +2573,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     try {
       const restored = decodeSaveCode(rawCode);
-      if (!saveState(restored)) return;
-      state = restored;
+      if (!restoreProgress(restored)) return;
+      state = restored.progress;
       stopAllGames(true);
       syncDailyReset();
       seenUnreadLetterIds.clear();
@@ -2534,6 +2584,7 @@ document.addEventListener("DOMContentLoaded", () => {
       input.value = "";
       closeModal("modalSettings");
       showToast("✨ Đã khôi phục tiến trình thành công!");
+      if (restored.study) location.reload(); // reinitialise cached language, levels and quiz modes
     } catch {
       showToast("Mã lưu không hợp lệ, kiểm tra lại giúp mình nha!");
     }
