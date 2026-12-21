@@ -664,7 +664,7 @@
           !book.today.claimed || !book.week.claimed || book.gifts !== 1) return "incorrect payout";
     });
 
-    await test("all home activities, switches, petting and collections use the shared save", () => {
+    await test("all home activities, switches, petting and collections use the shared save", async () => {
       const state = w.GameState.get(), data = w.GAME_DATA;
       state.ownedOutfits = data.outfits.map(o => o.id);
       state.ownedDecor = data.decorItems.map(o => o.id);
@@ -674,6 +674,19 @@
         click($("houseTabs").children[i]);
         click($("houseActions").children[0]);
         click($("houseActions").children[1]);
+        if (i === 2) {
+          const controls = $("rallyControls");
+          click(controls.children[1]); // wrong side cannot advance
+          if (!$("houseLine").textContent.includes("trái")) return "wrong paddle was accepted";
+          for (let hit = 0; hit < 10; hit++) {
+            const returned = await waitFor(() => {
+              click(controls.children[hit % 2]);
+              return $("houseLine").textContent.includes((hit + 1) + "/10");
+            });
+            if (!returned) return "could not return ball " + hit;
+          }
+          if (visible(controls)) return "rally never ended";
+        }
       }
       click($("houseActions").children[2]);
       if (state.petCount !== before + 1 || state.home.switches.filter(Boolean).length !== 5 ||

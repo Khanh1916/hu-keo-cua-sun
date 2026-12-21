@@ -10,7 +10,7 @@
   const rooms = [
     ["Bếp", "Nấu mì", "Mở tủ", "Hai đứa nấu mì, để riêng cho Bông một đĩa cá."],
     ["Ban công", "Tưới cây", "Bật quạt", "Khánh cầm bình, Ngọc đỡ chậu. Hôm nay cây có thêm một nụ!"],
-    ["Góc học", "Chơi đôi", "Kéo rèm", "Ngọc đỡ bóng bên trái, Khánh đỡ bên phải. Bông làm trọng tài."],
+    ["Góc học", "Chơi đôi", "Kéo rèm", "Khánh và Ngọc đỡ bóng được 10 lượt. Bông làm trọng tài."],
     ["Sân thượng", "Ngắm sao", "Thắp đèn", "Tìm được sao băng rồi. Nhắm mắt ước đi em!"],
     ["Phòng ngủ", "Xem phim", "Đổi ga", "Phim tối nay kể chuyện một chú mèo đi tìm cá."]
   ];
@@ -20,6 +20,29 @@
     ["Tết nhà mình", ["n_aodai", "k_aodai", "b_bow"], ["tea_table", "couple_mugs"], "#f4a18c"]
   ];
   let area = 0, active = false, frameId, lastPaint, holiday;
+  let rally;
+  function nextBall() {
+    const left = rally.hits % 2 === 0;
+    byId("houseLine").textContent = `${rally.hits}/10 · ${left ? "Khánh bên trái" : "Ngọc bên phải"} đỡ khi bóng tới vạch vàng!`;
+    rally.elapsed = calm.matches || !rally.hits ? 1 : 0;
+  }
+  function returnBall(side) {
+    if (area !== 2 || !active) return;
+    if (rally.hits % 2 !== side || rally.elapsed < 0.7) {
+      byId("houseLine").textContent = "Chờ bóng tới vạch vàng bên " + (rally.hits % 2 ? "phải" : "trái") + " nhé!";
+      return;
+    }
+    rally.hits++;
+    AudioManager.playCombo(rally.hits);
+    if (rally.hits === 10) {
+      active = false;
+      Journey.remember(rooms[2][3]);
+      refresh("🏆 10/10 · " + rooms[2][3]);
+      return;
+    }
+    nextBall();
+    draw(calm.matches ? 0 : Math.floor(performance.now()*0.06));
+  }
   const ink = "#503440", light = "#fff4d3", wood = "#bc7056", green = "#398569";
   const px = (x,y,w,h,color) => P.px(ctx,x,y,w,h,color);
   function panel(x,y,w,h,color) {
@@ -131,7 +154,10 @@
         if (active && area===2) {
           px(98,80+wave,3,13,light);
           px(139,80-wave,3,13,light);
-          px(118+Math.sin(t/11)*17,85+wave*2,4,4,"#ffe171");
+          const left = rally.hits % 2 === 0;
+          px(left ? 111 : 128,74,1,25,"#ffe171");
+          const x = left ? 135 - 33*rally.elapsed : 102 + 33*rally.elapsed;
+          px(x,85 - 10*Math.sin(Math.PI*rally.elapsed),4,4,"#ffe171");
         } else if (active) {
           P.drawBong(ctx,115+wave,94,1,"walk",t);
           px(131,84+wave,6,4,"#fdab60");
@@ -147,6 +173,10 @@
   function loop(now) {
     if (modal.classList.contains("hidden")) return;
     if (!document.hidden && now-lastPaint >= 50) {
+      if (active && area === 2) {
+        // The ball waits at each paddle, so a sleeping tab or a slow partner never costs a point.
+        rally.elapsed = Math.min(1, rally.elapsed + Math.min(100, now-lastPaint)/(1300-55*rally.hits));
+      }
       draw(Math.floor(now*0.06));
       lastPaint=now;
     }
@@ -167,11 +197,23 @@
     byId("houseLine").textContent=message || `Bông đang ${mood(s)}. ${holiday ? GAME_DATA.specialDays[holiday]?.giftLabel || "" : "Cả nhà làm gì hôm nay nhỉ?"}`;
     tabs.replaceChildren();
     rooms.forEach(([name],i)=>button(tabs,name,()=>{area=i; active=false; refresh();},i===area));
+    const paddles = byId("rallyControls");
+    paddles.classList.toggle("hidden", area!==2 || !active);
+    if (area===2 && active && !paddles.childElementCount) {
+      button(paddles,"🏓 Khánh · Trái",()=>returnBall(0));
+      button(paddles,"Ngọc · Phải 🏓",()=>returnBall(1));
+    }
     controls.replaceChildren();
     button(controls,active ? "Nghỉ một chút" : action,()=>{
       active=!active;
-      if (active) Journey.remember(line);
-      refresh(active ? line : "");
+      if (active && area === 2) {
+        rally = { hits: 0, elapsed: 1 };
+        refresh();
+        nextBall();
+      } else {
+        if (active) Journey.remember(line);
+        refresh(active ? line : "");
+      }
     },active);
     button(controls,home.switches[area] ? ["Đóng tủ","Tắt quạt","Mở rèm","Tắt đèn","Đổi ga"][area] : prop,()=>{
       home.switches[area]=!home.switches[area];
