@@ -8,6 +8,7 @@ window.CrossingGame = (() => {
   let callbacks = {};
 
   const TILE = 24;
+  const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const COLS = 10;
 
   let playerCol = 4;
@@ -74,13 +75,18 @@ window.CrossingGame = (() => {
       });
     }
 
+    if (rowIdx % 10 === 0) {
+      // Keep two central openings and a clear approach from the previous lane.
+      const trees = rowIdx % 20 ? [0, 1, 6, 7] : [2, 3, 8, 9];
+      return { type: "grass", works: true, trees, coins: coins.filter(c => !trees.includes(c.col)) };
+    }
     if (type === "grass") {
       const trees = [];
       for (let c = 0; c < COLS; c++) {
         if ((c === 0 || c === 9) && Math.random() < 0.65) trees.push(c);
         else if (c !== 4 && c !== 5 && Math.random() < 0.14) trees.push(c);
       }
-      return { type, trees, coins };
+      return { type, trees, coins: coins.filter(c => !trees.includes(c.col)) };
     }
 
     const dir = Math.random() < 0.5 ? 1 : -1;
@@ -97,10 +103,11 @@ window.CrossingGame = (() => {
         objs.push({
           x: i * spacing + Math.random() * 20,
           w: isBus ? 34 : 22,
+          ambulance: rowIdx >= 9 && rowIdx % 3 === 0 && i === 0,
           color: colr
         });
       }
-      return { type, speed, objs, coins };
+      return { type, speed: objs[0].ambulance ? speed * 1.18 : speed, objs, coins };
     }
 
     // Wider logs early on for easy river confidence
@@ -415,7 +422,14 @@ window.CrossingGame = (() => {
 
       if (lane.type === "grass") {
         px(ctx, 0, sy, 240, TILE, r % 2 === 0 ? "#BEE5B0" : "#B2DC9F");
+        if (lane.works) px(ctx, 0, sy, 240, TILE, "#9b8f88");
         lane.trees.forEach((c) => {
+          if (lane.works) {
+            const x = c * TILE + 12;
+            for (let j = 0; j < 4; j++) px(ctx, x - 2 - 2*j, sy + 4 + 4*j, 4 + j*4, 4, j === 1 ? "#fff8dc" : "#ed651f");
+            px(ctx, x - 10, sy + 20, 20, 2, "#493432");
+            return;
+          }
           const tx = c * TILE + 4;
           px(ctx, tx + 6, sy + 13, 4, 9, "#7A4B2E");
           px(ctx, tx + 1, sy + 3, 14, 12, "#4F9D5A");
@@ -435,6 +449,19 @@ window.CrossingGame = (() => {
           px(ctx, car.x + car.w - 6, sy + 2, 4, 2, "#242229");
           px(ctx, car.x + 2, sy + 20, 4, 2, "#242229");
           px(ctx, car.x + car.w - 6, sy + 20, 4, 2, "#242229");
+          if (car.ambulance) {
+            const x = car.x + car.w / 2;
+            px(ctx, x - 2, sy + 7, 4, 10, "#ad193e");
+            px(ctx, x - 5, sy + 10, 10, 4, "#ad193e");
+            px(ctx, x - 5, sy + 2, 10, 3, "#2073bd");
+            const distance = lane.speed > 0 ? 120 - car.x : car.x - 120;
+            if (distance > 0 && distance < 130) {
+              const sign = lane.speed > 0 ? 4 : 224;
+              px(ctx, sign, sy + 3, 12, 18, "#ffcf42");
+              px(ctx, sign + 5, sy + 5, 3, 8, "#501b24");
+              px(ctx, sign + 5, sy + 15, 3, 3, "#501b24");
+            }
+          }
           // Headlights
           const hx = lane.speed > 0 ? car.x + car.w - 2 : car.x;
           px(ctx, hx, sy + 6, 2, 3, "#FFF3A1");
@@ -512,6 +539,12 @@ window.CrossingGame = (() => {
       ctx.textAlign = "left";
     }
 
+    if (maxRowReached % 24 >= 12) {
+      px(ctx, 0, 0, 240, 280, "#264b7626");
+      if (!motion?.matches) {
+        for (let i = 0; i < 36; i++) px(ctx, (i*47 + frame) % 240, (i*31 + 4*frame) % 280, 1, 5, "#d9f2ffb0");
+      }
+    }
     if (bannerTimer > 0 && bannerText) {
       ctx.fillStyle = "rgba(255, 250, 243, 0.92)";
       ctx.fillRect(16, 24, 208, 22);
