@@ -2745,6 +2745,26 @@ window.PixelSprites = (() => {
       return;
     }
 
+    if (item.kind === "star") {
+      // Gold points-only pickup, outlined for both the day sky and dark roads.
+      const edge = "#914318", gold = "#FFCB32";
+      px(ctx, x - 1, y - 7, 3, 3, edge);
+      px(ctx, x - 2, y - 4, 5, 3, edge);
+      px(ctx, x - 7, y - 2, 15, 2, edge);
+      px(ctx, x - 5, y, 11, 2, edge);
+      px(ctx, x - 4, y + 2, 9, 3, edge);
+      px(ctx, x - 5, y + 5, 4, 2, edge);
+      px(ctx, x + 2, y + 5, 4, 2, edge);
+      px(ctx, x, y - 6, 1, 3, gold);
+      px(ctx, x - 1, y - 3, 3, 3, gold);
+      px(ctx, x - 5, y - 1, 11, 1, gold);
+      px(ctx, x - 3, y, 7, 4, gold);
+      px(ctx, x - 3, y + 4, 2, 2, gold);
+      px(ctx, x + 2, y + 4, 2, 2, gold);
+      px(ctx, x - 2, y - 1, 3, 2, "#FFF6BB");
+      return;
+    }
+
     if (item.kind === "heart") {
       px(ctx, x - 5, y - 4, 4, 4, "#F05D8E");
       px(ctx, x + 1, y - 4, 4, 4, "#F05D8E");
