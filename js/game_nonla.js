@@ -155,13 +155,24 @@ window.NonLaGame = (() => {
   }
 
   const usedTargets = new Set();
+  let practice, missed;
+  function countMistake() {
+    if (missed) return; // speech recognition may repeat interim results
+    missed = true;
+    callbacks.onMistake?.(currentWord.target);
+  }
 
   function pickNextWord() {
     const maxTier = score >= 120 ? 3 : (score >= 45 ? 2 : 1);
-    let pool = CHALLENGES.filter((c) => c.tier <= maxTier && !usedTargets.has(c.target));
+    missed = false;
+    const mistakes = callbacks.mistakes?.() || {};
+    const review = CHALLENGES.filter(c => mistakes[c.target]).sort((a,b) => mistakes[b.target] - mistakes[a.target]).slice(0, 10);
+    const source = practice === "review" && review.length ? review
+      : CHALLENGES.filter(c => Number(practice) ? c.tier === Number(practice) : c.tier <= maxTier);
+    let pool = source.filter(c => !usedTargets.has(c.target));
     if (pool.length === 0) {
       usedTargets.clear();
-      pool = CHALLENGES.filter((c) => c.tier <= maxTier && c.target !== lastTarget);
+      pool = source.filter(c => c.target !== lastTarget || source.length === 1);
     }
     const chosen = pool[Math.floor(Math.random() * pool.length)] || CHALLENGES[0];
     usedTargets.add(chosen.target);
@@ -247,7 +258,7 @@ window.NonLaGame = (() => {
   }
 
   function handleSpeechResults(event) {
-    if (!running || mode !== "voice" || !currentWord || obstacleCleared) return;
+    if (!running || isPaused || mode !== "voice" || !currentWord || obstacleCleared) return;
     currentResultLen = event.results.length;
     lastSpeechActivity = Date.now();
     micPulse = 1;
@@ -283,6 +294,7 @@ window.NonLaGame = (() => {
     if (matchesTarget(candidates, currentWord.target)) {
       triggerJump("Phát âm chuẩn! 👒");
     } else if (matchesTarget(candidates, currentWord.ngong)) {
+      countMistake();
       streak = 0;
       statusBanner = `Nghe thành "${currentWord.ngong}" rồi kìa 😂`;
       statusTimer = 45;
@@ -471,10 +483,11 @@ window.NonLaGame = (() => {
   }
 
   function submitQuietChoice(chosenText) {
-    if (!running || !currentWord || obstacleCleared) return;
+    if (!running || isPaused || mode !== "quiet" || !currentWord || obstacleCleared) return;
     if (chosenText === currentWord.right) {
       triggerJump("Chuẩn chỉnh L-N! 👒");
     } else {
+      countMistake();
       lives--;
       streak = 0;
       AudioManager.playBonk();
@@ -511,6 +524,7 @@ window.NonLaGame = (() => {
     lastTarget = "";
     dust = [];
     usedTargets.clear();
+    practice = callbacks.getPractice?.();
     statusBanner = mode === "voice" ? "Đọc to câu bên trên vào Mic nha!" : "Điền đúng L hoặc N để nhảy!";
     statusTimer = 70;
     frame = 0;
@@ -583,7 +597,9 @@ window.NonLaGame = (() => {
     AudioManager.playBonk();
     if (callbacks.onPauseState) callbacks.onPauseState(false);
     if (callbacks.onGameOver) {
-      callbacks.onGameOver({ score, candies, reason });
+      const mistakes = Object.entries(callbacks.mistakes?.() || {}).sort((a,b) => b[1] - a[1]).slice(0, 3);
+      const summary = mistakes.map(([word, n]) => `Ôn lại “${word}” · ${n} lần nhầm hoặc hết giờ`);
+      callbacks.onGameOver({ score, candies, reason, summary });
     }
   }
 
@@ -620,6 +636,7 @@ window.NonLaGame = (() => {
     obstacleX -= obstacleCleared ? 4.4 : baseSpeed;
 
     if (!obstacleCleared && Math.abs(obstacleX - 46) < 12 && hatY > 192) {
+      countMistake();
       lives--;
       streak = 0;
       AudioManager.playBonk();

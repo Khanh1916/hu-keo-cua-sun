@@ -1962,6 +1962,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (own && rewarded && ((served || 0) >= 8 || isNewBest) && typeof RoomScene !== "undefined" && RoomScene.react) RoomScene.react("banhmi");
 
     if (gameKey === "hide" && score >= 50) RoomScene.react("hide");
+    if (gameKey === "nonla") document.getElementById("hatModeBox").classList.remove("hidden");
     if (gameKey === "memory") document.getElementById("memoryModeBox").classList.remove("hidden");
     if (gameKey === "memory" && MemoryGame.getPairsFound() === MemoryGame.getPairCount()) RoomScene.react("memory");
 
@@ -2058,6 +2059,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   NonLaGame.init(mgCanvas, {
+    getPractice: () => document.getElementById("hatMode").value,
+    mistakes: () => state.hatMistakes ||= {},
+    onMistake(target) {
+      const mistakes = state.hatMistakes ||= {};
+      mistakes[target] = (mistakes[target] || 0) + 1;
+      saveState();
+    },
     candyGain,
     onHudUpdate: handleArcadeHud,
     onGameOver: (res) => handleArcadeGameOver("nonla", res),
@@ -2141,6 +2149,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("arcadeStage").classList.remove("hidden");
 
     const isNonLaPaused = gameKey === "nonla" && NonLaGame.isPaused() && NonLaGame.isRunning();
+    document.getElementById("hatModeBox").classList.toggle("hidden", gameKey !== "nonla" || NonLaGame.isPaused());
     document.getElementById("memoryModeBox").classList.toggle("hidden", gameKey !== "memory" || MemoryGame.isPaused());
     const isMemoryPaused = gameKey === "memory" && window.MemoryGame && MemoryGame.isPaused() && MemoryGame.isRunning();
     const restartBtn = document.getElementById("btnRestartMiniGame");
