@@ -1050,6 +1050,24 @@ Dạo này em có đang ổn đấy chứ? Công việc và mọi chuyện xung 
 
 Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ anh không? Thấy nhớ thì nhắn lại anh ná, anh vẫn chờ em đấy.`,
       sign: "Lâm Thanh Cao"
+    },
+    {
+      id: "letter_7",
+      title: "Thư 7: Gửi em, người anh luôn nghĩ về",
+      unlockLevel: 1,
+      unlockDesc: "Mở sẵn để gửi tới em những ngày này",
+      body: `Gửi em Ngọc, người anh luôn nghĩ về,
+
+Anh viết những dòng này trong những ngày khó khăn nhất của anh. Anh nhớ em nhiều, cũng thương cho hai đứa mình lắm.
+
+Ngoài trời tối đến là lạnh lắm, em nhớ mặc ấm, giữ sức khỏe, ăn uống đầy đủ ná. Đi ngủ nhớ rửa chân kĩ rồi đeo tất ấm vào, đừng để lạnh chân đấy.
+
+Lúc nào em nhạy cảm, thấy buồn hay thấy nhớ thì cứ gọi cho anh. Anh lúc nào cũng muốn nhận được cuộc gọi của em, sáng sớm hay đêm muộn đều được hết.
+
+Đợi anh sắp xếp cuộc đời cho ổn thỏa, gọn gàng hơn một chút. Lúc đó anh sẽ lục tung cả thế giới để tìm em.
+
+Anh yêu em nhiều hơn anh nói.`,
+      sign: "Thân ái, hẹn gặp lại yêu dấu của anh,\nLâm Thanh Cao <3"
     }
   ],
 
