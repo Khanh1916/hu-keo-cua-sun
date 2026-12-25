@@ -1029,7 +1029,7 @@ Anh không khéo ăn khéo nói, tính lại thẳng, ghét giả dối. Nhưng 
       title: "Thư 5: Góc nhỏ bình yên & cảm ơn em",
       unlockLevel: 18,
       reqDecor: 8,
-      unlockDesc: "Đạt Cấp 18 thân mật & sắm trọn bộ 8 món trang trí phòng",
+      unlockDesc: "Đạt Cấp 18 thân mật & sắm ít nhất 8 món đồ phòng",
       body: `Gửi Cục ba rọi của anh,
 
 Em mở được lá thư này chắc là đã gắn bó với góc nhỏ này lâu rồi đấy, phòng của hai đứa cũng ấm hẳn lên, có Bông, có giường, có bàn trà cúc với mấy món nhỏ xinh.
@@ -1117,7 +1117,7 @@ Anh yêu em nhiều hơn anh nói.`,
     {
       id: "decor_all",
       name: "Căn phòng hoàn hảo",
-      desc: "Sưu tầm đủ cả 8 món đồ trang trí",
+      desc: "Sắm đủ tất cả đồ trang trí trong cửa hàng",
       reward: 200,
       emoji: "🏡"
     },

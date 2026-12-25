@@ -862,6 +862,19 @@ check("fewer lines: each room scene keeps one line, said the first time and then
 
 check("letters only require decor counts that exist",
   data.secretLetters.filter((l) => (l.reqDecor || 0) > data.decorItems.length).map((l) => l.id));
+check("unlock texts say what the code really asks for (the decor shop grew from 8 to 17 items and two texts did not)", (() => {
+  const out = [];
+  data.secretLetters.forEach((l) => {
+    const want = [l.unlockLevel > 1 && `Cấp ${l.unlockLevel} `, l.reqHugs && `${l.reqHugs} lần`, l.reqDecor && `${l.reqDecor} món`, l.reqJars && `${l.reqJars} lần`];
+    want.filter((x) => x && !l.unlockDesc.includes(x)).forEach((x) => out.push(`${l.id}: "${l.unlockDesc}" does not say "${x.trim()}"`));
+    if (l.reqDecor && l.reqDecor < data.decorItems.length && /trọn bộ|đủ cả|tất cả/.test(l.unlockDesc)) out.push(`${l.id} promises the whole shop but asks for ${l.reqDecor} of ${data.decorItems.length}`);
+  });
+  ["decor_all", "wardrobe_all"].forEach((id) => {
+    const a = data.achievements.find((x) => x.id === id);
+    if (/\d/.test(a.desc)) out.push(`${id} names a number ("${a.desc}"); it means every item, whatever the shop holds`);
+  });
+  return out;
+})());
 check("check-in letter is unlocked from day 1 and app notifies unread letters on entry", (() => {
   const out = [];
   const l6 = data.secretLetters.find((l) => l.id === "letter_6");
