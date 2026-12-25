@@ -1575,21 +1575,20 @@ const roomHarness = (() => {
     let tag = null;
     let recording = false;
     const cells = new Map(); // tag → Set of y * 240 + x
-    const ctx = new Proxy({ fillStyle: "", globalAlpha: 1 }, {
-      get: (t, k) => {
-        if (k in t) return t[k];
-        if (k === "fillRect") return (x, y, w, h) => {
-          if (!recording || !tag) return;
-          if (!cells.has(tag)) cells.set(tag, new Set());
-          const set = cells.get(tag);
-          for (let yy = Math.max(0, y); yy < Math.min(200, y + h); yy++) for (let xx = Math.max(0, x); xx < Math.min(240, x + w); xx++) set.add(yy * 240 + xx);
-        };
-        if (typeof k === "string" && k.startsWith("create")) return () => ({ addColorStop() {} });
-        if (k === "measureText") return () => ({ width: 10 });
-        return () => {};
+    // A plain object, not a Proxy: these checks draw hundreds of millions of rectangles and every trap cost time.
+    const ctx = {
+      fillStyle: "", globalAlpha: 1,
+      fillRect(x, y, w, h) {
+        if (!recording || !tag) return;
+        if (!cells.has(tag)) cells.set(tag, new Set());
+        const set = cells.get(tag);
+        for (let yy = Math.max(0, y); yy < Math.min(200, y + h); yy++) for (let xx = Math.max(0, x); xx < Math.min(240, x + w); xx++) set.add(yy * 240 + xx);
       },
-      set: (t, k, v) => { t[k] = v; return true; }
-    });
+      measureText: () => ({ width: 10 })
+    };
+    ["createLinearGradient", "createRadialGradient", "createPattern"].forEach((k) => { ctx[k] = () => ({ addColorStop() {} }); });
+    ["save", "restore", "translate", "scale", "rotate", "beginPath", "closePath", "moveTo", "lineTo", "arc", "rect", "fill", "stroke", "clip",
+      "clearRect", "strokeRect", "fillText", "strokeText", "drawImage", "setTransform"].forEach((k) => { ctx[k] = () => {}; });
     const canvasListeners = {};
     const docListeners = {};
     let rafCb = null;
@@ -1623,7 +1622,8 @@ const roomHarness = (() => {
     if (opts.moon) sb.Amlich = { moonAge: () => opts.moon }; // e.g. { age: 14.8, phase: 0.5, lit: 1 } = full moon
     sb.window = sb;
     vm.createContext(sb);
-    vm.runInContext(spritesSrc, sb);
+    // Math as a closure variable: a global of a vm context is looked up through an interceptor on every use (4 per rectangle)
+    vm.runInContext(`(function (Math) {${spritesSrc}\n})(Math)`, sb);
     // tag what each sprite function draws
     const S = sb.PixelSprites;
     const wrap = (name, tagOf) => {
@@ -1642,7 +1642,7 @@ const roomHarness = (() => {
     wrap("drawSeatedMeal", (a) => `meal:${a[1]}`);
     wrap("drawMealTray", () => "tray");
     [["drawSkyBands", "bands"], ["drawStars", "stars"], ["drawSoftCloud", "cloud"], ["drawSun", "sun"], ["drawMoon", "moon"], ["drawCloseMoon", "closeMoon"], ["drawCuoi", "cuoi"]].forEach(([n, k]) => wrap(n, () => `sky:${k}`));
-    vm.runInContext(roomSrc, sb);
+    vm.runInContext(`(function (Math, PixelSprites) {${roomSrc}\n})(Math, PixelSprites)`, sb);
     const R = sb.RoomScene;
     const state = {
       placedDecor: opts.placed || [],
