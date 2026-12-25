@@ -235,6 +235,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Closing a study notebook must also silence any word/sentence still being read aloud.
     if (id === "modalEnglish" && window.EnglishApp && EnglishApp.stopSpeech) EnglishApp.stopSpeech();
     if (id === "modalChinese" && window.ChineseApp && ChineseApp.stopSpeech) ChineseApp.stopSpeech();
+    if (id === "modalYear") YearBook.stop();
     document.getElementById(id).classList.add("hidden");
   }
 
@@ -539,6 +540,33 @@ document.addEventListener("DOMContentLoaded", () => {
     markMoment("welcome");
     const lines = (DATA.welcomeLines && DATA.welcomeLines[night ? "night" : tier]) || [];
     if (lines.length) showSpeech(night ? "Anh Khánh 😴" : "Anh Khánh 🥰", pickRandom(lines).item.replace("{days}", String(days)));
+  }
+
+  // The one-year book (js/yearbook.js). Returns false, opening nothing, when there is nothing to put in it.
+  function openYearBook(from = state, photos = PhotoWall.list()) {
+    const pages = YearBook.build(from, photos);
+    if (!pages.length) return false;
+    openModal("modalYear");
+    YearBook.open(pages, { look: from.wornOutfits, onDone: () => closeModal("modalYear") });
+    return true;
+  }
+
+  // Photos are read asynchronously at start-up; a store that never answers must not keep the book shut.
+  function whenPhotosRead(run) {
+    Promise.race([PhotoWall.ready(), new Promise((done) => setTimeout(done, 1500))]).then(run, run);
+  }
+
+  // For Khánh: see the book on any day. previewYearBook() in the console, or #mot-nam at the end of the address (handy on a
+  // phone), shows this device's own data; "nhieu", "it" and "trong" (#mot-nam=it) show made-up data. Nothing is saved.
+  window.previewYearBook = (kind) => whenPhotosRead(() => {
+    const made = kind && YearBook.sample(kind);
+    const opened = made ? openYearBook(made.state, made.photos) : openYearBook();
+    if (!opened) showToast("📖 Chưa có gì để đưa vào sổ, nên hôm đó sổ sẽ không mở.", 5000);
+  });
+
+  function previewYearBookFromAddress() {
+    const m = /^#mot-nam(?:=([a-z]+))?$/.exec(location.hash);
+    if (m) window.previewYearBook(m[1]);
   }
 
   // Shared plant: stage from visitDays (GAME_DATA.plantStages); Khánh says how far it is from the next stage.
@@ -2507,6 +2535,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bd.addEventListener("click", (e) => {
       if (e.target === bd) {
         if (bd.id === "modalCouple" && performance.now() - couplePickerOpenedAt < 400) return;
+        if (bd.id === "modalYear") return; // a stray tap beside the page must not shut the book
         closeModal(bd.id); // same cleanup as the ✕ button (stop games / speech)
       }
     });
@@ -2872,6 +2901,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.PhotoWall) {
     PhotoWall.init();
   }
+  YearBook.init();
+  window.addEventListener("hashchange", previewYearBookFromAddress);
+  previewYearBookFromAddress();
   // Auto-switch decorations, banner & music right when crossing 00:00 into/out of special dates!
   setInterval(syncClockAndEvents, 5000);
 

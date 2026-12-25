@@ -13,6 +13,7 @@ window.PhotoWall = (() => {
   let thumbs = []; // tiny canvases for the room, same order as photos
   let currentId = null;
   let dbPromise = null;
+  let firstRead = Promise.resolve(); // settles once the stored photos have been read at start-up
 
   function openDb() {
     if (!dbPromise) {
@@ -209,7 +210,7 @@ window.PhotoWall = (() => {
       await remove(currentId);
       hideViewer();
     });
-    refresh();
+    firstRead = refresh();
   }
 
   return {
@@ -219,6 +220,8 @@ window.PhotoWall = (() => {
     remove,
     getRoomThumbs: () => thumbs,
     count: () => photos.length,
+    ready: () => firstRead,
+    list: () => photos.map((p) => ({ ...p })), // copies, newest first (js/yearbook.js)
     MAX_PHOTOS
   };
 })();
