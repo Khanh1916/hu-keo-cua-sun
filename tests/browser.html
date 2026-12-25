@@ -226,6 +226,10 @@
         await sleep(60);
         const nav = doc.querySelector(".bottom-nav").getBoundingClientRect();
         if (nav.height < 40 || nav.bottom > w.innerHeight || nav.left < 0 || nav.right > w.innerWidth) problems.push(`${width}×${height}: the menu is out of view (${Math.round(nav.top)}–${Math.round(nav.bottom)})`);
+        // without scrolling: header, the whole room and its three buttons, all above the menu
+        w.scrollTo(0, 0);
+        const actions = doc.querySelector(".quick-actions").getBoundingClientRect();
+        if (!visible($("letterNotice")) && actions.bottom > nav.top) problems.push(`${width}×${height}: the menu covers the buttons under the room`);
         if (doc.documentElement.scrollWidth > w.innerWidth) problems.push(`${width}×${height}: the page scrolls sideways`);
       }
       frame.style.width = frame.style.height = "";

@@ -605,20 +605,18 @@ document.addEventListener("DOMContentLoaded", () => {
     showSpeech("Anh Khánh 📅", pickRandom(list).item.replace("{days}", String(days)));
   }
 
+  // First line of the card under the room: meeting day > milestone > special day > a greeting for the time of day
   function updateGreetingBanner() {
-    if (getMeetDays() === 0) {
-      document.getElementById("greetingBanner").textContent = DATA.meetLines.banner;
-      return;
-    }
+    const el = document.getElementById("greetingBanner");
     const ms = getMilestone();
-    const sl = DATA.secretLines || {};
-    if (ms && sl.banner && sl.banner[ms.kind]) {
-      document.getElementById("greetingBanner").textContent = sl.banner[ms.kind].replace("{n}", String(ms.n));
-      return;
-    }
     const key = getActiveSpecialDay();
-    if (key && DATA.specialDays && DATA.specialDays[key]) {
-      document.getElementById("greetingBanner").textContent = DATA.specialDays[key].banner;
+    let special = "";
+    if (getMeetDays() === 0) special = DATA.meetLines.banner;
+    else if (ms) special = DATA.secretLines.banner[ms.kind].replace("{n}", String(ms.n));
+    else if (key) special = DATA.specialDays[key].banner;
+    el.classList.toggle("special", Boolean(special));
+    if (special) {
+      el.textContent = special;
       return;
     }
     const h = new Date().getHours();
@@ -627,10 +625,7 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (h >= 11 && h < 14) bucket = "noon";
     else if (h >= 14 && h < 18) bucket = "afternoon";
     else if (h >= 22 || h < 5) bucket = "night";
-
-    const list = DATA.timeGreetings[bucket];
-    const { item } = pickRandom(list);
-    document.getElementById("greetingBanner").textContent = item;
+    el.textContent = pickRandom(DATA.timeGreetings[bucket]).item;
   }
 
   function renderHUD() {
@@ -2743,73 +2738,40 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Weather & Location Caring Engine Integration
+  const btnPlace = document.getElementById("btnUpdateLocation"); // shows where the weather is from; a tap looks again
+
   function updateWeatherUI(w) {
     if (!w) return;
-    const iconEl = document.getElementById("weatherIcon");
-    const locEl = document.getElementById("weatherLocation");
-    const tempEl = document.getElementById("weatherTemp");
-    const descEl = document.getElementById("weatherDesc");
-    const careEl = document.getElementById("weatherCareText");
-    const bubbleEl = document.getElementById("weatherCareBubble");
-
-    if (iconEl) iconEl.textContent = w.icon || "🌤️";
-    if (locEl) {
-      if (w.isAway) {
-        locEl.textContent = `📍 ${w.city} (cách HP ${w.distFromHp}km)`;
-        locEl.className = "weather-location-name weather-away-badge";
-      } else {
-        locEl.textContent = `📍 ${w.city}`;
-        locEl.className = "weather-location-name";
-      }
-    }
-    if (tempEl) {
-      tempEl.textContent = `${w.temp}°C`;
-    }
-    if (descEl) {
-      descEl.textContent = `${w.weatherText} • ${w.tempMin}°~${w.tempMax}°C`;
-    }
-    if (careEl) {
-      careEl.textContent = w.caringMessage || "Chúc em Ngọc một ngày thật vui vẻ bên anh!";
-    }
-    if (bubbleEl) {
-      if (w.isAway) {
-        bubbleEl.classList.add("weather-away-bubble");
-      } else {
-        bubbleEl.classList.remove("weather-away-bubble");
-      }
-    }
+    document.getElementById("weatherIcon").textContent = w.icon || "🌤️";
+    document.getElementById("weatherTemp").textContent = `${w.temp}°C`;
+    document.getElementById("weatherDesc").textContent = `${w.weatherText}, ${w.tempMin}–${w.tempMax}°C`;
+    document.getElementById("weatherCareText").textContent = w.caringMessage || "";
+    btnPlace.textContent = `📍 ${w.city}${w.isAway ? ` · cách HP ${w.distFromHp} km` : ""}`;
+    btnPlace.classList.toggle("away", Boolean(w.isAway));
+    btnPlace.setAttribute("aria-label", `Thời tiết ở ${w.city}. Bấm để cập nhật theo chỗ em đang đứng`);
   }
 
   if (window.WeatherEngine) {
     WeatherEngine.onWeatherChange(updateWeatherUI);
     updateWeatherUI(WeatherEngine.getWeather());
-  }
-
-  const btnUpdateLoc = document.getElementById("btnUpdateLocation");
-  if (btnUpdateLoc) {
-    btnUpdateLoc.addEventListener("click", () => {
+    btnPlace.addEventListener("click", () => {
       AudioManager.playClick();
-      btnUpdateLoc.textContent = "⏳ Đang dò...";
-      btnUpdateLoc.disabled = true;
-      showToast("Đang kiểm tra vị trí để cập nhật thời tiết... 📍");
-      if (window.WeatherEngine) {
-        WeatherEngine.requestLocation(
-          (w) => {
-            btnUpdateLoc.textContent = "📍 Vị trí";
-            btnUpdateLoc.disabled = false;
-            updateWeatherUI(w);
-            showToast(`✨ Đã cập nhật thời tiết tại ${w.city} (${w.temp}°C)!`);
-          },
-          () => {
-            btnUpdateLoc.textContent = "📍 Vị trí";
-            btnUpdateLoc.disabled = false;
-            showToast("Không lấy được GPS, đang dùng thời tiết Hải Phòng nha!");
-          }
-        );
-      } else {
-        btnUpdateLoc.textContent = "📍 Vị trí";
-        btnUpdateLoc.disabled = false;
-      }
+      const before = btnPlace.textContent;
+      btnPlace.textContent = "⏳ Đang dò...";
+      btnPlace.disabled = true;
+      WeatherEngine.requestLocation(
+        (w) => {
+          btnPlace.disabled = false;
+          updateWeatherUI(w);
+          showToast(`✨ Đã cập nhật thời tiết tại ${w.city} (${w.temp}°C)!`);
+        },
+        () => {
+          btnPlace.disabled = false;
+          btnPlace.textContent = before;
+          updateWeatherUI(WeatherEngine.getWeather());
+          showToast("Không lấy được GPS, đang dùng thời tiết Hải Phòng nha!");
+        }
+      );
     });
   }
 
