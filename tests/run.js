@@ -1092,6 +1092,23 @@ check("one name for each thing: challenges call a game what its card calls it, d
   return out;
 })());
 
+check("game start screens: a short intro, one-line hint, every other rule folded away", (() => {
+  const out = [];
+  const src = app.slice(app.indexOf("const ARCADE_META = {"), app.indexOf("function stopAllGames"));
+  const games = src.split(/\n    (?=\w+: \{\r?\n      title:)/).slice(1);
+  if (games.length !== 7) out.push(`found ${games.length} games, want 7`);
+  games.forEach((g) => {
+    const key = g.match(/^\w+/)[0];
+    const text = (name) => (g.match(new RegExp(`\\b${name}: "([^"]+)"`)) || [])[1] || "";
+    const rules = (g.match(/rules: \[([\s\S]*?)\r?\n      \]/) || [])[1] || "";
+    if (!text("intro") || text("intro").length > 130) out.push(`${key}: the intro has ${text("intro").length} characters, want 1–130`);
+    if (!text("hint") || text("hint").length > 45) out.push(`${key}: the hint has ${text("hint").length} characters, want 1–45 (one line)`);
+    if ((rules.match(/\n        "/g) || []).length < 2) out.push(`${key}: no folded rules`);
+  });
+  if (!/<details class="mg-rules hidden" id="mgRules">/.test(html)) out.push("the rules are not folded");
+  return out;
+})());
+
 check("Hôm nay: one button collects everything that is ready, each reward once, and the list shows what is paid", (() => {
   const vm = require("vm");
   const out = [];
@@ -1675,7 +1692,7 @@ check("Quán Bánh Mì Cay: one 2.5-minute shift — the bell closes the shop on
 
   // 4) It shows: the clock on the awning, the shift in the card / start screen, the time left when paused
   if (!/function drawBackground[\s\S]*?clockText\(shiftLeft\)/.test(src)) out.push("the awning does not draw the shift clock");
-  const meta = app.slice(app.indexOf("banhmi: {"), app.indexOf("banhmi: {") + 900);
+  const meta = (app.slice(app.search(/    banhmi: \{\r?\n      title:/)).match(/intro: "([^"]+)"/) || [])[1] || "";
   if (!/2 phút rưỡi/.test(meta)) out.push("the Bánh Mì start screen does not mention the 2.5-minute shift");
   if (!/data-game="banhmi"[\s\S]{0,300}2 phút rưỡi/.test(read("index.html"))) out.push("the Bánh Mì card does not mention the 2.5-minute shift");
   if (!/pausedHud\.timeLeft/.test(app) || !/ca còn/.test(app)) out.push("the paused overlay does not say how much of the shift is left");

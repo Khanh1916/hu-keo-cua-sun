@@ -814,6 +814,28 @@ body {
   line-height: 1.45;
 }
 
+.mg-rules {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mg-rules summary {
+  padding: 4px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.mg-rules ul {
+  padding-left: 18px;
+  text-align: left;
+}
+
+.mg-rules li {
+  margin-top: 4px;
+}
+
 .mg-result-box {
   background: var(--pink-soft);
   border: 2px solid var(--ink);

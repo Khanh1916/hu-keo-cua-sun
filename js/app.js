@@ -1774,8 +1774,14 @@ document.addEventListener("DOMContentLoaded", () => {
     catch: {
       title: "🍬 Hứng Kẹo Yêu Thương",
       overlayTitle: "Hứng Kẹo Yêu Thương 🍬",
-      overlayDesc: `Hứng <strong>kẹo ngọt, tim và món ngon</strong> và ăn <strong>Nam châm 🧲 / Khiên 🛡️</strong>! Combo 10 lần kích hoạt <strong>Cơn Mưa Kẹo x3</strong>!<br />Hứng đủ 3 món được yêu cầu +40 điểm, đồng hồ làm chậm 4 giây. Đủ kẹo thì hứng sao ⭐!`,
-      hint: "Chạm kéo 1 ngón tay siêu mượt • Combo 10 = Fever x3 ✨",
+      intro: "Kéo ngón tay để hứng kẹo, tim và món ngon. Né đồ bậy bạ nhé!",
+      rules: [
+        "Hứng liền 10 món: Cơn Mưa Kẹo, điểm ×3",
+        "Hứng đủ 3 món được yêu cầu: +40 điểm",
+        "🧲 hút đồ lại gần, 🛡️ đỡ giúp một lần hứng nhầm, đồng hồ làm chậm 4 giây",
+        "Đủ kẹo rồi thì sao ⭐ cho thêm điểm"
+      ],
+      hint: "Kéo ngón tay qua lại để hứng",
       bestKey: "bestScore",
       defaultLives: "❤️❤️❤️",
       mod: () => MiniGame
@@ -1783,8 +1789,14 @@ document.addEventListener("DOMContentLoaded", () => {
     crossing: {
       title: "🚗 Qua Đường Đi Bông!",
       overlayTitle: "Qua Đường Đi Bông! 🚗",
-      overlayDesc: `Giúp bé Bông nhảy qua đường phố né xe, và nhảy lên <strong>thuyền gỗ</strong> để qua sông an toàn!<br />Né cọc đường, chú ý dấu ! báo xe cứu thương khi trời mưa hoặc nắng. Đủ kẹo thì sao ⭐ +15 điểm!`,
-      hint: "Vuốt lên/xuống/trái/phải trên màn hình, dùng nút D-pad bên dưới hoặc phím mũi tên!",
+      intro: "Đưa Bông qua đường: né xe, nhảy lên thuyền gỗ để qua sông.",
+      rules: [
+        "Né cọc thi công trên đường",
+        "Dấu ! báo xe cứu thương sắp chạy qua",
+        "Đủ kẹo rồi thì mỗi sao ⭐ +15 điểm",
+        "Máy tính: phím mũi tên"
+      ],
+      hint: "Vuốt màn hình hoặc bấm nút mũi tên",
       bestKey: "bestCrossing",
       defaultLives: "🐱",
       mod: () => CrossingGame
@@ -1792,8 +1804,13 @@ document.addEventListener("DOMContentLoaded", () => {
     flappy: {
       title: "🍬 Bông Bay Tìm Kẹo",
       overlayTitle: "Bông Bay Tìm Kẹo 🍬",
-      overlayDesc: `Chạm màn hình (hoặc phím Space) để bé Bông vỗ cánh bay nhặt kẹo và né các cột hoa phượng.<br />Mỗi cột thứ 5 có hai lối. Vòng sao trên +25 điểm, lối dưới có kẹo (đủ kẹo thì sao +5). Hai lần liên tiếp bay sát mép ngoài +20 điểm!`,
-      hint: "Chạm liên tục nhịp đều để giữ Bông bay lơ lửng nhé ✨",
+      intro: "Chạm để Bông vỗ cánh, nhặt kẹo và né cột hoa phượng.",
+      rules: [
+        "Cứ 5 cột có một ngã rẽ: vòng sao phía trên +25 điểm, lối dưới có kẹo (đủ kẹo thì là sao +5)",
+        "Hai lần liền bay sát mép ngoài: +20 điểm",
+        "Máy tính: phím cách"
+      ],
+      hint: "Chạm đều tay để giữ Bông lơ lửng",
       bestKey: "bestFlappy",
       defaultLives: "🪽",
       mod: () => FlappyGame
@@ -1801,8 +1818,13 @@ document.addEventListener("DOMContentLoaded", () => {
     nonla: {
       title: "👒 Nón Lá L-N",
       overlayTitle: "Thử Xem Ngọng L - N Cỡ Nào! 👒",
-      overlayDesc: `Đọc to chuẩn các câu thử thách <strong>L / N</strong> vào Micro (<em>cần mở trên Chrome/Edge & cho phép Micro</em>).<br />Nếu trình duyệt/tab xem thử chặn Mic, bấm <strong>Đổi sang Im lặng 🤫</strong> để chơi chọn chữ ngay!`,
-      hint: "Phát âm dứt khoát âm L và N • Đọc đúng liên tiếp để lên Chuỗi x3, x5 🔥",
+      intro: "Đọc to câu có L và N để nhảy qua cọc. Không bật được micro thì chơi kiểu im lặng 🤫, chỉ cần chọn chữ.",
+      rules: [
+        "Micro chạy trên Chrome hoặc Edge, nhớ cho phép dùng micro",
+        "Nút Đổi sang Im lặng 🤫 nằm ngay dưới hình",
+        "Đúng liên tiếp để lên chuỗi x3, x5 🔥"
+      ],
+      hint: "Đọc thật rõ chữ L và chữ N",
       bestKey: "bestNonla",
       defaultLives: "❤️❤️❤️",
       mod: () => NonLaGame
@@ -1810,8 +1832,12 @@ document.addEventListener("DOMContentLoaded", () => {
     memory: {
       title: "🃏 Ghép Cặp Kỷ Niệm",
       overlayTitle: "Ghép Cặp Kỷ Niệm 💕",
-      overlayDesc: `Lật mở từng cặp thẻ bài <strong>Kỷ Niệm Của Hai Đứa</strong> (Bánh mì cay, Trà cúc, Bé Bông, Đĩa than MCK 99%...)!<br />Ghép hết các cặp trước khi hết lượt. Chọn bộ thẻ và nhìn nhanh đầu ván! Ghép đúng liên tiếp được +1 lượt!`,
-      hint: "Bầu trời cho xem 1 giây, hai bộ còn lại 2 giây • Ghép đúng liên tiếp được thêm 1 lượt ✨",
+      intro: "Lật tìm các cặp thẻ giống nhau trước khi hết lượt.",
+      rules: [
+        "Đầu ván được nhìn qua cả bộ thẻ 2 giây, riêng bộ Bầu trời chỉ 1 giây",
+        "Bộ Dã ngoại có 6 cặp, hai bộ kia 8 cặp"
+      ],
+      hint: "Ghép đúng liên tiếp được thêm 1 lượt",
       bestKey: "bestMemory",
       defaultLives: "🎯 12 lượt",
       mod: () => MemoryGame
@@ -1819,8 +1845,14 @@ document.addEventListener("DOMContentLoaded", () => {
     hide: {
       title: "🔦 Bông Trốn Tìm",
       overlayTitle: "Bông trốn đâu rồi?",
-      overlayDesc: `Trong <strong>60 giây</strong>, kéo đèn để soi rồi chạm vào Bông. Đọc gợi ý dưới phòng, lấy <strong>★ làm mốc</strong> để phân biệt mèo thật và thú bông.<br />Bắt đúng 3 lần liền để bật <strong>đèn thần ×2</strong> cho lần sau. Chạm nhầm mất 2 giây và đứt chuỗi!`,
-      hint: "Kéo để soi, chạm để bắt • Máy tính: di chuột và nhấp, hoặc dùng phím mũi tên và phím cách",
+      intro: "Có 60 giây: kéo đèn để soi, thấy Bông thì chạm vào.",
+      rules: [
+        "Dưới phòng có gợi ý, lấy ★ làm mốc",
+        "Coi chừng thú bông giống Bông: chạm nhầm mất 2 giây và đứt chuỗi",
+        "Bắt đúng 3 lần liền: đèn thần ×2 cho lần sau",
+        "Máy tính: di chuột rồi bấm, hoặc phím mũi tên và phím cách"
+      ],
+      hint: "Kéo để soi, chạm để bắt",
       bestKey: "bestHide",
       defaultLives: "60s",
       mod: () => HideGame
@@ -1828,8 +1860,18 @@ document.addEventListener("DOMContentLoaded", () => {
     banhmi: {
       title: "🥖 Quán Bánh Mì Cay",
       overlayTitle: "Quán Bánh Mì Cay Của Sún 🥖",
-      overlayDesc: `Chạm <strong>Bánh mì</strong>, thêm đủ nhân trong <strong>bong bóng</strong> rồi <strong>chạm vào khách</strong> để giao. Bán càng nhiều càng mở thêm: trà đá, <strong>chảo trứng 🍳</strong> (chín thì chạm gắp, để lâu là cháy), nhân <strong>×2</strong>, <strong>món đặc biệt ✨</strong> mỗi ngày. <strong>Giờ tan học 🔔</strong> điểm ×1.5; phục vụ nhanh để hàng xóm thành <strong>khách quen ⭐</strong>.<br />Kỷ lục 5 đơn mở bếp nhanh, 10 đơn thêm vừng tự rắc (+3 điểm/bánh). Sau 13 đơn, đầu bếp ghé thử món! Mỗi ca bán <strong>2 phút rưỡi ⏱</strong>; khách hết kiên nhẫn là bỏ về, 3 lần là phải đóng quán sớm 😅`,
-      hint: "Chạm nguyên liệu, chảo trứng rồi chạm khách • Máy tính: 1–7, 0 bỏ, R chảo trứng, Q/W/E giao trái/giữa/phải",
+      intro: "Làm bánh đúng như bong bóng của khách rồi chạm vào khách để giao. Ca bán 2 phút rưỡi, 3 khách giận bỏ về là đóng quán sớm.",
+      rules: [
+        "Bán càng nhiều càng mở thêm: trà đá, chảo trứng, nhân ×2",
+        "🍳 Trứng chín thì gắp ngay, để lâu là cháy",
+        "✨ Mỗi ngày có một món đặc biệt",
+        "🔔 Giờ tan học: điểm ×1,5",
+        "⭐ Giao nhanh thì hàng xóm thành khách quen",
+        "Kỷ lục 5 đơn: bếp nhanh hơn. Kỷ lục 10 đơn: thêm vừng, +3 điểm mỗi bánh",
+        "Sau 13 đơn, đầu bếp ghé thử món",
+        "Máy tính: 1–7 chọn món, 0 bỏ đi, R chảo trứng, Q/W/E giao khách trái/giữa/phải"
+      ],
+      hint: "Chạm bánh mì, thêm nhân rồi chạm khách",
       bestKey: "bestBanhMi",
       defaultLives: "❤️❤️❤️",
       mod: () => BanhMiGame
@@ -2026,6 +2068,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const overlay = document.getElementById("mgOverlay");
     const resultBox = document.getElementById("mgResultBox");
+    document.getElementById("mgRules").classList.add("hidden");
     document.getElementById("mgOverlayTitle").textContent = isNewBest
       ? "🎉 Kỷ Lục Mới!"
       : "Xong Ván Rồi Nha! 💕";
@@ -2213,6 +2256,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("memoryModeBox").classList.toggle("hidden", gameKey !== "memory" || MemoryGame.isPaused());
     const isMemoryPaused = gameKey === "memory" && window.MemoryGame && MemoryGame.isPaused() && MemoryGame.isRunning();
     const restartBtn = document.getElementById("btnRestartMiniGame");
+    const rulesBox = document.getElementById("mgRules"); // on the start screen only, folded
+    rulesBox.classList.add("hidden");
 
     if (isNonLaPaused) {
       if (NonLaGame.drawPausedPreview) NonLaGame.drawPausedPreview();
@@ -2263,7 +2308,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (gameKey === "memory") previewMemoryDeck();
       document.getElementById("mgResultBox").classList.add("hidden");
       document.getElementById("mgOverlayTitle").textContent = meta.overlayTitle;
-      document.getElementById("mgOverlayDesc").innerHTML = meta.overlayDesc;
+      document.getElementById("mgOverlayDesc").textContent = meta.intro;
+      document.getElementById("mgRulesList").replaceChildren(...meta.rules.map((text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        return li;
+      }));
+      rulesBox.open = false;
+      rulesBox.classList.remove("hidden");
       document.getElementById("mgTouchHint").textContent = meta.hint;
       document.getElementById("btnStartMiniGame").textContent = "Bắt Đầu Chơi!";
       if (restartBtn) restartBtn.classList.add("hidden");
