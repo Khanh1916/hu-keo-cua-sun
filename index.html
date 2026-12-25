@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=159" />
+  <link rel="stylesheet" href="css/style.css?v=160" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -522,21 +522,21 @@
   <div class="modal-backdrop hidden" id="modalChinese">
     <div class="modal-card modal-chinese pixel-box">
       <div class="modal-header">
-        <h2>📖 Sổ Tay Tiếng Trung HSK</h2>
+        <h2 class="sr-only">Sổ tay tiếng Trung</h2>
+        <div class="lang-switch-bar">
+          <button class="lang-pill-btn active" id="btnChineseActive" aria-pressed="true">🀄 Tiếng Trung</button>
+          <button class="lang-pill-btn" id="btnChineseToEnglish" aria-pressed="false"><svg class="flag-uk flag-uk-sm" viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="60" height="40" fill="#012169" rx="3"/><clipPath id="uk-flag-clip-c2e"><rect width="60" height="40" rx="3"/></clipPath><g clip-path="url(#uk-flag-clip-c2e)"><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#cf142b" stroke-width="4.5"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="13"/><path d="M30,0 v40 M0,20 h60" stroke="#cf142b" stroke-width="7.5"/></g></svg>Tiếng Anh</button>
+        </div>
         <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalChinese">✕</button>
       </div>
-      <div class="lang-switch-bar">
-        <button class="lang-pill-btn active" id="btnChineseActive">🀄 Tiếng Trung HSK</button>
-        <button class="lang-pill-btn" id="btnChineseToEnglish"><svg class="flag-uk flag-uk-sm" viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="60" height="40" fill="#012169" rx="3"/><clipPath id="uk-flag-clip-c2e"><rect width="60" height="40" rx="3"/></clipPath><g clip-path="url(#uk-flag-clip-c2e)"><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#cf142b" stroke-width="4.5"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="13"/><path d="M30,0 v40 M0,20 h60" stroke="#cf142b" stroke-width="7.5"/></g></svg>Tiếng Anh B1+&nbsp;~&nbsp;C2</button>
-      </div>
       <div class="chinese-tabs-nav">
-        <button class="chinese-nav-tab active" data-tab="daily">🎯 5 Từ Hôm Nay</button>
-        <button class="chinese-nav-tab" data-tab="flashcard">📇 Thẻ Flashcard</button>
-        <button class="chinese-nav-tab" data-tab="quiz">✍️ Trắc Nghiệm</button>
-        <button class="chinese-nav-tab" data-tab="match">🧩 Nối Chữ Pinyin</button>
-        <button class="chinese-nav-tab" data-tab="starred">⭐ Sổ Tay Của Ngọc</button>
-        <button class="chinese-nav-tab" data-tab="love">💌 Lời Yêu Thương</button>
+        <button class="chinese-nav-tab active" data-tab="daily">🎯 5 từ hôm nay</button>
         <button class="chinese-nav-tab review-nav-tab" data-tab="review">🔁 Ôn hôm nay <span class="review-count zero" id="zhReviewCount" aria-label="số từ cần ôn">0</span></button>
+        <button class="chinese-nav-tab" data-tab="quiz">✍️ Trắc nghiệm</button>
+        <button class="chinese-nav-tab" data-tab="flashcard">📇 Thẻ từ</button>
+        <button class="chinese-nav-tab" data-tab="match">🧩 Nối chữ</button>
+        <button class="chinese-nav-tab" data-tab="starred">⭐ Sổ tay của Ngọc</button>
+        <button class="chinese-nav-tab" data-tab="love">💌 Lời yêu thương</button>
       </div>
       <div id="chineseTabContent" class="chinese-tab-content"></div>
     </div>
@@ -546,21 +546,21 @@
   <div class="modal-backdrop hidden" id="modalEnglish">
     <div class="modal-card modal-chinese modal-english pixel-box">
       <div class="modal-header">
-        <h2><svg class="flag-uk flag-uk-sm" viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="60" height="40" fill="#012169" rx="3"/><clipPath id="uk-flag-clip-hdr"><rect width="60" height="40" rx="3"/></clipPath><g clip-path="url(#uk-flag-clip-hdr)"><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#cf142b" stroke-width="4.5"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="13"/><path d="M30,0 v40 M0,20 h60" stroke="#cf142b" stroke-width="7.5"/></g></svg>Sổ Tay Tiếng Anh (B1+ - C2)</h2>
+        <h2 class="sr-only">Sổ tay tiếng Anh</h2>
+        <div class="lang-switch-bar">
+          <button class="lang-pill-btn" id="btnEnglishToChinese" aria-pressed="false">🀄 Tiếng Trung</button>
+          <button class="lang-pill-btn active" id="btnEnglishActive" aria-pressed="true"><svg class="flag-uk flag-uk-sm" viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="60" height="40" fill="#012169" rx="3"/><clipPath id="uk-flag-clip-eact"><rect width="60" height="40" rx="3"/></clipPath><g clip-path="url(#uk-flag-clip-eact)"><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#cf142b" stroke-width="4.5"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="13"/><path d="M30,0 v40 M0,20 h60" stroke="#cf142b" stroke-width="7.5"/></g></svg>Tiếng Anh</button>
+        </div>
         <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalEnglish">✕</button>
       </div>
-      <div class="lang-switch-bar">
-        <button class="lang-pill-btn" id="btnEnglishToChinese">🀄 Tiếng Trung HSK</button>
-        <button class="lang-pill-btn active" id="btnEnglishActive"><svg class="flag-uk flag-uk-sm" viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="60" height="40" fill="#012169" rx="3"/><clipPath id="uk-flag-clip-eact"><rect width="60" height="40" rx="3"/></clipPath><g clip-path="url(#uk-flag-clip-eact)"><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#cf142b" stroke-width="4.5"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="13"/><path d="M30,0 v40 M0,20 h60" stroke="#cf142b" stroke-width="7.5"/></g></svg>Tiếng Anh B1+&nbsp;~&nbsp;C2</button>
-      </div>
       <div class="chinese-tabs-nav english-tabs-nav">
-        <button class="english-nav-tab active" data-tab="daily">🎯 5 Từ Hôm Nay</button>
-        <button class="english-nav-tab" data-tab="flashcard">📇 Thẻ Flashcard</button>
-        <button class="english-nav-tab" data-tab="quiz">✍️ Trắc Nghiệm</button>
-        <button class="english-nav-tab" data-tab="match">🧩 Nối Từ & Nghĩa</button>
-        <button class="english-nav-tab" data-tab="starred">⭐ Sổ Tay Của Ngọc</button>
-        <button class="english-nav-tab" data-tab="love">💌 Lời Yêu Thương</button>
+        <button class="english-nav-tab active" data-tab="daily">🎯 5 từ hôm nay</button>
         <button class="english-nav-tab review-nav-tab" data-tab="review">🔁 Ôn hôm nay <span class="review-count zero" id="enReviewCount" aria-label="số từ cần ôn">0</span></button>
+        <button class="english-nav-tab" data-tab="quiz">✍️ Trắc nghiệm</button>
+        <button class="english-nav-tab" data-tab="flashcard">📇 Thẻ từ</button>
+        <button class="english-nav-tab" data-tab="match">🧩 Nối từ</button>
+        <button class="english-nav-tab" data-tab="starred">⭐ Sổ tay của Ngọc</button>
+        <button class="english-nav-tab" data-tab="love">💌 Lời yêu thương</button>
       </div>
       <div id="englishTabContent" class="chinese-tab-content"></div>
     </div>
@@ -622,26 +622,26 @@
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=159"></script>
-  <script defer src="js/lunar.js?v=159"></script>
-  <script defer src="js/weather.js?v=159"></script>
-  <script defer src="js/audio.js?v=159"></script>
-  <script defer src="js/sprites.js?v=159"></script>
-  <script defer src="js/room.js?v=159"></script>
-  <script defer src="js/minigame.js?v=159"></script>
-  <script defer src="js/game_crossing.js?v=159"></script>
-  <script defer src="js/game_flappy.js?v=159"></script>
-  <script defer src="js/game_nonla.js?v=159"></script>
-  <script defer src="js/game_memory.js?v=159"></script>
-  <script defer src="js/game_hide.js?v=159"></script>
-  <script defer src="js/game_banhmi.js?v=159"></script>
-  <script defer src="js/chinese.js?v=159"></script>
-  <script defer src="js/english.js?v=159"></script>
-  <script defer src="js/photos.js?v=159"></script>
-  <script defer src="js/journey.js?v=159"></script>
-  <script defer src="js/house.js?v=159"></script>
-  <script defer src="js/yearbook.js?v=159"></script>
-  <script defer src="js/app.js?v=159"></script>
+  <script defer src="js/data.js?v=160"></script>
+  <script defer src="js/lunar.js?v=160"></script>
+  <script defer src="js/weather.js?v=160"></script>
+  <script defer src="js/audio.js?v=160"></script>
+  <script defer src="js/sprites.js?v=160"></script>
+  <script defer src="js/room.js?v=160"></script>
+  <script defer src="js/minigame.js?v=160"></script>
+  <script defer src="js/game_crossing.js?v=160"></script>
+  <script defer src="js/game_flappy.js?v=160"></script>
+  <script defer src="js/game_nonla.js?v=160"></script>
+  <script defer src="js/game_memory.js?v=160"></script>
+  <script defer src="js/game_hide.js?v=160"></script>
+  <script defer src="js/game_banhmi.js?v=160"></script>
+  <script defer src="js/chinese.js?v=160"></script>
+  <script defer src="js/english.js?v=160"></script>
+  <script defer src="js/photos.js?v=160"></script>
+  <script defer src="js/journey.js?v=160"></script>
+  <script defer src="js/house.js?v=160"></script>
+  <script defer src="js/yearbook.js?v=160"></script>
+  <script defer src="js/app.js?v=160"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>
 </html>

@@ -1705,13 +1705,13 @@ body {
 .modal-chinese {
   max-width: 440px;
   width: 95%;
-  max-height: min(88vh, 100%);
+  height: min(88vh, 100%, 720px); /* header and tabs stay put, only .chinese-tab-content scrolls */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   border: 2.5px solid var(--ink);
   border-radius: 14px;
   box-shadow: 0 6px 0 var(--ink);
-  overflow-x: hidden;
   box-sizing: border-box;
 }
 
@@ -1727,8 +1727,6 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 4px;
-  margin-bottom: 10px;
   background: #fff0f5;
   padding: 4px;
   border-radius: 99px;
@@ -1739,9 +1737,9 @@ body {
 
 .lang-pill-btn {
   flex: 1;
-  padding: 6px 12px;
+  padding: 6px 8px;
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   border-radius: 99px;
   border: none;
@@ -1758,17 +1756,6 @@ body {
   white-space: nowrap;
 }
 
-@media (max-width: 380px) {
-  .lang-pill-btn {
-    padding: 6px 6px;
-    gap: 4px;
-    font-size: 10.5px;
-    white-space: normal;
-    line-height: 1.2;
-    text-align: center;
-  }
-}
-
 .lang-pill-btn.active {
   background: linear-gradient(135deg, #ff758c 0%, #ff5c8a 100%);
   color: #ffffff;
@@ -1780,19 +1767,26 @@ body {
   color: #d6336c;
 }
 
+/* one row that scrolls sideways; a tab cut off at the edge shows there is more */
 .chinese-tabs-nav {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  flex: none;
+  display: flex;
   gap: 6px;
-  margin-top: 4px;
-  margin-bottom: 10px;
-  width: 100%;
-  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -14px;
+  padding: 1px 14px 4px;
+}
+
+.chinese-tabs-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .chinese-nav-tab, .english-nav-tab {
-  padding: 7px 4px;
-  font-size: clamp(10.5px, 2.9vw, 11.5px);
+  flex: none;
+  padding: 8px 10px;
+  font-size: 13px;
   font-weight: 700;
   border: 1.5px solid var(--ink);
   background: #fffbf5;
@@ -1807,11 +1801,7 @@ body {
   line-height: 1.2;
   box-shadow: 0 2px 0 var(--ink);
   box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transition: all 0.15s ease;
 }
 
@@ -1906,7 +1896,8 @@ body {
 .chinese-tab-content {
   overflow-y: auto;
   overflow-x: hidden;
-  max-height: 68vh;
+  flex: 1;
+  min-height: 0;
   padding-right: 2px;
   box-sizing: border-box;
   width: 100%;
@@ -2070,17 +2061,6 @@ body {
   width: 100%;
 }
 
-.quiz-level-inline .pixel-select {
-  min-width: 96px;
-}
-
-.quiz-level-inline {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
-}
 
 .pixel-select {
   padding: 5px 24px 5px 8px;
@@ -2685,10 +2665,9 @@ body {
 .quiz-header {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 6px;
   align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -2711,40 +2690,8 @@ body {
   color: #8c6d66;
 }
 
-/* Quiz modes (Nghĩa / Điền từ / Nghe / Thanh điệu) */
-.quiz-mode-bar {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 5px;
-}
-
-/* Chinese has four modes: two rows on phones so "🎵 Thanh điệu" fits */
-@media (max-width: 440px) {
-  .quiz-mode-bar-4 {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.quiz-mode-btn {
-  min-width: 0;
-  padding: 6px 4px;
-  font-size: clamp(10.5px, 2.8vw, 12px);
-  font-weight: 700;
-  color: #2b1810;
-  background: #fffbf5;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  box-shadow: 0 2px 0 var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.quiz-mode-btn.active {
-  background: #ffccd5;
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.16), 0 1px 0 var(--ink);
-  transform: translateY(1px);
+.quiz-count {
+  margin-left: auto;
 }
 
 .qq-cloze {

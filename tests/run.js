@@ -150,7 +150,7 @@ check("short phones: the game picture shrinks so the arrows and the two answers 
   if (!/flex:\s*0 1 auto/.test(rule(".minigame-canvas-wrap")) || !/min-height:\s*\d+px/.test(rule(".minigame-canvas-wrap"))) out.push(".minigame-canvas-wrap must be the part that shrinks, down to a floor");
   if (!/height:\s*100%/.test(rule("#miniGameCanvas")) || !/width:\s*auto/.test(rule("#miniGameCanvas"))) out.push("#miniGameCanvas must follow the frame's height and keep its shape");
   // vh ignores the address bar of a phone browser: a window limited by vh alone runs off the visible screen
-  [".modal-card", ".modal-chinese"].forEach((s) => { if (!/max-height:\s*min\(\d+vh,\s*100%\)/.test(rule(s))) out.push(`${s}: max-height must also stay within the visible screen (100%)`); });
+  [".modal-card", ".modal-chinese"].forEach((s) => { if (!/height:\s*min\(\d+vh,\s*100%[,)]/.test(rule(s))) out.push(`${s}: max-height must also stay within the visible screen (100%)`); });
   const box = html.slice(html.indexOf('id="nonlaControls"'), html.indexOf('id="mgTouchHint"'));
   if (!(box.indexOf('id="nonlaQuietChoices"') < box.indexOf('id="nonlaHeardBox"') && box.indexOf('id="nonlaQuietChoices"') < box.indexOf('id="nonlaMicStatus"'))) out.push("Nón Lá: the two answers must come first under the picture");
   return out;

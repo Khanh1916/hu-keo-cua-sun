@@ -6504,7 +6504,7 @@ window.ChineseApp = (() => {
 
   function quizLevelSelectHtml() {
     return `
-      <select id="selQuizLevel" class="pixel-select">
+      <select id="selQuizLevel" class="pixel-select" aria-label="Cấp HSK">
         <option value="hsk4" ${currentLevel === "hsk4" ? "selected" : ""}>HSK 4 💕</option>
         <option value="hsk5" ${currentLevel === "hsk5" ? "selected" : ""}>HSK 5</option>
         <option value="hsk6" ${currentLevel === "hsk6" ? "selected" : ""}>HSK 6</option>
@@ -6515,23 +6515,23 @@ window.ChineseApp = (() => {
       </select>`;
   }
 
-  function quizModeBarHtml() {
-    return `<div class="quiz-mode-bar quiz-mode-bar-4" role="group" aria-label="Kiểu trắc nghiệm">${QUIZ_MODES.map(
-      (m) => `<button class="quiz-mode-btn ${m.id === quizMode ? "active" : ""}" data-mode="${m.id}" aria-pressed="${m.id === quizMode}">${m.label}</button>`
-    ).join("")}</div>`;
+  function quizModeSelectHtml() {
+    return `<select class="pixel-select quiz-mode-select" aria-label="Kiểu trắc nghiệm">${QUIZ_MODES.map(
+      (m) => `<option value="${m.id}" ${m.id === quizMode ? "selected" : ""}>${m.label}</option>`
+    ).join("")}</select>`;
   }
 
   function bindQuizControls(container) {
-    container.querySelectorAll(".quiz-mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (window.AudioManager) AudioManager.playClick();
-        quizMode = btn.dataset.mode;
+    const selMode = container.querySelector(".quiz-mode-select");
+    if (selMode) {
+      selMode.addEventListener("change", () => {
+        quizMode = selMode.value;
         try {
           localStorage.setItem(QUIZ_MODE_KEY, quizMode);
         } catch {}
         startQuiz();
       });
-    });
+    }
     const selQ = container.querySelector("#selQuizLevel");
     if (selQ) {
       selQ.addEventListener("change", (e) => {
@@ -6545,13 +6545,7 @@ window.ChineseApp = (() => {
     const container = document.getElementById("chineseTabContent");
     container.innerHTML = `
       <div class="chinese-quiz-wrap">
-        ${quizModeBarHtml()}
-        <div class="chinese-level-bar">
-          <div class="clb-left">
-            <label>🏷️ Cấp:</label>
-            ${quizLevelSelectHtml()}
-          </div>
-        </div>
+        <div class="quiz-header">${quizModeSelectHtml()}${quizLevelSelectHtml()}</div>
         <div class="flashcard-empty-box">
           <div style="font-size: 36px; margin-bottom: 8px;">${icon}</div>
           <h3>${title}</h3>
@@ -6715,17 +6709,13 @@ window.ChineseApp = (() => {
 
     container.innerHTML = `
       <div class="chinese-quiz-wrap">
-        ${isReview ? "" : quizModeBarHtml()}
         <div class="quiz-progress-track">
           <div class="quiz-progress-fill" style="width: ${((quizIndex + 1) / quizQuestions.length) * 100}%"></div>
         </div>
 
         <div class="quiz-header">
-          <div class="quiz-level-inline">
-            ${isReview ? "<span>🔁 Ôn hôm nay</span>" : `<label>Cấp:</label>${quizLevelSelectHtml()}`}
-          </div>
-          <span>Câu ${quizIndex + 1} / ${quizQuestions.length}</span>
-          <span>🎯 Điểm: ${quizScore}</span>
+          ${isReview ? "<span>🔁 Ôn hôm nay</span>" : `${quizModeSelectHtml()}${quizLevelSelectHtml()}`}
+          <span class="quiz-count">Câu ${quizIndex + 1}/${quizQuestions.length}, đúng ${quizScore}</span>
         </div>
 
         <div class="quiz-question-card">
@@ -7278,6 +7268,8 @@ window.ChineseApp = (() => {
     document.querySelectorAll(".chinese-nav-tab").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tabKey);
     });
+    const open = document.querySelector(".chinese-nav-tab.active");
+    if (open) open.parentElement.scrollLeft = open.offsetLeft - (open.parentElement.clientWidth - open.offsetWidth) / 2;
 
     if (tabKey === "daily") renderDailyTab();
     else if (tabKey === "flashcard") renderFlashcardTab();

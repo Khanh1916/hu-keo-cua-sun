@@ -348,22 +348,27 @@
       click($("btnQuickStudy"));
       await sleep(300);
       const tab = (k) => click(doc.querySelector(`.chinese-nav-tab[data-tab="${k}"]`));
+      const quizKind = (k) => {
+        const sel = doc.querySelector("#chineseTabContent .quiz-mode-select");
+        sel.value = k;
+        sel.dispatchEvent(new w.Event("change"));
+      };
       const opts = () => [...doc.querySelectorAll("#chineseTabContent .quiz-opt-btn")];
       const problems = [];
       tab("quiz");
       await sleep(100);
       // the saved mode is not read again after load, so pick it on the bar like a player would
-      click(doc.querySelector('.quiz-mode-btn[data-mode="cloze"]'));
+      quizKind("cloze");
       if (!doc.querySelector("#chineseTabContent .qq-blank")) problems.push("fill-in question has no blank");
       if (opts().length !== 4) problems.push(`fill-in has ${opts().length} options`);
       click(opts()[0]);
       if ($("quizFeedback").classList.contains("hidden")) problems.push("no feedback after answering");
-      click(doc.querySelector('.quiz-mode-btn[data-mode="tone"]'));
+      quizKind("tone");
       const keys = opts().map((b) => b.dataset.key);
       const plain = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       if (keys.length !== 4 || new Set(keys).size !== 4) problems.push(`tone options not 4 distinct: ${keys}`);
       if (new Set(keys.map(plain)).size !== 1) problems.push(`tone options differ in more than tones: ${keys}`);
-      click(doc.querySelector('.quiz-mode-btn[data-mode="listen"]'));
+      quizKind("listen");
       if (!$("btnSpeakQuiz") || opts().length !== 4) problems.push("listening question missing its play button or options");
       w.ChineseApp.stopSpeech();
       tab("review");
@@ -372,8 +377,8 @@
       if (!(badge >= 3)) problems.push(`review badge ${badge}, want ≥ 3 (seeded 3 wrong words)`);
       if (doc.querySelectorAll("#chineseTabContent .review-chip").length < 3) problems.push("review tab doesn't list the words");
       click($("btnStartReview"));
-      if (!/Ôn hôm nay/.test(doc.querySelector("#chineseTabContent .quiz-level-inline")?.textContent || "")) problems.push("review round header missing");
-      if (doc.querySelector("#chineseTabContent .quiz-mode-bar")) problems.push("review round should not show the mode bar");
+      if (!/Ôn hôm nay/.test(doc.querySelector("#chineseTabContent .quiz-header")?.textContent || "")) problems.push("review round header missing");
+      if (doc.querySelector("#chineseTabContent .quiz-mode-select")) problems.push("review round should not offer the quiz kinds");
       if (!doc.querySelector("#chineseTabContent .qq-review-tag")) problems.push("review questions are not tagged");
       w.ChineseApp.stopSpeech();
       click(doc.querySelector("#modalChinese [aria-label='Đóng']"));

@@ -3340,30 +3340,30 @@ window.EnglishApp = (() => {
     renderQuizTab();
   }
 
-  function quizModeBarHtml() {
-    return `<div class="quiz-mode-bar" role="group" aria-label="Kiểu trắc nghiệm">${QUIZ_MODES.map(
-      (m) => `<button class="quiz-mode-btn ${m.id === quizMode ? "active" : ""}" data-mode="${m.id}" aria-pressed="${m.id === quizMode}">${m.label}</button>`
-    ).join("")}</div>`;
+  function quizModeSelectHtml() {
+    return `<select class="pixel-select quiz-mode-select" aria-label="Kiểu trắc nghiệm">${QUIZ_MODES.map(
+      (m) => `<option value="${m.id}" ${m.id === quizMode ? "selected" : ""}>${m.label}</option>`
+    ).join("")}</select>`;
   }
 
-  function bindQuizModeBar(container) {
-    container.querySelectorAll(".quiz-mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (window.AudioManager) AudioManager.playClick();
-        quizMode = btn.dataset.mode;
+  function bindQuizControls(container) {
+    const selMode = container.querySelector(".quiz-mode-select");
+    if (selMode) {
+      selMode.addEventListener("change", () => {
+        quizMode = selMode.value;
         try {
           localStorage.setItem(QUIZ_MODE_KEY, quizMode);
         } catch {}
         startQuiz();
       });
-    });
+    }
   }
 
   function renderQuizNotice(icon, title, text) {
     const container = document.getElementById("englishTabContent");
     container.innerHTML = `
       <div class="chinese-quiz-wrap">
-        ${quizModeBarHtml()}
+        <div class="quiz-header">${quizModeSelectHtml()}</div>
         <div class="flashcard-empty-box">
           <div style="font-size: 36px; margin-bottom: 8px;">${icon}</div>
           <h3>${title}</h3>
@@ -3371,7 +3371,7 @@ window.EnglishApp = (() => {
         </div>
       </div>
     `;
-    bindQuizModeBar(container);
+    bindQuizControls(container);
   }
 
   function quizPromptHtml(q) {
@@ -3430,17 +3430,13 @@ window.EnglishApp = (() => {
 
     container.innerHTML = `
       <div class="chinese-quiz-wrap">
-        ${isReview ? "" : quizModeBarHtml()}
         <div class="quiz-progress-track">
           <div class="quiz-progress-fill" style="width: ${((quizIndex + 1) / quizQuestions.length) * 100}%;"></div>
         </div>
 
         <div class="quiz-header">
-          <div class="chinese-level-bar" style="margin-bottom: 0; padding: 0; background: none; border: none; box-shadow: none;">
-            <span class="quiz-level-inline">${isReview ? "🔁 Ôn hôm nay" : `🏷️ Cấp: <strong>${getLevelLabel(currentLevel).split(" ")[0]}</strong>`}</span>
-          </div>
-          <span class="fc-counter">Câu <strong>${quizIndex + 1}/${quizQuestions.length}</strong></span>
-          <span class="fc-counter">🎯 Điểm: <strong>${quizScore}</strong></span>
+          ${isReview ? "<span>🔁 Ôn hôm nay</span>" : `${quizModeSelectHtml()}<span>${getLevelLabel(currentLevel).split(" ")[0]}</span>`}
+          <span class="quiz-count">Câu ${quizIndex + 1}/${quizQuestions.length}, đúng ${quizScore}</span>
         </div>
 
         <div class="quiz-question-card">
@@ -3470,7 +3466,7 @@ window.EnglishApp = (() => {
       </div>
     `;
 
-    bindQuizModeBar(container);
+    bindQuizControls(container);
 
     const btnSpeakQuiz = document.getElementById("btnSpeakQuiz");
     if (btnSpeakQuiz) {
@@ -3995,6 +3991,8 @@ window.EnglishApp = (() => {
       if (tab.dataset.tab === tabKey) tab.classList.add("active");
       else tab.classList.remove("active");
     });
+    const open = document.querySelector(".english-nav-tab.active");
+    if (open) open.parentElement.scrollLeft = open.offsetLeft - (open.parentElement.clientWidth - open.offsetWidth) / 2;
 
     if (tabKey === "daily") renderDailyTab();
     else if (tabKey === "flashcard") startFlashcards();
