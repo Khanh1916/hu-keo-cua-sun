@@ -929,7 +929,9 @@ check("check-in letter is unlocked from day 1 and app notifies unread letters on
   });
   if (!/\.letter-notice-text\s*\{[^}]*min-width:\s*0/.test(css)) out.push(".letter-notice-text needs min-width: 0");
   if (!/updateLetterNotice\(unreadLetters\)/.test(extractFunction(app, "renderHUD"))) out.push("renderHUD does not call updateLetterNotice");
-  if (!/maybeNotifyUnreadLetters\(/.test(app)) out.push("app.js does not call maybeNotifyUnreadLetters on boot");
+  // announced once: the notice under the header; the count on 💌 stays, no toast repeats it
+  if (/showToast\([^;]*thư mới/.test(app)) out.push("a toast repeats the letter notice");
+  if (!/letterDot\.textContent = String\(unreadLetters\.length\)/.test(extractFunction(app, "renderHUD"))) out.push("the 💌 button does not count the unread letters");
   return out;
 })());
 check("tone quiz: three wrong pinyin per word, differing from the answer only in tone marks", (() => {

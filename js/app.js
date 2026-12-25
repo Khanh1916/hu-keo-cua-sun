@@ -372,9 +372,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    textEl.textContent = unread.length === 1
-      ? "💌 Em có thư mới chưa đọc từ anh Khánh!"
-      : `💌 Em có ${unread.length} bức thư mới chưa đọc từ anh Khánh!`;
+    textEl.textContent = unread.length === 1 ? "💌 Em có thư mới của anh" : `💌 Em có ${unread.length} thư mới của anh`;
     notice.classList.remove("hidden");
   }
 
@@ -2809,25 +2807,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }, delayMs);
   }
 
-  function maybeNotifyUnreadLetters(specialToastFired = false) {
-    const unread = getUnreadUnlockedLetters();
-    if (unread.length === 0) return;
-    const delay = specialToastFired ? 3400 : 700;
-    setTimeout(() => {
-      const currentUnread = getUnreadUnlockedLetters();
-      if (currentUnread.length === 0) return;
-      showToast(
-        currentUnread.length === 1
-          ? "💌 Em có thư mới chưa đọc trong Lời nhắn!"
-          : `💌 Em có ${currentUnread.length} bức thư mới chưa đọc trong Lời nhắn!`
-      );
-    }, delay);
-  }
-
   // Boot
   let lastObservedDateStamp = "";
   let lastObservedHour = -1;
-  let specialToastAtBoot = false;
 
   function syncClockAndEvents() {
     const now = new Date();
@@ -2849,7 +2831,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!document.getElementById("modalQuests").classList.contains("hidden")) renderQuestsModal();
         const game = ARCADE_META[activeGameKey].mod();
         if (game?.isRunning()) renderRunCandy(game.getCandies ? game.getCandies() : game.getHud().candies);
-        if (checkSpecialDayEvent()) specialToastAtBoot = true;
+        checkSpecialDayEvent();
         checkMeetDay();
         setTimeout(() => checkMilestone(), 1600);
         if (pendingWelcomeDays) setTimeout(() => greetWelcomeBack(), 1200);
@@ -2862,8 +2844,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   syncClockAndEvents();
   requestPersistentStorage();
-  maybeNotifyUnreadLetters(specialToastAtBoot);
-  maybeRemindBackup(specialToastAtBoot && getUnreadUnlockedLetters().length > 0 ? 6600 : 4200);
+  maybeRemindBackup();
   if (window.WeatherEngine) {
     WeatherEngine.init();
   }
