@@ -712,12 +712,13 @@
         moodLog: sevenDays, dailyAnswers: sevenDays, seenMoments: data.moments.map(x => x.id),
         studyFeats: ["perfect_cloze", "perfect_listen", "perfect_tone", "review_clear"]
       });
-      const photos = w.PhotoWall.count, words = w.EnglishApp.masteredCount;
+      const photos = w.PhotoWall.count, words = w.EnglishApp.masteredCount, later = w.setTimeout;
       const remaining = data.achievements.filter(a => !state.unlockedAchieve.includes(a.id));
       const expected = state.candy + remaining.reduce((n, a) => n + a.reward, 0);
       try {
         w.PhotoWall.count = () => 3;
         w.EnglishApp.masteredCount = () => 200;
+        w.setTimeout = () => 0; // drop the notices: some 30 of them, 3 s each, would cover the tests after this one
         w.GameState.checkAchievements();
         w.GameState.checkAchievements();
         const missing = data.achievements.filter(a => !state.unlockedAchieve.includes(a.id));
@@ -725,7 +726,83 @@
       } finally {
         w.PhotoWall.count = photos;
         w.EnglishApp.masteredCount = words;
+        w.setTimeout = later;
       }
+    });
+
+    const closeWindows = () => [...doc.querySelectorAll(".modal-backdrop:not(.hidden)")].forEach((m) => click(m.querySelector("[aria-label='Đóng']")));
+    await test("one-year book: each preview flips to the end, fits a 375 × 660 phone, shows no zero and saves nothing", async () => {
+      const problems = [];
+      const kept = () => JSON.stringify(["readLetters", "yearBookOpened", "candy", "xp", "level"].map((k) => w.GameState.get()[k]));
+      const before = kept();
+      const next = $("btnYearNext"), sheet = $("yearPage");
+      closeWindows();
+      Object.assign(frame.style, { width: "375px", height: "660px" });
+      try {
+        for (const [kind, pages] of [["nhieu", 6], ["it", 5], ["trong", 2]]) {
+          w.previewYearBook(kind);
+          if (!(await waitFor(() => visible($("modalYear"))))) { problems.push(`${kind}: did not open`); continue; }
+          let page = 1;
+          while (next.textContent !== w.GAME_DATA.yearBook.close && page < 9) {
+            click(next);
+            page++;
+            if (sheet.classList.contains("more") && !sheet.querySelector(".year-letter")) problems.push(`${kind}, page ${page}: ${sheet.scrollHeight - sheet.clientHeight} px too tall`);
+            if (sheet.scrollWidth > sheet.clientWidth) problems.push(`${kind}, page ${page}: wider than the book`);
+            if ([...sheet.querySelectorAll("b")].some((b) => b.textContent === "0")) problems.push(`${kind}, page ${page}: shows a zero`);
+          }
+          if (page !== pages) problems.push(`${kind}: ${page} pages, want ${pages}`);
+          click($("modalYear"));
+          if (!visible($("modalYear"))) problems.push(`${kind}: a stray tap beside the book closed it`);
+          click(next);
+          if (visible($("modalYear"))) problems.push(`${kind}: the last button did not close the book`);
+        }
+      } finally {
+        frame.removeAttribute("style");
+      }
+      if (kept() !== before) problems.push("a preview changed the save");
+      return problems;
+    });
+
+    // Moves the app's clock to 11/02/2027, which starts a new day in the save: keep it the last one that uses the app.
+    await test("one-year book: on 11/02/2027 it opens once after the greeting, pays nothing and reopens from the day counter", async () => {
+      const problems = [];
+      const state = w.GameState.get(), book = w.GAME_DATA.yearBook;
+      const RealDate = w.Date, realLetter = book.letter;
+      const start = RealDate.now(), base = new RealDate(2027, 1, 11, 8, 0).getTime();
+      const typed = "<b>hai đứa</b> ơi";
+      closeWindows();
+      Object.assign(state, { yearBookOpened: false, lastVisitDate: "2027-02-10", hugCount: 5, dailyAnswers: { "2027-01-20": { q: book.answers.questions[0], text: typed } } });
+      book.letter = { id: "letter_year_1", title: "Thư thử", body: "Chữ thử", sign: "Khánh" };
+      Object.defineProperty(doc, "hidden", { value: false, configurable: true }); // the pane may report "hidden"
+      w.Date = class extends RealDate {
+        constructor(...a) { if (a.length) super(...a); else super(base + RealDate.now() - start); }
+        static now() { return base + RealDate.now() - start; }
+      };
+      try {
+        if (!(await waitFor(() => visible($("modalYear")), 30000))) return "it did not open within 30 s";
+        if (visible($("speechBubble"))) problems.push("it opened over the greeting");
+        if (!state.claimedBirthdays.includes("anniversary_2027")) problems.push("the day's gift had not come yet");
+        if (!state.yearBookOpened) problems.push("not saved as opened: it would open again on the next visit");
+        const { candy, xp } = state;
+        let answer = null;
+        for (let i = 0; i < 9 && $("btnYearNext").textContent !== book.close; i++) {
+          click($("btnYearNext"));
+          answer = answer || doc.querySelector("#yearPage blockquote");
+        }
+        if (!answer || answer.textContent !== typed || answer.children.length) problems.push(`her answer reads "${answer && answer.innerHTML}"`);
+        if ($("yearTitle").textContent !== book.letter.title || !state.readLetters.includes(book.letter.id)) problems.push(`last page "${$("yearTitle").textContent}", letter read: ${state.readLetters.includes(book.letter.id)}`);
+        click($("btnYearNext"));
+        if (visible($("modalYear")) || $("toast").textContent !== book.again) problems.push(`after closing the toast says "${$("toast").textContent}"`);
+        if (state.candy !== candy || state.xp !== xp) problems.push(`it paid: candy ${candy} → ${state.candy}, xp ${xp} → ${state.xp}`);
+        click($("daysTogetherText"));
+        if (!visible($("modalYear"))) problems.push("the day counter does not open it again");
+        closeWindows();
+      } finally {
+        w.Date = RealDate;
+        delete doc.hidden;
+        book.letter = realLetter;
+      }
+      return problems;
     });
 
     await test("no uncaught errors in the app", () => errors.map((e) => e));
