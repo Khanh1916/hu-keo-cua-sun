@@ -4,16 +4,26 @@ Mini web game 2D Pixel Art ấm áp dành tặng Ngọc — với căn phòng nh
 
 **Bông Trốn Tìm 🔦** — Trong 60 giây, kéo để soi phòng và chạm vào Bông để bắt. Trên máy tính, dùng chuột hoặc các phím mũi tên và phím cách. Dùng ngôi sao làm mốc để loại mèo giả và lần theo dấu chân khi Bông chạy. Mỗi lần bắt đúng được 10 điểm. Từ lần bắt thứ 5, mèo giả cũng cử động như Bông. Sau 8 lần bắt, gợi ý “Khác hàng lẫn cột ★” yêu cầu loại cả hàng và cột chứa sao. Cứ 3 lần đúng liên tiếp, đèn thần soi sáng cả phòng và nhân đôi điểm cho lần tiếp theo. Chạm nhầm mất 2 giây và đứt chuỗi.
 
+## Menu
+
+Năm nút ở cuối màn hình, nút có nhiều phần thì mở một cửa sổ có tab:
+
+- **💌 Lời nhắn**: lọ lời nhắn, câu hỏi hôm nay, thư
+- **🏡 Nhà mình**: các phòng, đồ trang trí, tủ quần áo
+- **🎮 Chơi**: 7 trò chơi
+- **📚 Học**: tiếng Trung và tiếng Anh
+- **📔 Kỷ niệm**: khoảnh khắc, ảnh, thành tựu, nhật ký
+
 ## Chơi cùng nhau
 
-- Nhấn **🏠 Dạo nhà** để nấu mì trong bếp, tưới cây ngoài ban công, ngắm sao trên sân thượng hoặc xem phim trong phòng ngủ. Mỗi nơi có một món đồ để tương tác.
-- Trong **Góc học**, chọn **Chơi đôi**. Hai người dùng chung màn hình, Khánh đỡ bên trái và Ngọc đỡ bên phải. Chạm nút khi bóng tới vạch vàng. Đỡ được 10 lượt sẽ ghi một kỷ niệm vào album.
-- Mở **Bộ sưu tập** để xem món còn thiếu. Ba bộ Dã ngoại, Đêm nhạc và Tết nhà mình đều tính cả đồ đã mua trước đây. Mỗi bộ gồm ba trang phục và hai món nội thất.
-- **Album kỷ niệm** giữ 60 mục gần nhất, gồm hoạt động trong nhà, kỷ lục, dịp đặc biệt và các lần lên cấp.
+- Mở **🏡 Nhà mình** để nấu mì trong bếp, tưới cây ngoài ban công, ngắm sao trên sân thượng hoặc xem phim trong phòng ngủ. Mỗi nơi có một món đồ để tương tác.
+- Trong **Góc học**, chọn **Chơi đôi**. Hai người dùng chung màn hình, Khánh đỡ bên trái và Ngọc đỡ bên phải. Chạm nút khi bóng tới vạch vàng. Đỡ được 10 lượt sẽ ghi một dòng vào nhật ký.
+- Cuối tab **Tủ quần áo** là **Bộ sưu tập**, xem ở đó món còn thiếu. Ba bộ Dã ngoại, Đêm nhạc và Tết nhà mình đều tính cả đồ đã mua trước đây. Mỗi bộ gồm ba trang phục và hai món nội thất.
+- **📔 Kỷ niệm → Nhật ký** giữ 60 mục gần nhất, gồm hoạt động trong nhà, kỷ lục, dịp đặc biệt và các lần lên cấp.
 
 ## Thử thách và quà
 
-Trong **Nhiệm Vụ**, mỗi ngày có thêm một việc nhỏ và một mục tiêu điểm từ 36 lựa chọn. Hoàn thành cả hai rồi nhấn nhận 5 XP. Mục tiêu điểm tính theo một ván.
+Nút **📋** ở đầu trang mở nhiệm vụ. Mỗi ngày có thêm một việc nhỏ và một mục tiêu điểm từ 36 lựa chọn. Hoàn thành cả hai rồi nhấn nhận 5 XP. Mục tiêu điểm tính theo một ván.
 
 Tuần mới bắt đầu vào thứ Hai. Nhận thưởng nhiệm vụ ngày trong 3 ngày khác nhau và đạt ít nhất 30 điểm ở 3 trò khác nhau để mở một món trang trí. Sau khi có đủ 4 món, phần thưởng tuần là 15 XP. Cứ ghé thăm đủ 7 ngày sẽ được nhận 10 kẹo. Các ngày không cần liên tiếp.
 

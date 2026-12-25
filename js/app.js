@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     placedDecor: [],
     visitDays: 0, // different local days the app was opened (the shared plant grows with it)
     lastVisitDate: "",
-    ownedOutfits: [], // wardrobe items bought (shop tab "Tủ quần áo")
+    ownedOutfits: [], // wardrobe items bought (🏡 Nhà mình, tab "Tủ quần áo")
     studyDays: 0, // different local days with a finished study activity (daily lesson, passed quiz, finished match)
     lastStudyDay: "",
     studyFeats: [], // one-off study feats reported by chinese.js / english.js (see STUDY_FEATS)
@@ -169,8 +169,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   // Study modules call window.showToast; it used to be closure-private so their toasts never appeared.
   window.showToast = (msg) => showToast(msg);
-  // photos.js opens its modal through this (closing goes through the shared data-close / backdrop handlers)
+  // Other modules open a window (or a tab of one, see PANELS) through these; closing goes through the shared
+  // data-close / backdrop handlers.
   window.openAppModal = (id) => openModal(id);
+  window.openAppPanel = (id) => openPanel(id);
 
   function xpNeededForLevel(lvl) {
     // Polynomial cozy progression curve: 50 + 35*lvl + 12*lvl^1.55
@@ -226,6 +228,38 @@ document.addEventListener("DOMContentLoaded", () => {
   function openModal(id) {
     AudioManager.playClick();
     document.getElementById(id).classList.remove("hidden");
+  }
+
+  // Windows with tabs: one window per place in the menu, one panel per tab. A panel draws itself each time it is shown;
+  // its window is found from the panel, so opening one only takes the panel's id.
+  const PANELS = {
+    panelJars: () => renderMoodStrip(),
+    panelQuestion: () => {
+      document.getElementById("dailyQSharePanel").classList.add("hidden");
+      renderDailyQuestion();
+    },
+    panelLetters: () => renderLetters(),
+    panelRooms: () => HouseRooms.show(),
+    panelDecor: () => renderShop(),
+    panelWardrobe: () => renderWardrobe(),
+    panelMoments: () => renderMoments(),
+    panelPhotos: () => PhotoWall.show(),
+    panelAchieve: () => renderAchievements(),
+    panelDiary: () => renderDiary()
+  };
+
+  function showPanel(id) {
+    const panel = document.getElementById(id);
+    const card = panel.closest(".modal-card");
+    card.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("hidden", p !== panel));
+    card.querySelectorAll(".tab-btn").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.panel === id)));
+    panel.scrollTop = 0;
+    PANELS[id]();
+  }
+
+  function openPanel(id) {
+    showPanel(id);
+    openModal(document.getElementById(id).closest(".modal-backdrop").id);
   }
 
   function closeModal(id) {
@@ -616,14 +650,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("candyCount").textContent = state.candy;
     document.getElementById("shopCandyText").textContent = state.candy;
-    document.getElementById("decorCountBadge").textContent = `${state.placedDecor.length}/${DATA.decorItems.length}`;
+    document.getElementById("decorCount").textContent = `${state.placedDecor.length}/${DATA.decorItems.length}`;
+    // what can be tapped in the room: only while the player is new, then the picture is left alone
+    document.getElementById("roomHint").classList.toggle("hidden", (state.visitDays || 0) > 3);
 
     // Check unread unlocked letters
     const unreadLetters = getUnreadUnlockedLetters();
-    document.getElementById("letterDot").classList.toggle("hidden", unreadLetters.length === 0);
+    const letterDot = document.getElementById("letterDot");
+    letterDot.textContent = String(unreadLetters.length);
+    letterDot.classList.toggle("hidden", unreadLetters.length === 0);
     updateLetterNotice(unreadLetters);
 
-    updateQuestDot();
+    updateTodayChip();
 
   }
 
@@ -669,31 +707,18 @@ document.addEventListener("DOMContentLoaded", () => {
       saveState();
     }
     if (newVisit) checkAchievements(); // visit_7 / plant_bloom have no addRewards path
-    updateQuestDot();
+    updateTodayChip();
   }
 
-  function updateQuestDot() {
-    const dot = document.getElementById("questDot");
-    if (!dot) return;
-    const q = state.dailyQuests;
-    if (!q) {
-      dot.classList.add("hidden");
-      return;
-    }
-    const allDone = q.hugDone && q.feedDone && q.gameDone;
-    if (allDone && !q.claimed) {
-      dot.classList.remove("hidden");
-      dot.textContent = "!";
-      dot.style.background = "#FFD166";
-      dot.style.color = "#4A302C";
-    } else if (!allDone && !q.claimed) {
-      dot.classList.remove("hidden");
-      dot.textContent = "•";
-      dot.style.background = "var(--pink-accent)";
-      dot.style.color = "#FFF";
-    } else {
-      dot.classList.add("hidden");
-    }
+  // The "📋" chip in the header: how many of today's three tasks are done, gold while the reward is waiting
+  function updateTodayChip() {
+    const q = state.dailyQuests || {};
+    const done = [q.hugDone, q.feedDone, q.gameDone].filter(Boolean).length;
+    const ready = done === 3 && !q.claimed;
+    const chip = document.getElementById("navQuests");
+    chip.classList.toggle("ready", ready);
+    document.getElementById("todayChipText").textContent = q.claimed ? "✓" : ready ? "🎁" : `${done}/3`;
+    chip.setAttribute("aria-label", `Nhiệm vụ hôm nay: ${q.claimed ? "đã nhận thưởng" : ready ? "xong cả 3 việc, vào nhận thưởng" : `xong ${done} trên 3 việc`}`);
   }
 
   function renderQuestsModal() {
@@ -783,7 +808,7 @@ document.addEventListener("DOMContentLoaded", () => {
     saveState();
     renderHUD();
     renderQuestsModal();
-    updateQuestDot();
+    updateTodayChip();
     AudioManager.playLevelUp();
     showToast(`🎉 Đã nhận thưởng ngày: +${QUEST_CANDY} 🍬 & +${QUEST_XP} XP!`);
   }
@@ -835,7 +860,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (state.dailyQuests && !state.dailyQuests.feedDone) {
           state.dailyQuests.feedDone = true;
-          updateQuestDot();
+          updateTodayChip();
         }
 
         if (isFree) {
@@ -917,7 +942,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Wardrobe tab of the shop: buy an outfit (it is put on right away), then wear / take it off any time.
+  // Wardrobe: buy an outfit (it is put on right away), then wear / take it off any time. Whole sets come last.
   const WARDROBE_GROUPS = [["ngoc", "👧 Ngọc"], ["khanh", "👦 Anh Khánh"], ["bong", "🐱 Bé Bông"]];
   function renderWardrobe() {
     const list = document.getElementById("wardrobeList");
@@ -953,6 +978,44 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
+    // Sets (house.js): three outfits and two pieces of furniture that go together, put on / placed in one tap
+    const setsHead = document.createElement("div");
+    setsHead.className = "wardrobe-group";
+    setsHead.textContent = "🧵 Bộ sưu tập";
+    list.appendChild(setsHead);
+    const everything = [...DATA.outfits, ...DATA.decorItems];
+    HouseRooms.sets.forEach(({ name, emoji, clothes, decor }, i) => {
+      const missing = [...clothes, ...decor].filter((id) => !state.ownedOutfits.includes(id) && !state.ownedDecor.includes(id));
+      const row = document.createElement("div");
+      row.className = "shop-row";
+      row.innerHTML = `
+        <div class="item-left">
+          <span class="item-emoji">${emoji}</span>
+          <div class="item-meta">
+            <span class="item-title">${name}</span>
+            <span class="item-desc">${missing.length ? `Có ${5 - missing.length}/5, còn thiếu: ${missing.map((id) => everything.find((x) => x.id === id).name).join(", ")}` : "Đủ bộ rồi: ba người cùng mặc, bày luôn hai món đồ."}</span>
+          </div>
+        </div>
+        ${missing.length ? "" : `<button class="pixel-btn btn-cream btn-sm" data-wear-set="${i}">Mặc cả bộ</button>`}
+      `;
+      list.appendChild(row);
+    });
+    list.querySelectorAll("[data-wear-set]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const { name, clothes, decor } = HouseRooms.sets[btn.dataset.wearSet];
+        AudioManager.playClick();
+        state.home.theme = Number(btn.dataset.wearSet);
+        [state.wornOutfits.ngoc, state.wornOutfits.khanh, state.wornOutfits.bong] = clothes;
+        decor.forEach((id) => { if (!state.placedDecor.includes(id)) state.placedDecor.push(id); });
+        Journey.remember("Cả nhà diện bộ " + name);
+        saveState();
+        checkAchievements();
+        renderHUD();
+        renderWardrobe();
+        showToast(`🧵 Cả nhà diện bộ ${name}, đồ đã bày trong phòng!`);
+      });
+    });
+
     list.querySelectorAll("[data-buy-outfit]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const item = DATA.outfits.find((o) => o.id === btn.dataset.buyOutfit);
@@ -980,14 +1043,6 @@ document.addEventListener("DOMContentLoaded", () => {
         renderWardrobe();
       });
     });
-  }
-
-  function showShopTab(tab) {
-    document.querySelectorAll("[data-shop-tab]").forEach((b) => b.classList.toggle("active", b.dataset.shopTab === tab));
-    document.getElementById("shopList").classList.toggle("hidden", tab !== "decor");
-    document.getElementById("wardrobeList").classList.toggle("hidden", tab !== "wardrobe");
-    if (tab === "wardrobe") renderWardrobe();
-    else renderShop();
   }
 
   // Render Secret Letters
@@ -1091,12 +1146,28 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Nhật ký: the last 60 things the household did together (Journey.remember), newest first
+  function renderDiary() {
+    const list = document.getElementById("diaryList");
+    list.textContent = "";
+    const { entries } = Journey.calendar(state);
+    entries.forEach((entry) => {
+      const item = document.createElement("li");
+      const day = document.createElement("span");
+      day.className = "diary-day";
+      day.textContent = entry.day.split("-").reverse().map(Number).join("/");
+      item.append(day, document.createTextNode(entry.text));
+      list.appendChild(item);
+    });
+    if (!entries.length) list.textContent = "Chưa có gì cả. Vào 🏡 Nhà mình làm một việc cùng nhau là có dòng đầu tiên nè.";
+  }
+
   // Sổ khoảnh khắc tab: seen ones by name, unseen as "???" with their hint (textContent only)
   function renderMoments() {
     const list = document.getElementById("momentList");
     list.textContent = "";
     const all = DATA.moments || [];
-    document.getElementById("momentCount").textContent = `📔 Đã thấy ${seenMomentCount()} / ${all.length} khoảnh khắc`;
+    document.getElementById("momentCount").textContent = `Đã thấy ${seenMomentCount()} / ${all.length} khoảnh khắc.`;
     let grid = null;
     let group = "";
     all.forEach((m) => {
@@ -1130,17 +1201,6 @@ document.addEventListener("DOMContentLoaded", () => {
       card.append(icon, meta);
       grid.appendChild(card);
     });
-  }
-
-  function showAchieveTab(tab) {
-    document.querySelectorAll("[data-achieve-tab]").forEach((b) => b.classList.toggle("active", b.dataset.achieveTab === tab));
-    document.getElementById("achieveList").classList.toggle("hidden", tab !== "achieve");
-    document.getElementById("momentPanel").classList.toggle("hidden", tab !== "moments");
-    document.getElementById("achieveSubtitle").textContent = tab === "moments"
-      ? "Những khoảnh khắc em đã thấy trong phòng. Ô ❓ là chưa thấy, có gợi ý nhỏ cho em đấy."
-      : "Mỗi cột mốc nhỏ đều có kẹo thưởng dành cho \"trẻ hiểu chuyện\" đó!";
-    if (tab === "moments") renderMoments();
-    else renderAchievements();
   }
 
   // Mood Jars
@@ -1329,7 +1389,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.dailyQuests && !state.dailyQuests.hugDone) {
       state.dailyQuests.hugDone = true;
       saveState();
-      updateQuestDot();
+      updateTodayChip();
     }
 
     const now = Date.now();
@@ -1401,7 +1461,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (state.dailyQuests && !state.dailyQuests.feedDone) {
       state.dailyQuests.feedDone = true;
       saveState();
-      updateQuestDot();
+      updateTodayChip();
     }
 
     const now = Date.now();
@@ -1985,7 +2045,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (score >= 50 && state.dailyQuests && !state.dailyQuests.gameDone) {
       state.dailyQuests.gameDone = true;
       saveState();
-      updateQuestDot();
+      updateTodayChip();
     }
 
     const overlay = document.getElementById("mgOverlay");
@@ -2345,11 +2405,16 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Nav Dock
-  document.getElementById("navJars").addEventListener("click", () => {
-    document.getElementById("dailyQSharePanel").classList.add("hidden");
-    renderDailyQuestion();
-    renderMoodStrip();
-    openModal("modalJars");
+  document.getElementById("navNotes").addEventListener("click", () => {
+    openPanel(getUnreadUnlockedLetters().length ? "panelLetters" : "panelJars");
+  });
+  document.getElementById("navHome").addEventListener("click", () => openPanel("panelRooms"));
+  document.getElementById("navMemories").addEventListener("click", () => openPanel("panelMoments"));
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      AudioManager.playClick();
+      showPanel(btn.dataset.panel);
+    });
   });
   document.getElementById("btnSaveDailyQ").addEventListener("click", () => {
     if (saveDailyAnswer()) showToast("💾 Đã lưu câu trả lời hôm nay!");
@@ -2357,24 +2422,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnShareDailyQ").addEventListener("click", shareDailyAnswer);
   document.getElementById("btnCopyDailyQ").addEventListener("click", copyShareText);
   document.getElementById("btnNativeShareDailyQ").addEventListener("click", nativeShare);
-  document.getElementById("navShop").addEventListener("click", () => {
-    showShopTab("decor");
-    openModal("modalShop");
-  });
-  document.querySelectorAll("[data-shop-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      AudioManager.playClick();
-      showShopTab(btn.dataset.shopTab);
-    });
-  });
-  document.getElementById("navLetters").addEventListener("click", () => {
-    renderLetters();
-    openModal("modalLetters");
-  });
   document.getElementById("btnOpenUnreadLetter").addEventListener("click", () => {
     const unread = getUnreadUnlockedLetters();
-    renderLetters();
-    openModal("modalLetters");
+    openPanel("panelLetters");
     if (unread.length === 1) {
       openLetterReader(unread[0]);
     }
@@ -2383,16 +2433,6 @@ document.addEventListener("DOMContentLoaded", () => {
     AudioManager.playClick();
     letterNoticeDismissed = true;
     document.getElementById("letterNotice").classList.add("hidden");
-  });
-  document.getElementById("navAchieve").addEventListener("click", () => {
-    showAchieveTab("achieve");
-    openModal("modalAchieve");
-  });
-  document.querySelectorAll("[data-achieve-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      AudioManager.playClick();
-      showAchieveTab(btn.dataset.achieveTab);
-    });
   });
   document.getElementById("navQuests").addEventListener("click", () => {
     renderQuestsModal();
@@ -2434,7 +2474,7 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast("Đã gỡ ngày gặp khỏi lịch.");
   });
 
-  // One "Ngoại Ngữ" tile opens whichever language was used last (default Chinese); the pill bar inside each
+  // 📚 Học opens whichever language was used last (default Chinese); the pill bar inside each
   // study modal switches to the other language.
   const STUDY_LANG_KEY = "hu_keo_study_lang";
   const rememberStudyLang = (lang) => {
@@ -2815,8 +2855,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (currentUnread.length === 0) return;
       showToast(
         currentUnread.length === 1
-          ? "💌 Em có thư mới chưa đọc trong Hộp Thư Bí Mật!"
-          : `💌 Em có ${currentUnread.length} bức thư mới chưa đọc trong Hộp Thư Bí Mật!`
+          ? "💌 Em có thư mới chưa đọc trong Lời nhắn!"
+          : `💌 Em có ${currentUnread.length} bức thư mới chưa đọc trong Lời nhắn!`
       );
     }, delay);
   }

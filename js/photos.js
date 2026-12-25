@@ -1,6 +1,6 @@
 // Góc Ảnh Kỷ Niệm: up to 6 photos Ngọc picks, shrunk and kept ONLY on this device (IndexedDB), never uploaded and never in
 // the repo (GitHub Pages is public). The room hangs the newest 3 as tiny polaroids (getRoomThumbs) and tapping them opens
-// #modalPhotos (open). Captions are user text: always textContent. The save code (Sao lưu) does not carry photos.
+// 📔 Kỷ niệm → Ảnh (open). Captions are user text: always textContent. The save code (Sao lưu) does not carry photos.
 window.PhotoWall = (() => {
   const DB_NAME = "hu_keo_photos";
   const STORE = "photos";
@@ -182,10 +182,14 @@ window.PhotoWall = (() => {
     $("photoGrid").classList.remove("hidden");
   }
 
-  function open() {
+  // The tab itself (PANELS in app.js) and a tap on the photos in the room, which opens the window there
+  function show() {
     hideViewer();
     render();
-    if (window.openAppModal) window.openAppModal("modalPhotos");
+  }
+
+  function open() {
+    if (window.openAppPanel) window.openAppPanel("panelPhotos");
   }
 
   function init() {
@@ -215,6 +219,7 @@ window.PhotoWall = (() => {
   return {
     init,
     open,
+    show,
     addFromBlob,
     remove,
     getRoomThumbs: () => thumbs,

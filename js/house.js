@@ -1,8 +1,8 @@
-// Small, interactive rooms. Progress comes from the shared save, animations only run while open.
-(() => {
+// 🏡 Nhà mình → Các phòng: small, interactive rooms. Progress comes from the shared save, animations only run while shown.
+window.HouseRooms = (() => {
   "use strict";
   const byId = id => document.getElementById(id);
-  const modal = byId("modalHouse");
+  const modal = byId("modalHouse"), panel = byId("panelRooms");
   const canvas = byId("houseCanvas");
   const ctx = canvas.getContext("2d");
   const P = PixelSprites;
@@ -14,10 +14,11 @@
     ["Sân thượng", "Ngắm sao", "Thắp đèn", "Tìm được sao băng rồi. Nhắm mắt ước đi em!"],
     ["Phòng ngủ", "Xem phim", "Đổi ga", "Phim tối nay kể chuyện một chú mèo đi tìm cá."]
   ];
+  // Outfits (Ngọc, Khánh, Bông) + furniture that go together; worn from the wardrobe (app.js), colour these rooms
   const sets = [
-    ["Dã ngoại", ["n_sundress", "k_shirt", "b_frog"], ["plant", "rug"], "#9cd7bd"],
-    ["Đêm nhạc", ["n_blue", "k_jacket", "b_bell"], ["mck_vinyl", "fairy_lights"], "#c7b1e9"],
-    ["Tết nhà mình", ["n_aodai", "k_aodai", "b_bow"], ["tea_table", "couple_mugs"], "#f4a18c"]
+    { name: "Dã ngoại", emoji: "🧺", clothes: ["n_sundress", "k_shirt", "b_frog"], decor: ["plant", "rug"], accent: "#9cd7bd" },
+    { name: "Đêm nhạc", emoji: "🎶", clothes: ["n_blue", "k_jacket", "b_bell"], decor: ["mck_vinyl", "fairy_lights"], accent: "#c7b1e9" },
+    { name: "Tết nhà mình", emoji: "🧧", clothes: ["n_aodai", "k_aodai", "b_bow"], decor: ["tea_table", "couple_mugs"], accent: "#f4a18c" }
   ];
   let area = 0, active = false, frameId, lastPaint, holiday;
   let rally;
@@ -45,7 +46,7 @@
   }
   const ink = "#503440", light = "#fff4d3", wood = "#bc7056", green = "#398569";
   const px = (x,y,w,h,color) => P.px(ctx,x,y,w,h,color);
-  function panel(x,y,w,h,color) {
+  function slab(x,y,w,h,color) {
     px(x,y,w,h,ink);
     px(x+2,y+2,w-4,h-4,color);
     px(x+2,y+2,w-4,2,"#ffffff50");
@@ -61,7 +62,7 @@
   function draw(t) {
     const s = GameState.get(), home = s.home, look = s.wornOutfits;
     const on = home.switches[area], sky = area === 3;
-    const accent = sets[home.theme]?.[3] || "#f7b7ae";
+    const accent = sets[home.theme]?.accent || "#f7b7ae";
     const wave = Math.round(3*Math.sin(t/12));
     px(0,0,240,157,sky ? "#3a396a" : area === 1 ? "#a0d9ea" : "#ffe2bd");
     if (area === 1 || sky) {
@@ -79,7 +80,7 @@
       px(0,77,240,5,ink);
     } else {
       for (let x=0; x<240; x+=12) px(x,0,3,110,"#ffceac");
-      panel(77,12,86,64,"#98cddb");
+      slab(77,12,86,64,"#98cddb");
       px(116,14,5,58,light);
       px(78,42,82,4,light);
       const curtain = area === 2 && on ? 42 : 11;
@@ -91,15 +92,15 @@
       px(0,y,240,8,"#e7a579");
       for (let x=y%30; x<240; x+=55) px(x,y,2,8,wood);
     }
-    panel(38,117,164,30,accent);
+    slab(38,117,164,30,accent);
     px(45,124,150,16,"#fff1cb60");
     if (area === 0) {
       for (const x of [6,174]) {
-        panel(x,22,60,49,wood);
+        slab(x,22,60,49,wood);
         if (on) {
           px(x+4,27,52,39,ink);
-          for(let j=0;j<4;j++) panel(x+6+12*j,46-j%2*8,11,19+j%2*8,[light,accent][j%2]);
-        } else for (const d of [4,31]) panel(x+d,26,25,41,light);
+          for(let j=0;j<4;j++) slab(x+6+12*j,46-j%2*8,11,19+j%2*8,[light,accent][j%2]);
+        } else for (const d of [4,31]) slab(x+d,26,25,41,light);
       }
     }
     if (area === 1) {
@@ -108,18 +109,18 @@
         const angle = Math.PI*i/2 + (on ? t/5 : 0);
         for(let j=4;j<19;j++) px(26+j*Math.cos(angle),55+j*Math.sin(angle),6,6,"#216f80");
       }
-      panel(25,54,9,9,light);
+      slab(25,54,9,9,light);
     }
     if (area === 4) {
-      panel(3,63,71,47,wood);
-      panel(6,72,66,31,on ? "#a6d9dc" : accent);
-      for(let i=0;i<4;i++) panel(10+i*15,77,12,10,light);
+      slab(3,63,71,47,wood);
+      slab(6,72,66,31,on ? "#a6d9dc" : accent);
+      for(let i=0;i<4;i++) slab(10+i*15,77,12,10,light);
     }
     if ((sky && on) || holiday) {
       for(let i=0;i<10;i++) {
         const y=7+Math.round(6*Math.sin(i*Math.PI/9));
         px(8+i*24,0,1,y,ink);
-        panel(4+i*24,y,10,12,i%2 ? "#ffd260" : "#ff756d");
+        slab(4+i*24,y,10,12,i%2 ? "#ffd260" : "#ff756d");
       }
     }
     const awards = s.journey.trophies;
@@ -130,26 +131,26 @@
     if (sky) {
       if (active) P.drawCatchItem(ctx,{ x:120,y:55+wave,kind:"star" },t);
     } else {
-      panel(81,106,78,10,wood);
+      slab(81,106,78,10,wood);
       for (const x of [86,147]) px(x,116,6,13,ink);
       if (area === 0) {
-        panel(101,89,38,18,green);
+        slab(101,89,38,18,green);
         px(97,90,46,4,ink);
         if(active) {
           for (let i=0;i<3;i++) px(107+10*i+wave,78+(i*7+t)%11,3,6,light);
           px(120+wave,81,3,13,wood);
-          panel(84,99,13,7,light);
+          slab(84,99,13,7,light);
         }
       } else if (area === 1) {
-        panel(107,92,26,14,wood);
+        slab(107,92,26,14,wood);
         px(118,70,4,23,green);
         for(let i=0;i<5;i++) px(110+(i%2)*10,73+i*4,12,5,green);
         if(active) {
-          panel(114,64,12,12,"#ff7887");
+          slab(114,64,12,12,"#ff7887");
           for(let i=0;i<5;i++) px(94+i*4,66+(t+i*5)%26,2,4,"#3e87bb");
         }
       } else {
-        panel(94,68,52,37,"#283352");
+        slab(94,68,52,37,"#283352");
         px(115,105,10,3,ink);
         if (active && area===2) {
           px(98,80+wave,3,13,light);
@@ -167,11 +168,11 @@
     const feeling=mood(s);
     if (feeling==="buồn ngủ") P.drawBongCurled(ctx,196,140,t,look.bong);
     else P.drawBong(ctx,195,140,-1,feeling==="vui" ? "happy" : feeling==="buồn" ? "blinkHalf" : "lookUp",t,look.bong);
-    if (feeling==="đói") panel(173,139,14,6,light);
+    if (feeling==="đói") slab(173,139,14,6,light);
     if (feeling==="vui") P.drawCatchItem(ctx,{x:202,y:115+wave,kind:"heart"},t);
   }
   function loop(now) {
-    if (modal.classList.contains("hidden")) return;
+    if (modal.classList.contains("hidden") || panel.classList.contains("hidden")) return;
     if (!document.hidden && now-lastPaint >= 50) {
       if (active && area === 2) {
         // The ball waits at each paddle, so a sleeping tab or a slow partner never costs a point.
@@ -191,9 +192,8 @@
   }
   function refresh(message) {
     const s=GameState.get(), home=s.home;
-    const [title,action,prop,line]=rooms[area];
+    const [,action,prop,line]=rooms[area];
     const tabs=byId("houseTabs"), controls=byId("houseActions");
-    byId("houseTitle").textContent="🏡 "+title;
     // (a holiday shows its greeting: the gift label looked like a present waiting here, but it is given on opening the app)
     byId("houseLine").textContent=message || `Bông đang ${mood(s)}. ${GAME_DATA.specialDays[holiday]?.banner || "Cả nhà làm gì hôm nay nhỉ?"}`;
     tabs.replaceChildren();
@@ -228,45 +228,18 @@
       modal.classList.add("hidden");
       byId("btnFeed").click();
     });
-    const list=byId("collections");
-    list.replaceChildren();
-    for(const [i,[name,clothes,decor]] of sets.entries()) {
-      const missing=[...clothes,...decor].filter(k=>![...s.ownedOutfits,...s.ownedDecor].includes(k));
-      const row=document.createElement("p");
-      list.append(row);
-      row.textContent=name+" · "+(5-missing.length)+"/5 ";
-      if(missing.length) row.textContent+="Còn thiếu "+missing.map(k=>[...GAME_DATA.outfits,...GAME_DATA.decorItems].find(x=>x.id===k).name).join(", ");
-      else button(row,"Mặc cả bộ",()=>{
-        home.theme=i;
-        [s.wornOutfits.ngoc,s.wornOutfits.khanh,s.wornOutfits.bong]=clothes;
-        for(const id of decor) if(!s.placedDecor.includes(id)) s.placedDecor.push(id);
-        GameState.checkAchievements();
-        GameState.renderHUD();
-        Journey.remember("Cả nhà diện bộ "+name);
-        refresh(name+" · Đã thay đồ và đặt nội thất ở phòng chính.");
-      });
-    }
-    const history=byId("houseHistory");
-    history.replaceChildren();
-    for(const entry of s.journey.entries) {
-      const item=document.createElement("li");
-      item.textContent=entry.day+" · "+entry.text;
-      history.append(item);
-    }
-    if (!history.children.length) history.textContent="Chọn một hoạt động để ghi lại kỷ niệm đầu tiên.";
     GameState.save();
     draw(calm.matches ? 0 : Math.floor(performance.now()*0.06));
   }
-  byId("visitHouse").onclick=()=>{
-    const s=GameState.get();
-    Journey.calendar(s);
-    s.home ||= { switches: [] };
+  // The tab was opened (PANELS in app.js)
+  function show() {
+    Journey.calendar(GameState.get());
     holiday=SpecialDays.getActive();
     active=false;
-    window.openAppModal("modalHouse");
     refresh();
     cancelAnimationFrame(frameId);
     lastPaint=0;
     if (!calm.matches) frameId=requestAnimationFrame(loop);
-  };
+  }
+  return { show, sets };
 })();

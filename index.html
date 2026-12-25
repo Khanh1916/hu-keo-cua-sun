@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=150" />
+  <link rel="stylesheet" href="css/style.css?v=151" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -73,6 +73,8 @@
           <span class="xp-text" id="xpText">0/50</span>
         </div>
 
+        <button class="stat-pill today-chip" id="navQuests"><span aria-hidden="true">📋</span> <span id="todayChipText">0/3</span></button>
+
         <div class="stat-pill candy-pill" title="Hũ kẹo ngọt">
           <span>🍬</span>
           <span id="candyCount">0</span>
@@ -95,17 +97,27 @@
           <p class="speech-text" id="speechText"></p>
         </div>
 
-        <button id="visitHouse" class="pixel-btn btn-cream" aria-label="Khám phá các phòng và album">🏠 Dạo nhà</button>
-        <!-- Room quick floating badge -->
-        <div class="room-cozy-badge" id="cozyBadge">
-          🏡 Ấm cúng: <span id="decorCountBadge">0/8</span>
-        </div>
-
-        <!-- Quick Hint -->
+        <!-- Quick hint, only on the first few visit days (renderHUD). Keep buttons off the picture: they cover things to tap. -->
         <div class="room-hint" id="roomHint">
           Chạm vào mọi người, lịch, chậu cây, dây ảnh ✨
         </div>
       </div>
+
+      <!-- Quick Action Strip right below room -->
+      <section class="quick-actions" aria-label="Tương tác nhanh">
+        <button class="action-card pixel-btn btn-pink" id="btnHug">
+          <span class="action-emoji">🤗</span>
+          <span class="action-name">Ôm anh</span>
+        </button>
+        <button class="action-card pixel-btn btn-cream" id="btnPetSun">
+          <span class="action-emoji">🐱</span>
+          <span class="action-name">Vuốt Bông</span>
+        </button>
+        <button class="action-card pixel-btn btn-cream" id="btnFeed">
+          <span class="action-emoji">🥖</span>
+          <span class="action-name">Cho ăn</span>
+        </button>
+      </section>
 
       <!-- Real-time Weather & Caring Widget -->
       <section class="weather-widget pixel-box" id="weatherWidget" aria-label="Thời tiết & Lời nhắn của anh">
@@ -123,74 +135,206 @@
           <span id="weatherCareText">Đang cập nhật thời tiết hôm nay...</span>
         </div>
       </section>
-
-      <!-- Quick Action Strip right below room -->
-      <section class="quick-actions" aria-label="Tương tác nhanh">
-        <button class="action-card pixel-btn btn-pink" id="btnHug">
-          <span class="action-emoji">🤗</span>
-          <span class="action-name">Ôm anh</span>
-        </button>
-        <button class="action-card pixel-btn btn-cream" id="btnPetSun">
-          <span class="action-emoji">🐱</span>
-          <span class="action-name">Vuốt Bông</span>
-        </button>
-        <button class="action-card pixel-btn btn-cream" id="btnFeed">
-          <span class="action-emoji">🥖</span>
-          <span class="action-name">Cho ăn</span>
-        </button>
-        <button class="action-card pixel-btn btn-gold" id="btnPlayMiniGame">
-          <span class="action-emoji">🎮</span>
-          <span class="action-name">Chơi Game</span>
-        </button>
-        <button class="action-card pixel-btn btn-cream" id="btnQuickStudy" aria-label="Học ngoại ngữ: tiếng Trung và tiếng Anh">
-          <span class="action-emoji">📚</span>
-          <span class="action-name">Ngoại Ngữ</span>
-        </button>
-      </section>
     </main>
 
-    <!-- Bottom Navigation Dock -->
+    <!-- Menu: five places. A place with several parts is one window with tabs (PANELS in app.js). -->
     <nav class="bottom-nav pixel-box" aria-label="Menu chính">
-      <button class="nav-btn" id="navJars">
-        <span class="nav-icon">🫙</span>
-        <span class="nav-label">Lọ Lời Nhắn</span>
+      <button class="nav-btn" id="navNotes">
+        <span class="nav-icon" aria-hidden="true">💌</span>
+        <span class="nav-label">Lời nhắn</span>
+        <span class="unread-dot hidden" id="letterDot"></span>
       </button>
-      <button class="nav-btn" id="navShop">
-        <span class="nav-icon">🛋️</span>
-        <span class="nav-label">Trang Trí</span>
+      <button class="nav-btn" id="navHome">
+        <span class="nav-icon" aria-hidden="true">🏡</span>
+        <span class="nav-label">Nhà mình</span>
       </button>
-      <button class="nav-btn" id="navLetters">
-        <span class="nav-icon">💌</span>
-        <span class="nav-label">Thư Bí Mật</span>
-        <span class="unread-dot hidden" id="letterDot">!</span>
+      <button class="nav-btn" id="btnPlayMiniGame">
+        <span class="nav-icon" aria-hidden="true">🎮</span>
+        <span class="nav-label">Chơi</span>
       </button>
-      <button class="nav-btn" id="navAchieve">
-        <span class="nav-icon">🏆</span>
-        <span class="nav-label">Thành Tựu</span>
-        <span class="unread-dot hidden" id="achieveDot">!</span>
+      <button class="nav-btn" id="btnQuickStudy" aria-label="Học ngoại ngữ: tiếng Trung và tiếng Anh">
+        <span class="nav-icon" aria-hidden="true">📚</span>
+        <span class="nav-label">Học</span>
       </button>
-      <button class="nav-btn" id="navQuests">
-        <span class="nav-icon">📋</span>
-        <span class="nav-label">Nhiệm Vụ</span>
-        <span class="unread-dot hidden" id="questDot">!</span>
+      <button class="nav-btn" id="navMemories">
+        <span class="nav-icon" aria-hidden="true">📔</span>
+        <span class="nav-label">Kỷ niệm</span>
       </button>
     </nav>
   </div>
 
-  <div id="modalHouse" class="modal-backdrop hidden">
-    <section class="modal-card pixel-box" role="dialog" aria-labelledby="houseTitle">
+  <!-- 💌 Lời nhắn: the mood jars | today's question | the letters -->
+  <div class="modal-backdrop hidden" id="modalNotes">
+    <div class="modal-card modal-tabbed pixel-box" role="dialog" aria-labelledby="modalNotesTitle">
       <div class="modal-header">
-        <h2 id="houseTitle">🏡 Nhà mình</h2>
+        <h2 id="modalNotesTitle">💌 Lời Nhắn Của Anh</h2>
+        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalNotes">✕</button>
+      </div>
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn" role="tab" data-panel="panelJars" aria-controls="panelJars">Lọ lời nhắn</button>
+        <button class="tab-btn" role="tab" data-panel="panelQuestion" aria-controls="panelQuestion">Câu hỏi hôm nay</button>
+        <button class="tab-btn" role="tab" data-panel="panelLetters" aria-controls="panelLetters">Thư</button>
+      </div>
+
+      <section class="tab-panel" role="tabpanel" id="panelJars">
+        <p class="modal-subtitle">Hôm nay tâm trạng thế nào rồi? Chọn một chiếc lọ để mở lời nhắn nhé:</p>
+
+        <div class="jar-grid" id="jarGrid">
+          <button class="jar-btn pixel-btn" data-jar="miss">
+            <span class="jar-emoji">💕</span>
+            <span class="jar-title">Khi em nhớ anh</span>
+          </button>
+          <button class="jar-btn pixel-btn" data-jar="tired">
+            <span class="jar-emoji">☁️</span>
+            <span class="jar-title">Khi em mệt</span>
+          </button>
+          <button class="jar-btn pixel-btn" data-jar="sad">
+            <span class="jar-emoji">🌧️</span>
+            <span class="jar-title">Khi em buồn</span>
+          </button>
+          <button class="jar-btn pixel-btn" data-jar="playful">
+            <span class="jar-emoji">😜</span>
+            <span class="jar-title">Góc Nhí Nhố</span>
+          </button>
+        </div>
+
+        <div class="note-paper hidden" id="notePaper">
+          <div class="note-tag" id="noteTag">💕 Lời nhắn từ anh</div>
+          <p class="note-content" id="noteContent"></p>
+          <div class="note-footer">
+            <span class="note-sign">— Khánh (Hà Nội) —</span>
+            <button class="pixel-btn btn-cream btn-sm" id="btnNextNote">Rút tờ khác ↻</button>
+          </div>
+        </div>
+
+        <div class="mood-strip-wrap">
+          <span class="mood-strip-label">14 ngày qua của em:</span>
+          <div class="mood-strip" id="moodStrip" aria-label="Tâm trạng 14 ngày qua"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelQuestion">
+        <div class="daily-q-card">
+          <p class="daily-q-text" id="dailyQText"></p>
+          <label class="sr-only" for="dailyQAnswer">Câu trả lời của em</label>
+          <textarea id="dailyQAnswer" class="daily-q-input" maxlength="300" rows="3" placeholder="Em viết câu trả lời vào đây nha..."></textarea>
+          <div class="daily-q-actions">
+            <span class="daily-q-status" id="dailyQStatus"></span>
+            <button class="pixel-btn btn-cream btn-sm" id="btnSaveDailyQ">💾 Lưu</button>
+            <button class="pixel-btn btn-pink btn-sm" id="btnShareDailyQ">📤 Gửi cho anh</button>
+          </div>
+          <div class="daily-q-share hidden" id="dailyQSharePanel">
+            <div class="daily-q-share-label">Tin nhắn gửi anh (dán vào Zalo nha):</div>
+            <textarea id="dailyQShareText" class="daily-q-input" rows="3" readonly aria-label="Tin nhắn gửi anh"></textarea>
+            <div class="daily-q-actions">
+              <button class="pixel-btn btn-gold btn-sm" id="btnCopyDailyQ">📋 Chép</button>
+              <button class="pixel-btn btn-pink btn-sm hidden" id="btnNativeShareDailyQ">📤 Chia sẻ…</button>
+            </div>
+          </div>
+          <details class="daily-q-history hidden" id="dailyQHistoryWrap">
+            <summary>📖 Những câu em đã trả lời (<span id="dailyQHistoryCount">0</span>)</summary>
+            <div id="dailyQHistory"></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelLetters">
+        <p class="modal-subtitle">Gắn bó cùng góc nhỏ, tích lũy thân mật & trang trí phòng để mở khóa dần từng lá thư anh viết nhé:</p>
+
+        <div class="letter-list" id="letterList"></div>
+
+        <div class="letter-reader hidden" id="letterReader">
+          <button class="pixel-btn btn-cream btn-sm" id="btnBackLetters">◀ Quay lại danh sách</button>
+          <div class="letter-sheet">
+            <h3 id="letterReaderTitle"></h3>
+            <div class="letter-body" id="letterReaderBody"></div>
+            <div class="letter-sign" id="letterReaderSign"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 🏡 Nhà mình: the small rooms (house.js) | furniture | clothes -->
+  <div class="modal-backdrop hidden" id="modalHouse">
+    <div class="modal-card modal-tabbed pixel-box" role="dialog" aria-labelledby="modalHouseTitle">
+      <div class="modal-header">
+        <h2 id="modalHouseTitle">🏡 Nhà Mình</h2>
+        <span class="stat-pill candy-pill header-candy" title="Kẹo đang có">🍬 <span id="shopCandyText">0</span></span>
         <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalHouse">✕</button>
       </div>
-      <div class="house-tabs" id="houseTabs"></div>
-      <canvas width="240" height="157" id="houseCanvas" aria-label="Căn phòng của Khánh, Ngọc và Bông"></canvas>
-      <p id="houseLine" role="status"></p>
-      <div class="house-tabs hidden" id="rallyControls" aria-label="Đỡ bóng cùng nhau"></div>
-      <div id="houseActions" class="house-tabs"></div>
-      <details class="journal"><summary>🧵 Bộ sưu tập của hai đứa</summary><div id="collections"></div></details>
-      <details class="journal"><summary>📔 Album kỷ niệm</summary><ol id="houseHistory"></ol></details>
-    </section>
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn" role="tab" data-panel="panelRooms" aria-controls="panelRooms">Các phòng</button>
+        <button class="tab-btn" role="tab" data-panel="panelDecor" aria-controls="panelDecor">Trang trí</button>
+        <button class="tab-btn" role="tab" data-panel="panelWardrobe" aria-controls="panelWardrobe">Tủ quần áo</button>
+      </div>
+
+      <section class="tab-panel" role="tabpanel" id="panelRooms">
+        <div class="house-tabs" id="houseTabs"></div>
+        <canvas width="240" height="157" id="houseCanvas" aria-label="Căn phòng của Khánh, Ngọc và Bông"></canvas>
+        <p id="houseLine" role="status"></p>
+        <div class="house-tabs hidden" id="rallyControls" aria-label="Đỡ bóng cùng nhau"></div>
+        <div id="houseActions" class="house-tabs"></div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelDecor">
+        <p class="modal-subtitle">Đã bày <strong id="decorCount">0/17</strong> món trong phòng.</p>
+        <div class="shop-list" id="shopList"></div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelWardrobe">
+        <div class="shop-list" id="wardrobeList"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 📔 Kỷ niệm: Sổ khoảnh khắc | the photo wall (this device only, IndexedDB) | achievements | the diary (journey.js) -->
+  <div class="modal-backdrop hidden" id="modalMemories">
+    <div class="modal-card modal-tabbed pixel-box" role="dialog" aria-labelledby="modalMemoriesTitle">
+      <div class="modal-header">
+        <h2 id="modalMemoriesTitle">📔 Kỷ Niệm Của Hai Đứa</h2>
+        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalMemories">✕</button>
+      </div>
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn" role="tab" data-panel="panelMoments" aria-controls="panelMoments">Khoảnh khắc</button>
+        <button class="tab-btn" role="tab" data-panel="panelPhotos" aria-controls="panelPhotos">Ảnh</button>
+        <button class="tab-btn" role="tab" data-panel="panelAchieve" aria-controls="panelAchieve">Thành tựu</button>
+        <button class="tab-btn" role="tab" data-panel="panelDiary" aria-controls="panelDiary">Nhật ký</button>
+      </div>
+
+      <section class="tab-panel" role="tabpanel" id="panelMoments">
+        <p class="modal-subtitle"><strong id="momentCount"></strong> Ô ❓ là chưa thấy, có gợi ý nhỏ cho em đấy.</p>
+        <div id="momentList"></div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelPhotos">
+        <p class="modal-subtitle">Chọn ảnh của hai đứa để treo lên tường phòng (3 tấm mới nhất được treo). Ảnh chỉ lưu trên máy này, không gửi đi đâu cả, và mã sao lưu không mang theo ảnh.</p>
+        <label class="pixel-btn btn-pink btn-sm photo-add-btn" id="photoAddLabel">➕ Thêm ảnh <span class="photo-count" id="photoCount">0/6</span>
+          <input type="file" id="photoInput" accept="image/*" class="sr-only" />
+        </label>
+        <div class="photo-grid" id="photoGrid"></div>
+        <div class="photo-viewer hidden" id="photoViewer">
+          <img id="photoViewerImg" alt="Ảnh kỷ niệm" />
+          <label class="sr-only" for="photoCaption">Ghi chú cho ảnh</label>
+          <input type="text" id="photoCaption" class="backup-input" maxlength="60" placeholder="Ghi chú cho ảnh (không bắt buộc)" />
+          <div class="daily-q-actions">
+            <button class="pixel-btn btn-cream btn-sm" id="btnPhotoBack">◀ Quay lại</button>
+            <button class="pixel-btn btn-pink btn-sm" id="btnPhotoSaveCaption">💾 Lưu ghi chú</button>
+            <button class="pixel-btn btn-danger btn-sm" id="btnPhotoDelete">🗑 Gỡ ảnh</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelAchieve">
+        <p class="modal-subtitle">Mỗi cột mốc nhỏ đều có kẹo thưởng dành cho "trẻ hiểu chuyện" đó!</p>
+        <div class="achieve-list" id="achieveList"></div>
+      </section>
+
+      <section class="tab-panel hidden" role="tabpanel" id="panelDiary">
+        <p class="modal-subtitle">60 chuyện gần nhất của cả nhà mình.</p>
+        <ol class="diary-list" id="diaryList"></ol>
+      </section>
+    </div>
   </div>
 
   <!-- MODAL: Food Tray -->
@@ -374,133 +518,6 @@
     </div>
   </div>
 
-  <!-- MODAL: Mood Message Jars -->
-  <div class="modal-backdrop hidden" id="modalJars">
-    <div class="modal-card pixel-box">
-      <div class="modal-header">
-        <h2>🫙 Lọ Lời Nhắn Của Anh</h2>
-        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalJars">✕</button>
-      </div>
-      <div class="daily-q-card">
-        <div class="daily-q-label">💭 Câu hỏi hôm nay</div>
-        <p class="daily-q-text" id="dailyQText"></p>
-        <label class="sr-only" for="dailyQAnswer">Câu trả lời của em</label>
-        <textarea id="dailyQAnswer" class="daily-q-input" maxlength="300" rows="3" placeholder="Em viết câu trả lời vào đây nha..."></textarea>
-        <div class="daily-q-actions">
-          <span class="daily-q-status" id="dailyQStatus"></span>
-          <button class="pixel-btn btn-cream btn-sm" id="btnSaveDailyQ">💾 Lưu</button>
-          <button class="pixel-btn btn-pink btn-sm" id="btnShareDailyQ">📤 Gửi cho anh</button>
-        </div>
-        <div class="daily-q-share hidden" id="dailyQSharePanel">
-          <div class="daily-q-share-label">Tin nhắn gửi anh (dán vào Zalo nha):</div>
-          <textarea id="dailyQShareText" class="daily-q-input" rows="3" readonly aria-label="Tin nhắn gửi anh"></textarea>
-          <div class="daily-q-actions">
-            <button class="pixel-btn btn-gold btn-sm" id="btnCopyDailyQ">📋 Chép</button>
-            <button class="pixel-btn btn-pink btn-sm hidden" id="btnNativeShareDailyQ">📤 Chia sẻ…</button>
-          </div>
-        </div>
-        <details class="daily-q-history hidden" id="dailyQHistoryWrap">
-          <summary>📖 Những câu em đã trả lời (<span id="dailyQHistoryCount">0</span>)</summary>
-          <div id="dailyQHistory"></div>
-        </details>
-      </div>
-
-      <p class="modal-subtitle">Hôm nay tâm trạng thế nào rồi? Chọn một chiếc lọ để mở lời nhắn nhé:</p>
-
-      <div class="jar-grid" id="jarGrid">
-        <button class="jar-btn pixel-btn" data-jar="miss">
-          <span class="jar-emoji">💕</span>
-          <span class="jar-title">Khi em nhớ anh</span>
-        </button>
-        <button class="jar-btn pixel-btn" data-jar="tired">
-          <span class="jar-emoji">☁️</span>
-          <span class="jar-title">Khi em mệt</span>
-        </button>
-        <button class="jar-btn pixel-btn" data-jar="sad">
-          <span class="jar-emoji">🌧️</span>
-          <span class="jar-title">Khi em buồn</span>
-        </button>
-        <button class="jar-btn pixel-btn" data-jar="playful">
-          <span class="jar-emoji">😜</span>
-          <span class="jar-title">Góc Nhí Nhố</span>
-        </button>
-      </div>
-
-      <div class="mood-strip-wrap">
-        <span class="mood-strip-label">14 ngày qua của em:</span>
-        <div class="mood-strip" id="moodStrip" aria-label="Tâm trạng 14 ngày qua"></div>
-      </div>
-
-      <div class="note-paper hidden" id="notePaper">
-        <div class="note-tag" id="noteTag">💕 Lời nhắn từ anh</div>
-        <p class="note-content" id="noteContent"></p>
-        <div class="note-footer">
-          <span class="note-sign">— Khánh (Hà Nội) —</span>
-          <button class="pixel-btn btn-cream btn-sm" id="btnNextNote">Rút tờ khác ↻</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Room Shop -->
-  <div class="modal-backdrop hidden" id="modalShop">
-    <div class="modal-card pixel-box">
-      <div class="modal-header">
-        <h2>🛋️ Cửa Hàng Của Hai Đứa</h2>
-        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalShop">✕</button>
-      </div>
-      <p class="modal-subtitle">Dùng kẹo kiếm được để sắm đồ làm đẹp góc nhỏ chung của tụi mình nha (có <strong id="shopCandyText">0</strong> 🍬):</p>
-      <div class="shop-tabs" role="tablist">
-        <button class="shop-tab pixel-btn btn-cream btn-sm active" data-shop-tab="decor">🛋️ Đồ trang trí</button>
-        <button class="shop-tab pixel-btn btn-cream btn-sm" data-shop-tab="wardrobe">👗 Tủ quần áo</button>
-      </div>
-      <div class="shop-list" id="shopList"></div>
-      <div class="shop-list hidden" id="wardrobeList"></div>
-    </div>
-  </div>
-
-  <!-- MODAL: Secret Letters -->
-  <div class="modal-backdrop hidden" id="modalLetters">
-    <div class="modal-card pixel-box">
-      <div class="modal-header">
-        <h2>💌 Hộp Thư Bí Mật</h2>
-        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalLetters">✕</button>
-      </div>
-      <p class="modal-subtitle">Gắn bó cùng góc nhỏ, tích lũy thân mật & trang trí phòng để mở khóa dần từng lá thư anh viết nhé:</p>
-
-      <div class="letter-list" id="letterList"></div>
-
-      <div class="letter-reader hidden" id="letterReader">
-        <button class="pixel-btn btn-cream btn-sm" id="btnBackLetters">◀ Quay lại danh sách</button>
-        <div class="letter-sheet">
-          <h3 id="letterReaderTitle"></h3>
-          <div class="letter-body" id="letterReaderBody"></div>
-          <div class="letter-sign" id="letterReaderSign"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Achievements -->
-  <div class="modal-backdrop hidden" id="modalAchieve">
-    <div class="modal-card pixel-box">
-      <div class="modal-header">
-        <h2>🏆 Kỷ Niệm & Thành Tựu</h2>
-        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalAchieve">✕</button>
-      </div>
-      <div class="shop-tabs" role="tablist">
-        <button class="shop-tab pixel-btn btn-cream btn-sm active" data-achieve-tab="achieve">🏆 Thành tựu</button>
-        <button class="shop-tab pixel-btn btn-cream btn-sm" data-achieve-tab="moments">📔 Sổ khoảnh khắc</button>
-      </div>
-      <p class="modal-subtitle" id="achieveSubtitle">Mỗi cột mốc nhỏ đều có kẹo thưởng dành cho "trẻ hiểu chuyện" đó!</p>
-      <div class="achieve-list" id="achieveList"></div>
-      <div class="moment-panel hidden" id="momentPanel">
-        <p class="moment-count" id="momentCount"></p>
-        <div id="momentList"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: Daily Quests -->
   <div class="modal-backdrop hidden" id="modalQuests">
     <div class="modal-card pixel-box">
@@ -606,53 +623,28 @@
     </div>
   </div>
 
-  <!-- MODAL: Photo wall (photos stay on this device, IndexedDB) -->
-  <div class="modal-backdrop hidden" id="modalPhotos">
-    <div class="modal-card pixel-box">
-      <div class="modal-header">
-        <h2>📷 Góc Ảnh Kỷ Niệm <span class="photo-count" id="photoCount">0/6</span></h2>
-        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalPhotos">✕</button>
-      </div>
-      <p class="modal-subtitle">Chọn ảnh của hai đứa để treo lên tường phòng (3 tấm mới nhất được treo). Ảnh chỉ lưu trên máy này, không gửi đi đâu cả, và mã sao lưu không mang theo ảnh.</p>
-      <label class="pixel-btn btn-pink btn-sm photo-add-btn" id="photoAddLabel">➕ Thêm ảnh
-        <input type="file" id="photoInput" accept="image/*" class="sr-only" />
-      </label>
-      <div class="photo-grid" id="photoGrid"></div>
-      <div class="photo-viewer hidden" id="photoViewer">
-        <img id="photoViewerImg" alt="Ảnh kỷ niệm" />
-        <label class="sr-only" for="photoCaption">Ghi chú cho ảnh</label>
-        <input type="text" id="photoCaption" class="backup-input" maxlength="60" placeholder="Ghi chú cho ảnh (không bắt buộc)" />
-        <div class="daily-q-actions">
-          <button class="pixel-btn btn-cream btn-sm" id="btnPhotoBack">◀ Quay lại</button>
-          <button class="pixel-btn btn-pink btn-sm" id="btnPhotoSaveCaption">💾 Lưu ghi chú</button>
-          <button class="pixel-btn btn-danger btn-sm" id="btnPhotoDelete">🗑 Gỡ ảnh</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=150"></script>
-  <script defer src="js/lunar.js?v=150"></script>
-  <script defer src="js/weather.js?v=150"></script>
-  <script defer src="js/audio.js?v=150"></script>
-  <script defer src="js/sprites.js?v=150"></script>
-  <script defer src="js/room.js?v=150"></script>
-  <script defer src="js/minigame.js?v=150"></script>
-  <script defer src="js/game_crossing.js?v=150"></script>
-  <script defer src="js/game_flappy.js?v=150"></script>
-  <script defer src="js/game_nonla.js?v=150"></script>
-  <script defer src="js/game_memory.js?v=150"></script>
-  <script defer src="js/game_hide.js?v=150"></script>
-  <script defer src="js/game_banhmi.js?v=150"></script>
-  <script defer src="js/chinese.js?v=150"></script>
-  <script defer src="js/english.js?v=150"></script>
-  <script defer src="js/photos.js?v=150"></script>
-  <script defer src="js/journey.js?v=150"></script>
-  <script defer src="js/house.js?v=150"></script>
-  <script defer src="js/app.js?v=150"></script>
+  <script defer src="js/data.js?v=151"></script>
+  <script defer src="js/lunar.js?v=151"></script>
+  <script defer src="js/weather.js?v=151"></script>
+  <script defer src="js/audio.js?v=151"></script>
+  <script defer src="js/sprites.js?v=151"></script>
+  <script defer src="js/room.js?v=151"></script>
+  <script defer src="js/minigame.js?v=151"></script>
+  <script defer src="js/game_crossing.js?v=151"></script>
+  <script defer src="js/game_flappy.js?v=151"></script>
+  <script defer src="js/game_nonla.js?v=151"></script>
+  <script defer src="js/game_memory.js?v=151"></script>
+  <script defer src="js/game_hide.js?v=151"></script>
+  <script defer src="js/game_banhmi.js?v=151"></script>
+  <script defer src="js/chinese.js?v=151"></script>
+  <script defer src="js/english.js?v=151"></script>
+  <script defer src="js/photos.js?v=151"></script>
+  <script defer src="js/journey.js?v=151"></script>
+  <script defer src="js/house.js?v=151"></script>
+  <script defer src="js/app.js?v=151"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>
 </html>

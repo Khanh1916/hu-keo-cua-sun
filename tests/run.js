@@ -155,6 +155,36 @@ check("short phones: the game picture shrinks so the arrows and the two answers 
   if (!(box.indexOf('id="nonlaQuietChoices"') < box.indexOf('id="nonlaHeardBox"') && box.indexOf('id="nonlaQuietChoices"') < box.indexOf('id="nonlaMicStatus"'))) out.push("Nón Lá: the two answers must come first under the picture");
   return out;
 })());
+check("menu: five places, every tab has its panel and its renderer, no window is orphaned, nothing covers the room", (() => {
+  const app = read("js/app.js");
+  const scripts = fs.readdirSync(path.join(ROOT, "js")).map((f) => read("js/" + f)).join("\n");
+  const out = [];
+  const nav = html.slice(html.indexOf('class="bottom-nav'), html.indexOf("</nav>"));
+  const places = (nav.match(/class="nav-btn"/g) || []).length;
+  if (places !== 5) out.push(`the menu has ${places} places, want 5`);
+  const table = app.slice(app.indexOf("const PANELS = {"), app.indexOf("};", app.indexOf("const PANELS = {")));
+  const drawn = [...table.matchAll(/^ {4}(panel\w+):/gm)].map((m) => m[1]);
+  const panels = [...html.matchAll(/class="tab-panel[^"]*" role="tabpanel" id="(\w+)"/g)].map((m) => m[1]);
+  const buttons = [...html.matchAll(/class="tab-btn"[^>]*data-panel="(\w+)"/g)].map((m) => m[1]);
+  if (!panels.length) out.push("no .tab-panel found");
+  panels.filter((p) => !drawn.includes(p)).forEach((p) => out.push(`${p} has no renderer in PANELS`));
+  panels.filter((p) => !buttons.includes(p)).forEach((p) => out.push(`${p} has no tab button`));
+  [...drawn, ...buttons].filter((p) => !panels.includes(p)).forEach((p) => out.push(`${p} does not exist in index.html`));
+  // every window is opened by something: by its id, or through one of its panels
+  html.split(/(?=<div class="modal-backdrop)/).slice(1).forEach((win) => {
+    const id = (win.match(/id="(modal\w+)"/) || [])[1];
+    const own = [...win.matchAll(/id="(panel\w+)"/g)].map((m) => m[1]);
+    const opened = new RegExp(`open(App)?Modal\\("${id}"\\)|getElementById\\("${id}"\\)[^;]*classList\\.remove\\("hidden"\\)`).test(scripts) || own.some((p) => scripts.includes(`"${p}"`));
+    if (!opened) out.push(`nothing opens #${id}`);
+    if (!win.includes(`data-close="${id}"`) && !win.includes('id="btnCloseMiniGame"')) out.push(`#${id} has no ✕`);
+  });
+  const room = html.slice(html.indexOf('class="room-frame'), html.indexOf("</main>")).split("<section")[0];
+  if (/<button/.test(room)) out.push("a button lies on the room picture (it covers what can be tapped there)");
+  if (!/position:\s*sticky/.test((css.match(/\n\.bottom-nav\s*\{([^}]*)\}/) || [])[1] || "")) out.push("the menu must stay at the bottom of the screen (position: sticky)");
+  if (/(?:^|\n)(?:html, )?body\s*\{[^}]*overflow-x/.test(css)) out.push("overflow-x on body stops the menu from sticking (keep it on html)");
+  if (!/roomHint"\)\.classList\.toggle\("hidden", \(state\.visitDays \|\| 0\) > \d/.test(app)) out.push("the room hint must go away after the first visit days");
+  return out;
+})());
 check("font cache survives activate", /k !== FONT_CACHE/.test(sw) ? null : "activate deletes FONT_CACHE");
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -532,7 +562,7 @@ ${(app.match(/const ARCADE_DAILY_CANDY = \d+;/) || [""])[0]}
 ${(app.match(/const ARCADE_FIRST_RUN_BONUS = \d+;/) || [""])[0]}
 ${(app.match(/const BANHMI_MAX_CANDY = \d+;/) || [""])[0]}
 ${(app.match(/const BANHMI_DAILY_CANDY = \d+;/) || [""])[0]}
-function syncDailyReset() {} function saveState() {} function updateQuestDot() {}
+function syncDailyReset() {} function saveState() {} function updateTodayChip() {}
 ${extractFunction(app, "firstRunsToday")}
 ${extractFunction(app, "arcadeCandyLeft")}
 ${extractFunction(app, "banhMiCandyLeft")}
@@ -778,7 +808,7 @@ check("Sổ khoảnh khắc: every moment can happen, each is written once and o
   if (!/\(who, detail = \{\}\) => \{\s*const fresh = isFreshLine\(who, detail\);[^\n]*\s*markMoment\(momentOf\(who, detail\)\);/.test(app)) out.push("the room's events are not written in the book");
   const render = extractFunction(app, "renderMoments");
   if (/innerHTML/.test(render) || !/textContent = seen \? m\.name : "\?\?\?"/.test(render)) out.push("renderMoments must use textContent and hide unseen names");
-  ['data-achieve-tab="moments"', 'id="momentPanel"', 'id="momentList"', 'id="momentCount"', 'id="achieveSubtitle"'].forEach((a) => { if (!html.includes(a)) out.push(`index.html missing ${a}`); });
+  ['data-panel="panelMoments"', 'id="panelMoments"', 'id="momentList"', 'id="momentCount"'].forEach((a) => { if (!html.includes(a)) out.push(`index.html missing ${a}`); });
   return out;
 })());
 check("lines: pickRandom never gives the same line twice in a row (also for lists written inline), the others equally likely", (() => {
@@ -3010,7 +3040,7 @@ check("welcome back: days away counted once, a hug by days away (long from 7, cu
   let sync;
   try {
     // eslint-disable-next-line no-new-func
-    sync = new Function("state", "window", "freshDefaults", "saveState", "checkAchievements", "updateQuestDot", "Date",
+    sync = new Function("state", "window", "freshDefaults", "saveState", "checkAchievements", "updateTodayChip", "Date",
       `let pendingWelcomeDays = 0; ${extractFunction(app, "syncDailyReset")} return { run: syncDailyReset, days: () => pendingWelcomeDays, reset: () => { pendingWelcomeDays = 0; } };`);
   } catch (e) {
     return [`cannot load syncDailyReset (${e.message})`];

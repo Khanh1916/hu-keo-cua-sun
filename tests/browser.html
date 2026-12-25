@@ -218,6 +218,34 @@
       return problems;
     });
 
+    await test("menu: in reach at the bottom of every phone; each place opens, each tab shows its own panel only", async () => {
+      const problems = [];
+      for (const [width, height] of [[320, 568], [375, 553], [390, 797]]) {
+        frame.style.width = `${width}px`;
+        frame.style.height = `${height}px`;
+        await sleep(60);
+        const nav = doc.querySelector(".bottom-nav").getBoundingClientRect();
+        if (nav.height < 40 || nav.bottom > w.innerHeight || nav.left < 0 || nav.right > w.innerWidth) problems.push(`${width}×${height}: the menu is out of view (${Math.round(nav.top)}–${Math.round(nav.bottom)})`);
+        if (doc.documentElement.scrollWidth > w.innerWidth) problems.push(`${width}×${height}: the page scrolls sideways`);
+      }
+      frame.style.width = frame.style.height = "";
+      for (const [nav, win] of [["navNotes", "modalNotes"], ["navHome", "modalHouse"], ["navMemories", "modalMemories"], ["btnPlayMiniGame", "modalMiniGame"], ["navQuests", "modalQuests"]]) {
+        click($(nav));
+        if (!visible($(win))) problems.push(`#${nav} did not open #${win}`);
+        for (const tab of $(win).querySelectorAll(".tab-btn")) {
+          click(tab);
+          const open = [...$(win).querySelectorAll(".tab-panel")].filter(visible).map((p) => p.id);
+          if (open.join() !== tab.dataset.panel) problems.push(`tab ${tab.dataset.panel} shows ${open}`);
+          if (!$(tab.dataset.panel).textContent.trim()) problems.push(`${tab.dataset.panel} is empty`);
+          const marked = [...$(win).querySelectorAll('.tab-btn[aria-selected="true"]')];
+          if (marked.length !== 1 || marked[0] !== tab) problems.push(`${tab.dataset.panel}: ${marked.length} tabs are marked`);
+        }
+        click($(win).querySelector("[aria-label='Đóng']"));
+        if (visible($(win))) problems.push(`#${win} did not close`);
+      }
+      return problems;
+    });
+
     await test("Quán Bánh Mì Cay: tap ingredients and the customer to serve an order", async () => {
       const G = w.BanhMiGame;
       const problems = [];
@@ -352,7 +380,8 @@
       const st = w.GameState.get();
       const key = w.SpecialDays.localDateKey();
       delete st.dailyAnswers[key];
-      click($("navJars"));
+      const openQuestion = () => { click($("navNotes")); click(doc.querySelector('[data-panel="panelQuestion"]')); };
+      openQuestion();
       await sleep(150);
       const problems = [];
       $("dailyQAnswer").value = "hi";
@@ -372,11 +401,11 @@
       if (!visible($("dailyQSharePanel"))) problems.push("Gửi cho anh showed no message box");
       else if (!$("dailyQShareText").value.includes("sửa lại câu trả lời")) problems.push("message box lacks the answer");
       st.dailyAnswers["2000-01-01"] = { q: 0, text: "<img src=x>" };
-      click($("navJars"));
+      openQuestion();
       await sleep(100);
       if ($("dailyQHistory").querySelector("img")) problems.push("history renders saved text as HTML");
       delete st.dailyAnswers["2000-01-01"];
-      click(doc.querySelector("#modalJars [aria-label='Đóng']"));
+      click(doc.querySelector("#modalNotes [aria-label='Đóng']"));
       return problems;
     });
 
@@ -431,7 +460,7 @@
       if (!visible($("letterDot"))) problems.push("#letterDot not visible with unread letters");
       click($("btnOpenUnreadLetter"));
       await sleep(100);
-      if (!visible($("modalLetters"))) problems.push("#modalLetters did not open from notice");
+      if (!visible($("modalNotes")) || !visible($("panelLetters"))) problems.push("the letters did not open from the notice");
       if (!doc.querySelector("#letterList .letter-row.unread")) problems.push("unread letter row not highlighted");
       // read all of them but letter_6 (new letters join over time)
       const others = () => [...doc.querySelectorAll("#letterList .letter-row.unread [data-read]")].filter((b) => b.dataset.read !== "letter_6");
@@ -441,8 +470,9 @@
         click($("btnBackLetters"));
         await sleep(40);
       }
-      click(doc.querySelector("#modalLetters [aria-label='Đóng']"));
+      click(doc.querySelector("#modalNotes [aria-label='Đóng']"));
       await sleep(80);
+      if ($("letterDot").textContent !== "1") problems.push(`#letterDot shows "${$("letterDot").textContent}" with one letter left`);
       if (!visible($("letterNotice"))) problems.push("#letterNotice hid while letter_6 is still unread");
       click($("btnOpenUnreadLetter"));
       await sleep(100);
@@ -450,7 +480,10 @@
       if (!/^Em thân mến/.test($("letterReaderBody").textContent.trim())) problems.push("letter_6 body unexpected");
       if (visible($("letterNotice"))) problems.push("#letterNotice still visible after reading all unlocked letters");
       if (visible($("letterDot"))) problems.push("#letterDot still visible after reading all unlocked letters");
-      click(doc.querySelector("#modalLetters [aria-label='Đóng']"));
+      click(doc.querySelector("#modalNotes [aria-label='Đóng']"));
+      click($("navNotes"));
+      if (!visible($("panelJars")) || visible($("panelLetters"))) problems.push("with nothing to read 💌 must open at the jars");
+      click(doc.querySelector("#modalNotes [aria-label='Đóng']"));
       const st = w.GameState.get();
       st.readLetters = st.readLetters.filter((id) => id !== "letter_6");
       w.GameState.renderHUD();
@@ -458,10 +491,11 @@
       click($("btnDismissLetterNotice"));
       if (visible($("letterNotice"))) problems.push("dismiss did not hide #letterNotice");
       if (!visible($("letterDot"))) problems.push("#letterDot hid when notice was only dismissed");
-      click($("navLetters"));
+      click($("navNotes")); // an unread letter: opens at the letters
       await sleep(80);
+      if (!visible($("panelLetters"))) problems.push("💌 did not open at the letters with one unread");
       click(doc.querySelector('#letterList [data-read="letter_6"]'));
-      click(doc.querySelector("#modalLetters [aria-label='Đóng']"));
+      click(doc.querySelector("#modalNotes [aria-label='Đóng']"));
       return problems;
     });
 
@@ -490,8 +524,8 @@
           canvas.dispatchEvent(new w.MouseEvent("click", { clientX: r.left + (p.x * r.width) / 240, clientY: r.top + (p.y * r.height) / 200, bubbles: true }));
         };
         // put on a new outfit in the wardrobe: once the shop is closed she shows it off in the mirror
-        click($("navShop"));
-        click(doc.querySelector('[data-shop-tab="wardrobe"]'));
+        click($("navHome"));
+        click(doc.querySelector('[data-panel="panelWardrobe"]'));
         await sleep(100);
         click(doc.querySelector('[data-wear="n_blue"]'));
         await sleep(300);
@@ -499,8 +533,8 @@
         // way (after the reset-save test it is empty): only the counters matter.
         const counters = (di) => JSON.stringify({ ...di, date: undefined });
         const before = { candy: st.candy, xp: st.xp, daily: counters(st.dailyInteractions) };
-        if (R.snapshot().scene.kind === "mirror") problems.push("the mirror scene started while the shop still covers the room");
-        click(doc.querySelector("#modalShop [aria-label='Đóng']"));
+        if (R.snapshot().scene.kind === "mirror") problems.push("the mirror scene started while the wardrobe still covers the room");
+        click(doc.querySelector("#modalHouse [aria-label='Đóng']"));
         if (!(await waitFor(() => R.snapshot().scene.kind === "mirror" && R.snapshot().scene.phase === "admire", 40000))) {
           problems.push(`no mirror scene after the new outfit: ${JSON.stringify(R.snapshot().scene)} pending ${R.snapshot().pendingOutfits}`);
         } else if (!D.mirrorLines.ngoc.includes($("speechText").textContent)) {
@@ -585,11 +619,9 @@
       await sleep(150);
       const seen = w.GameState.get().seenMoments.filter((id) => id !== "smother");
       if (seen.join() !== want) problems.push(`after two hugs the book holds ${seen} (want ${want})`);
-      click($("navAchieve"));
+      click($("navMemories"));
       await sleep(150);
-      click(doc.querySelector('[data-achieve-tab="moments"]'));
-      await sleep(100);
-      if (!visible($("momentPanel")) || visible($("achieveList"))) problems.push("the Sổ khoảnh khắc tab did not show its panel");
+      if (!visible($("panelMoments")) || visible($("panelAchieve"))) problems.push("📔 Kỷ niệm did not open at the moments");
       const cards = [...doc.querySelectorAll("#momentList .moment-card")];
       if (cards.length !== w.GAME_DATA.moments.length) problems.push(`${cards.length} cards for ${w.GAME_DATA.moments.length} moments`);
       const shown = cards.filter((c) => !c.classList.contains("unseen")).map((c) => c.textContent);
@@ -598,10 +630,10 @@
       if (hidden.some((c) => !c.textContent.includes("???") || !c.textContent.includes("Gợi ý"))) problems.push("an unseen card shows its name or lacks a hint");
       if (hidden.some((c) => w.GAME_DATA.moments.some((x) => c.textContent.includes(x.name) && x.name.length > 6))) problems.push("an unseen card gives its name away");
       if (!/Đã thấy [12] \//.test($("momentCount").textContent)) problems.push(`count line "${$("momentCount").textContent}"`);
-      click(doc.querySelector('[data-achieve-tab="achieve"]'));
+      click(doc.querySelector('[data-panel="panelAchieve"]'));
       await sleep(50);
-      if (!visible($("achieveList")) || visible($("momentPanel"))) problems.push("back to the achievements tab failed");
-      click(doc.querySelector("#modalAchieve [aria-label='Đóng']"));
+      if (!visible($("panelAchieve")) || visible($("panelMoments"))) problems.push("the achievements tab did not open");
+      click(doc.querySelector("#modalMemories [aria-label='Đóng']"));
       await sleep(50);
       return problems;
     });
@@ -716,7 +748,7 @@
       state.ownedOutfits = data.outfits.map(o => o.id);
       state.ownedDecor = data.decorItems.map(o => o.id);
       const before = state.petCount;
-      click($("visitHouse"));
+      click($("navHome"));
       for (let i = 0; i < 5; i++) {
         click($("houseTabs").children[i]);
         click($("houseActions").children[0]);
@@ -738,9 +770,14 @@
       click($("houseActions").children[2]);
       if (state.petCount !== before + 1 || state.home.switches.filter(Boolean).length !== 5 ||
           state.journey.entries.length < 5) return "missing home activity";
-      if ($("collections").querySelectorAll("button").length !== 3) return "incomplete collections";
-      click($("collections").querySelector("button"));
+      click(doc.querySelector('[data-panel="panelWardrobe"]'));
+      if (doc.querySelectorAll("#wardrobeList [data-wear-set]").length !== 3) return "incomplete collections";
+      click(doc.querySelector("#wardrobeList [data-wear-set]"));
       click(doc.querySelector("[data-close=modalHouse]"));
+      click($("navMemories"));
+      click(doc.querySelector('[data-panel="panelDiary"]'));
+      if (!$("diaryList").textContent.includes("Cả nhà diện bộ Dã ngoại")) return "the diary misses the outfit";
+      click(doc.querySelector("[data-close=modalMemories]"));
       const saved = JSON.parse(localStorage.getItem(saveKey));
       if (!saved.placedDecor.includes("plant") || saved.wornOutfits.bong !== "b_frog")
         return "outfit or decor was not saved";

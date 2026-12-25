@@ -35,8 +35,12 @@ html, body {
   color: var(--ink);
   font-family: var(--font-body);
   font-weight: 600;
-  overflow-x: hidden;
   overscroll-behavior-y: none;
+}
+
+/* On html only: set on body too, body becomes a scroll box of its own and the menu no longer sticks to the screen. */
+html {
+  overflow-x: hidden;
 }
 
 /* Pinch-zoom is allowed (accessibility), but double-tap zoom is not: fast taps on game buttons must not zoom the page.
@@ -278,7 +282,6 @@ body {
   background: #fff4d8;
   font-family: var(--font-pixel);
   font-size: 15px;
-  min-width: 72px;
   justify-content: center;
 }
 
@@ -318,19 +321,6 @@ body {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-}
-
-.room-cozy-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  background: rgba(255, 250, 243, 0.9);
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  padding: 2px 7px;
-  font-family: var(--font-pixel);
-  font-size: 12px;
-  pointer-events: none;
 }
 
 .room-hint {
@@ -484,20 +474,19 @@ body {
   background: #FFF5F5 !important;
 }
 
-/* Quick Actions */
+/* Quick Actions: the three things to do in the room */
 .quick-actions {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
 }
 
 .action-card {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 7px 1px;
+  gap: 6px;
+  padding: 8px 4px;
   min-width: 0;
 }
 
@@ -531,35 +520,23 @@ body {
 }
 
 .action-name {
-  font-size: 9.5px; /* fallback if clamp()/vw is unsupported */
-  /* Scales with the screen so the longest labels ("Vuốt Bông", "Chơi Game", "Ngoại Ngữ") never touch the tile border.
-     5 tiles per row: reaches the 10px cap from ~360px up to the 440px app cap. */
-  font-size: clamp(8px, 2.8vw, 10px);
+  font-size: clamp(11.5px, 3.5vw, 13.5px);
   line-height: 1.1;
   white-space: nowrap;
-  max-width: 100%;
-  text-align: center;
 }
 
-@media (max-width: 350px) {
-  .quick-actions {
-    gap: 3px;
-  }
-  .action-card {
-    padding: 5px 1px;
-  }
-  .action-emoji {
-    font-size: 16px;
-  }
-}
-
-/* Bottom Navigation */
+/* Bottom Navigation: stays in reach at the bottom of the screen while the page scrolls behind it */
 .bottom-nav {
+  position: sticky;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 20;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding: 4px 2px;
   gap: 3px;
   background: #fff8f2;
+  /* the second one hides what scrolls past under and beside the menu (also under a phone's home indicator) */
+  box-shadow: 0 4px 0 rgba(74, 48, 44, 0.22), 0 26px 0 8px var(--bg-page);
 }
 
 .nav-btn {
@@ -591,8 +568,7 @@ body {
 }
 
 .nav-label {
-  font-size: 9.5px; /* fallback */
-  font-size: clamp(8px, 2.4vw, 10px);
+  font-size: clamp(10px, 3vw, 12px);
   white-space: nowrap;
   max-width: 100%;
   text-align: center;
@@ -621,6 +597,20 @@ body {
 @keyframes dotPulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.16); }
+}
+
+/* Header chip: today's three tasks */
+.today-chip {
+  flex: none;
+  gap: 4px;
+  padding: 4px 6px;
+  font-family: var(--font-body);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.today-chip.ready {
+  background: var(--gold-soft);
 }
 
 /* Modals */
@@ -671,6 +661,63 @@ body {
   place-items: center;
   font-size: 14px;
   background: var(--pink-soft);
+}
+
+/* Windows with tabs: header and tabs stay put, only the open panel scrolls; one height, so the tabs don't jump about */
+.modal-tabbed {
+  height: min(88vh, 100%, 720px);
+  overflow: hidden;
+}
+
+.modal-header h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.header-candy {
+  padding: 2px 8px;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.tab-btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 4px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--cream-dark);
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: clamp(11.5px, 3.5vw, 13px);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn[aria-selected="true"] {
+  background: var(--pink-soft);
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--pink-accent);
+}
+
+.tab-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 2px 6px; /* room for the buttons' shadows and focus rings */
+  margin: 0 -2px;
+}
+
+.tab-panel > * {
+  flex: none;
 }
 
 .modal-subtitle {
@@ -1053,17 +1100,6 @@ body {
   border: 1.5px solid var(--ink);
   border-radius: 7px;
   padding: 4px 8px;
-}
-
-.shop-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.shop-tab.active {
-  background: var(--pink-soft) !important;
-  border-color: var(--pink-hot) !important;
 }
 
 .wardrobe-group {
@@ -1597,19 +1633,6 @@ body {
 }
 
 /* Sổ khoảnh khắc (second tab of the achievements window) */
-.moment-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.moment-count {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
 .moment-group {
   margin: 6px 0 4px;
   font-family: var(--font-pixel);
@@ -1766,7 +1789,7 @@ body {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 72px;
+  bottom: calc(76px + env(safe-area-inset-bottom)); /* clear of the menu */
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
@@ -3558,18 +3581,17 @@ textarea:focus-visible,
   font: inherit;
 }
 
-#visitHouse {
-  position: absolute; top: 8px; right: 8px;
-  font-size: 12px; padding: 5px 8px; min-height: 32px;
-}
-#modalHouse .modal-card > * { flex: none; }
 .house-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .house-tabs button { flex: 1 0 auto; min-height: 38px; }
+#houseTabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+#houseTabs button { padding: 3px 1px; font-size: clamp(10.5px, 3.2vw, 12.5px); line-height: 1.15; }
 #houseCanvas {
   display: block; width: 100%; image-rendering: pixelated;
   border-radius: 8px; border: 2px solid var(--ink);
+  flex: 0 1 auto; min-height: 140px; object-fit: contain; /* shrinks on short phones, so the buttons under it stay in view */
 }
 #houseLine { min-height: 3em; font-size: 14px; line-height: 1.5; }
-#modalHouse summary { cursor: pointer; font-weight: 700; }
-#houseHistory { padding-left: 18px; }
-#houseHistory li, #collections p { padding: 7px 0; border-bottom: 1px dashed #c59774; }
+
+.diary-list { list-style: none; font-size: 13px; line-height: 1.5; }
+.diary-list li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #c59774; }
+.diary-day { flex: none; min-width: 74px; color: var(--ink-soft); font-size: 12px; }

@@ -224,7 +224,7 @@ window.GAME_DATA = {
   // Khánh reacts in the room to what Ngọc just did in the app (2026-12-06): study = finished a study round (a high five),
   // banhmi = a good Quán Bánh Mì run (he brings two bánh mì), answer = answered today's question (reads it on his phone).
   // Nothing pays. Agent-written copy (section 20 of noi-dung-can-duyet.md).
-  // Sổ khoảnh khắc (Thành Tựu window, second tab): the first time each of these is seen in the room it is written in the
+  // Sổ khoảnh khắc (📔 Kỷ niệm, first tab): the first time each of these is seen in the room it is written in the
   // book; unseen ones show "???" with the hint. app.js momentOf() maps the room's events to these ids. Only the
   // moments_20 achievement pays (once); seeing a moment pays nothing.
   moments: [
@@ -757,7 +757,7 @@ window.GAME_DATA = {
     { days: 60, name: "cây nở hoa" }
   ],
 
-  // Wardrobe (shop tab "Tủ quần áo"): who = ngoc | khanh | bong. Looks live in sprites.js OUTFITS (same ids).
+  // Wardrobe (🏡 Nhà mình, tab "Tủ quần áo"): who = ngoc | khanh | bong. Looks live in sprites.js OUTFITS (same ids).
   outfits: [
     { id: "n_sweater", who: "ngoc", name: "Áo len hồng", emoji: "🧶", price: 300, desc: "Áo len hồng tay dài, mùa đông Hải Phòng mặc cho ấm." },
     { id: "n_hoodie", who: "ngoc", name: "Hoodie tím", emoji: "💜", price: 350, desc: "Hoodie tím rộng có túi trước bụng, mặc ở nhà lười lười." },
@@ -1117,7 +1117,7 @@ Anh yêu em nhiều hơn anh nói.`,
     {
       id: "decor_all",
       name: "Căn phòng hoàn hảo",
-      desc: "Sắm đủ tất cả đồ trang trí trong cửa hàng",
+      desc: "Sắm đủ tất cả đồ trang trí trong Nhà mình",
       reward: 200,
       emoji: "🏡"
     },
@@ -1174,7 +1174,7 @@ Anh yêu em nhiều hơn anh nói.`,
     { id: "perfect_listen", name: "Tai thính", desc: "Đúng 5/5 câu trắc nghiệm Nghe", reward: 30, emoji: "🎧" },
     { id: "perfect_tone", name: "Bắt trúng thanh điệu", desc: "Đúng 5/5 câu trắc nghiệm Thanh điệu tiếng Trung", reward: 30, emoji: "🎵" },
     { id: "review_clear", name: "Ôn sạch bách", desc: "Ôn hết mọi từ cần ôn trong tab Ôn hôm nay", reward: 40, emoji: "🔁" },
-    { id: "moments_20", name: "Cuốn sổ dày dần", desc: "Thấy 20 khoảnh khắc trong Sổ khoảnh khắc", reward: 60, emoji: "📔" }
+    { id: "moments_20", name: "Cuốn sổ dày dần", desc: "Thấy 20 khoảnh khắc (xem trong Kỷ niệm)", reward: 60, emoji: "📔" }
   ],
 
   // "Câu hỏi hôm nay" in the jar modal: one per day, same for the whole day. Agent-written: the owner should proofread.
