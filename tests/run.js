@@ -693,19 +693,21 @@ check("Một năm của hai đứa: every page comes from the save, a page witho
   const answers = { "2026-12-18": { q: ask[1], text: "  hôm đó  " }, "2027-01-20": { q: ask[0], text: "hai đứa ơi" }, "2027-01-25": { q: ask[2], text: "hiền" }, "2027-02-01": { q: ask[3], text: "một ngày" } };
   // the pages of the save are checked without the letter, whether Khánh has written it by now or not
   const withLetter = (letter) => ({ ...data, yearBook: { ...data.yearBook, letter } });
-  const build = (state, photos = [], letter = null) => yearBook.build({ ...defaults, ...state }, photos, withLetter(letter));
+  const build = (state, photos = [], letter = null) => yearBook.build({ ...defaults, visitDays: 2, ...state }, photos, withLetter(letter));
   const kinds = (pages) => pages.map((p) => p.kind).join(" ");
   const expect = (name, pages, want) => { if (kinds(pages) !== want) out.push(`${name}: pages "${kinds(pages)}", want "${want}"`); };
 
-  // nothing saved yet (today already counts as a visit): no book at all, not a cover on its own
+  // the first day on a phone: no book at all, not a cover on its own nor a page of what has just happened
   expect("brand-new save", build({ visitDays: 1 }), "");
+  expect("first day, a few things done", build({ visitDays: 1, hugCount: 2, bestHide: 40, seenMoments: ["hug"], dailyAnswers: { "2027-02-11": answers["2027-01-25"] } }, [photo(1)]), "");
   expect("empty object", yearBook.build({}, [], withLetter(null)), "");
   // one kind of data at a time
-  expect("two visits", build({ visitDays: 2 }), "cover numbers");
-  expect("one record, nothing else", build({ visitDays: 1, bestHide: 40 }), "cover numbers");
-  expect("one moment", build({ seenMoments: ["hug"] }), "cover moments");
-  expect("one answer", build({ dailyAnswers: { "2027-01-25": answers["2027-01-25"] } }), "cover answers");
-  expect("one photo", build({}, [photo(1)]), "cover photos");
+  expect("two visits", build({}), "cover numbers");
+  expect("one moment", build({ seenMoments: ["hug"] }), "cover numbers moments");
+  expect("one answer", build({ dailyAnswers: { "2027-01-25": answers["2027-01-25"] } }), "cover numbers answers");
+  expect("one photo", build({}, [photo(1)]), "cover numbers photos");
+  const [, few] = build({ bestHide: 40 });
+  if (few.counts.map((c) => c.n).join() !== "2" || few.bests.map((b) => b.n).join() !== "40") out.push(`two visits and a record: ${JSON.stringify(few)}`);
   // everything
   const full = { visitDays: 78, hugCount: 128, petCount: 96, bestScore: 320, bestHide: 75, seenMoments: allMoments, dailyAnswers: answers };
   const pages = build(full, [1, 2, 3, 4, 5, 6].map(photo));
@@ -719,16 +721,19 @@ check("Một năm của hai đứa: every page comes from the save, a page witho
   if (!said.items[0].asked.startsWith(`20/1 · ${data.dailyQuestions[ask[0]]}`)) out.push(`answer heading: ${said.items[0].asked}`);
   if (photos.items.length !== 3 || photos.items.some((p) => !p.caption)) out.push(`photos: ${JSON.stringify(photos.items)}`);
   // the newest of a group first, unknown ids ignored, and no "có cả mấy cái này" when the page shows them all
-  const two = build({ seenMoments: ["cuoi", "gone_moment", "party"] })[1];
+  const two = build({ seenMoments: ["cuoi", "gone_moment", "party"] })[2];
   if (two.items.map((m) => m.id).join() !== "party,cuoi" || / này:/.test(two.lead) || !two.lead.includes(" 2 ")) out.push(`two moments: ${two.items.map((m) => m.id)} / ${two.lead}`);
 
   // damaged saves: nothing odd reaches a page
-  const bad = build({ visitDays: "12", hugCount: -3, petCount: NaN, bestScore: null, bestHide: Infinity, seenMoments: [null, 5], dailyAnswers: { "2027-01-01": null, "2027-01-02": { q: ask[0] }, "2027-01-03": { q: 999, text: "lạc" }, "2027-01-04": { q: ask[1], text: "   " } } }, [{}, null]);
-  expect("damaged save", bad, "");
+  const odd = { hugCount: -3, petCount: NaN, bestScore: null, bestHide: Infinity, seenMoments: [null, 5], dailyAnswers: { "2027-01-01": null, "2027-01-02": { q: ask[0] }, "2027-01-03": { q: 999, text: "lạc" }, "2027-01-04": { q: ask[1], text: "   " } } };
+  const bad = build(odd, [{}, null]);
+  expect("damaged save", bad, "cover numbers");
+  if (bad[1].counts.length !== 1 || bad[1].bests.length) out.push(`damaged save shows ${JSON.stringify(bad[1])}`);
+  expect("damaged save without its days", build({ ...odd, visitDays: "12" }, [{}, null]), "");
 
   // her words are never cut; a long answer takes the place of others instead
   const long = "chữ ".repeat(75).trim();
-  const one = build({ dailyAnswers: { "2027-01-20": { q: ask[0], text: long }, "2027-01-25": { q: ask[2], text: long } } })[1];
+  const one = build({ dailyAnswers: { "2027-01-20": { q: ask[0], text: long }, "2027-01-25": { q: ask[2], text: long } } })[2];
   if (one.items.length !== 1 || one.items[0].text !== long) out.push(`a long answer: ${one.items.length} shown, ${one.items[0].text.length} of ${long.length} characters`);
 
   // Khánh's letter is the last page once it is written, and enough on its own; without a text there is no such page

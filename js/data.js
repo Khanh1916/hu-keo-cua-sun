@@ -1452,9 +1452,9 @@ Anh yêu em nhiều hơn anh nói.`,
       title: "Từ ngày có căn phòng này",
       lead: "Phòng này có từ tháng\u00a011, nên sổ đếm từ hồi ấy:",
       counts: [
-        { key: "visitDays", label: "ngày em ghé phòng", from: 2 }, // a brand-new save already counts today
-        { key: "hugCount", label: "cái ôm em dành cho anh", from: 1 },
-        { key: "petCount", label: "lần Bông được em vuốt", from: 1 }
+        { key: "visitDays", label: "ngày em ghé phòng" },
+        { key: "hugCount", label: "cái ôm em dành cho anh" },
+        { key: "petCount", label: "lần Bông được em vuốt" }
       ],
       bestTitle: "Kỷ lục em đang giữ",
       bests: [

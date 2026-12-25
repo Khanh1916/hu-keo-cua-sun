@@ -771,7 +771,7 @@
       const start = RealDate.now(), base = new RealDate(2027, 1, 11, 8, 0).getTime();
       const typed = "<b>hai đứa</b> ơi";
       closeWindows();
-      Object.assign(state, { yearBookOpened: false, lastVisitDate: "2027-02-10", hugCount: 5, dailyAnswers: { "2027-01-20": { q: book.answers.questions[0], text: typed } } });
+      Object.assign(state, { yearBookOpened: false, lastVisitDate: "2027-02-10", visitDays: 40, hugCount: 5, dailyAnswers: { "2027-01-20": { q: book.answers.questions[0], text: typed } } });
       book.letter = { id: "letter_year_1", title: "Thư thử", body: "Chữ thử", sign: "Khánh" };
       Object.defineProperty(doc, "hidden", { value: false, configurable: true }); // the pane may report "hidden"
       w.Date = class extends RealDate {

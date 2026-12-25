@@ -13,7 +13,7 @@ window.YearBook = (() => {
   const whole = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
   function numbersPage(state, copy) {
-    const counts = copy.counts.map((c) => ({ n: whole(state[c.key]), label: c.label, from: c.from })).filter((c) => c.n >= c.from);
+    const counts = copy.counts.map((c) => ({ n: whole(state[c.key]), label: c.label })).filter((c) => c.n);
     const bests = copy.bests.map((b) => ({ n: whole(state[b.key]), label: b.label })).filter((b) => b.n);
     return counts.length || bests.length ? { counts, bests } : null;
   }
@@ -62,11 +62,15 @@ window.YearBook = (() => {
   // The pages for this save, cover first; an empty list when there is nothing to put behind the cover.
   function build(state, photos = [], data = window.GAME_DATA) {
     const copy = data.yearBook;
-    const pages = [
+    // The first day on a phone has nothing to look back on: all that is there happened a moment ago.
+    const saved = whole(state.visitDays) < 2 ? [] : [
       ["numbers", numbersPage(state, copy.numbers)],
       ["moments", momentsPage(state, copy.moments, data.moments)],
       ["answers", answersPage(state, copy.answers, data.dailyQuestions)],
-      ["photos", photosPage(photos)],
+      ["photos", photosPage(photos)]
+    ];
+    const pages = [
+      ...saved,
       ["letter", copy.letter && copy.letter.body ? { foot: copy.letterFoot } : null]
     ].filter(([, page]) => page).map(([kind, page]) => ({ kind, ...copy[kind], ...page }));
     return pages.length ? [{ kind: "cover", ...copy.cover }, ...pages] : [];
