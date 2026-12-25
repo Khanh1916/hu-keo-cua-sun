@@ -98,7 +98,18 @@
     w.addEventListener("unhandledrejection", (e) => errors.push(`unhandled rejection: ${e.reason}`));
     w.confirm = () => true; // the reset-save test answers its confirm() dialog
     await waitFor(() => w.GameState && w.RoomScene && w.EnglishApp);
+    // A page that is not on screen gets about one animation frame a second (a hidden browser pane): the games crawl and
+    // every test that waits for one times out. Then drive the app's frames from a timer.
+    let frames = 0;
+    const countFrame = () => { if (frames >= 0) { frames++; w.requestAnimationFrame(countFrame); } };
+    w.requestAnimationFrame(countFrame);
     await sleep(600);
+    if (frames < 15) {
+      const OURS = 1e9, nativeCancel = w.cancelAnimationFrame.bind(w);
+      w.requestAnimationFrame = (cb) => OURS + w.setTimeout(() => cb(w.performance.now()), 16);
+      w.cancelAnimationFrame = (id) => (id >= OURS ? w.clearTimeout(id - OURS) : nativeCancel(id));
+    }
+    frames = -1;
     const $ = (id) => doc.getElementById(id);
     const click = (el) => el && el.click();
     const visible = (el) => Boolean(el) && !el.classList.contains("hidden");
