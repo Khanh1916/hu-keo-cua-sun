@@ -1486,6 +1486,7 @@ Anh yêu em nhiều hơn anh nói.`,
       title: "Ảnh em treo trên tường",
       say: "Có tấm nào mới thì treo thêm cho anh với Bông ngắm ná."
     },
-    close: "Gấp sổ lại"
+    close: "Gấp sổ lại",
+    again: "📖 Muốn xem lại thì chạm vào dòng đếm ngày ở trên cùng ná, tới hết 17/02."
   }
 };

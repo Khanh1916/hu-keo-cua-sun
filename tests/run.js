@@ -760,6 +760,39 @@ check("Một năm của hai đứa: the words match the data, only kind question
   if (!/if \(bd\.id === "modalYear"\) return;/.test(app)) out.push("a stray tap beside the book closes it");
   return out;
 })());
+check("Một năm của hai đứa: opens by itself once, in 11–17/02/2027 only, after the greeting", (() => {
+  const out = [];
+  const win = { GAME_DATA: { anniversary: data.anniversary } };
+  // eslint-disable-next-line no-new-func
+  Function("window", read("js/lunar.js"))(win);
+  const want = { "2026-02-11": "before", "2026-12-25": "before", "2027-01-11": "before", "2027-02-10": "before", "2027-02-11": "open", "2027-02-14": "open",
+    "2027-02-17": "open", "2027-02-18": "after", "2027-03-11": "after", "2028-02-11": "after" };
+  Object.entries(want).forEach(([d, w]) => ["00:00:00", "23:59:59"].forEach((h) => {
+    const got = win.SpecialDays.firstYear(new Date(`${d}T${h}`));
+    if (got !== w) out.push(`firstYear(${d} ${h}) = ${got}, want ${w}`);
+  }));
+  // the real offerYearBook with everything around it stubbed
+  const run = ({ phase = "open", opened = false, hidden = false, welcome = 0, modal = false, showing = "", pages = true }) => {
+    const log = [];
+    const state = { yearBookOpened: opened };
+    const doc = { hidden, querySelector: () => (modal ? {} : null), getElementById: (id) => ({ classList: { contains: () => id !== showing } }) };
+    // eslint-disable-next-line no-new-func
+    Function("window", "document", "state", "pendingWelcomeDays", "setTimeout", "openYearBook", "saveState",
+      `let yearBookHint = false; ${extractFunction(app, "offerYearBook")}; offerYearBook();`)({ SpecialDays: { firstYear: () => phase } }, doc, state, welcome,
+      () => log.push("wait"), () => { log.push("open"); return pages; }, () => log.push(`save ${state.yearBookOpened}`));
+    return log.join(", ");
+  };
+  [["in the week", {}, "open, save true"], ["an ordinary day", { phase: "before" }, ""], ["after the week", { phase: "after" }, ""], ["already opened", { opened: true }, ""],
+    ["nothing to show", { pages: false }, "open"], ["Khánh is talking", { showing: "speechBubble" }, "wait"], ["a toast is up", { showing: "toast" }, "wait"],
+    ["a window or a game is open", { modal: true }, "wait"], ["a welcome-back hug is coming", { welcome: 3 }, "wait"], ["the app is in the background", { hidden: true }, "wait"]]
+    .forEach(([name, given, expected]) => { const got = run(given); if (got !== expected) out.push(`${name}: "${got}", want "${expected}"`); });
+  if (/addRewards|candy/.test(extractFunction(app, "offerYearBook"))) out.push("the book pays");
+  if (extractLiteral(app, "const DEFAULT_STATE =").yearBookOpened !== false) out.push("yearBookOpened is not in DEFAULT_STATE");
+  if (!/whenPhotosRead\(offerYearBook\)/.test(extractFunction(app, "syncClockAndEvents"))) out.push("nothing offers the book when the day changes");
+  if (!/state\.yearBookOpened && window\.SpecialDays\.firstYear\(\) === "open"/.test(extractFunction(app, "renderHUD"))) out.push("the day counter is not limited to that week");
+  if (!/17\/02/.test(data.yearBook.again)) out.push("the hint does not say until when the book can be reopened");
+  return out;
+})());
 check("new-feature achievements are re-checked on paths that pay no rewards", (() => {
   const out = [];
   if (!/if \(newVisit\) checkAchievements\(\)/.test(extractFunction(app, "syncDailyReset"))) out.push("a new visit day does not re-check achievements (visit_7, plant_bloom)");

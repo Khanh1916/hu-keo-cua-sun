@@ -44,6 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
     nextMeetDate: "", // "YYYY-MM-DD" of the next time they meet (set in Cài đặt); drives the wall calendar
     meetGreetedDate: "", // meeting day whose greeting was already shown
     milestoneGreeted: "", // SpecialDays.milestone() key ("d300" / "m10") whose greeting Khánh already said
+    yearBookOpened: false, // the one-year book has opened by itself (once, 11–17/02/2027, see offerYearBook)
     coupleTipSeen: false, // the one-time "giữ tay lên anh Khánh" tip for the couple gestures was shown
     seenMoments: [], // ids of GAME_DATA.moments seen in the room (Sổ khoảnh khắc)
     dailyAnswers: {}, // "YYYY-MM-DD" -> { q: question index, text } for "Câu hỏi hôm nay" (last 90 days kept)
@@ -110,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let speechTimeout = null;
   let lastLineAt = 0; // when the last speech bubble opened (any line)
   let pendingWelcomeDays = 0; // days away before this visit (≥ 2 → a welcome-back hug, see greetWelcomeBack)
+  let yearBookHint = false; // the book has just opened by itself: closing it says where to find it again
   let couplePickerOpenedAt = 0; // a ghost click right after the hold that opened the gesture list must not close it
   let toastTimeout = null;
   let currentJarKey = null;
@@ -237,6 +239,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (id === "modalChinese" && window.ChineseApp && ChineseApp.stopSpeech) ChineseApp.stopSpeech();
     if (id === "modalYear") YearBook.stop();
     document.getElementById(id).classList.add("hidden");
+    if (id === "modalYear" && yearBookHint) {
+      yearBookHint = false;
+      renderHUD(); // the day counter opens the book from now on
+      showToast(DATA.yearBook.again, 5500);
+    }
   }
 
   function addRewards(xpGain, candyGain) {
@@ -551,6 +558,22 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
+  // Opens by itself once, in the week from 11/02/2027 (SpecialDays.firstYear), after the greeting, its gift and any
+  // welcome-back hug; never over an open window or a game. It pays nothing: the gift stays the day's only reward.
+  function offerYearBook() {
+    if (window.SpecialDays.firstYear() !== "open" || state.yearBookOpened) return;
+    const busy = document.hidden || pendingWelcomeDays > 0 || Boolean(document.querySelector(".modal-backdrop:not(.hidden)"))
+      || ["speechBubble", "toast"].some((id) => !document.getElementById(id).classList.contains("hidden"));
+    if (busy) {
+      setTimeout(offerYearBook, 1500);
+      return;
+    }
+    if (!openYearBook()) return; // nothing to put in it yet: the next visit tries again
+    yearBookHint = true;
+    state.yearBookOpened = true;
+    saveState();
+  }
+
   // Photos are read asynchronously at start-up; a store that never answers must not keep the book shut.
   function whenPhotosRead(run) {
     Promise.race([PhotoWall.ready(), new Promise((done) => setTimeout(done, 1500))]).then(run, run);
@@ -630,7 +653,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderHUD() {
     const days = getDaysTogether();
     const ms = getMilestone();
-    document.getElementById("daysTogetherText").textContent = `${ms && ms.kind === "days" ? "🎉 " : ""}Ngày thứ ${days} bên nhau`;
+    const again = state.yearBookOpened && window.SpecialDays.firstYear() === "open"; // that week the counter reopens the book
+    const dayEl = document.getElementById("daysTogetherText");
+    dayEl.textContent = `${again ? "📖 " : ms && ms.kind === "days" ? "🎉 " : ""}Ngày thứ ${days} bên nhau`;
+    dayEl.classList.toggle("year-link", again);
+    Object.entries({ role: "button", tabindex: "0", "aria-label": `Mở lại sổ Một năm của hai đứa, ngày thứ ${days} bên nhau` })
+      .forEach(([name, value]) => (again ? dayEl.setAttribute(name, value) : dayEl.removeAttribute(name)));
     const meetDays = getMeetDays();
     const meetEl = document.getElementById("meetCountdownText");
     meetEl.classList.toggle("hidden", meetDays === null);
@@ -2878,6 +2906,7 @@ document.addEventListener("DOMContentLoaded", () => {
         checkMeetDay();
         setTimeout(() => checkMilestone(), 1600);
         if (pendingWelcomeDays) setTimeout(() => greetWelcomeBack(), 1200);
+        setTimeout(() => whenPhotosRead(offerYearBook), 2600);
       }
       if (window.WeatherEngine) {
         WeatherEngine.tryAutoLocate();
@@ -2902,6 +2931,14 @@ document.addEventListener("DOMContentLoaded", () => {
     PhotoWall.init();
   }
   YearBook.init();
+  const dayCounter = document.getElementById("daysTogetherText"); // a button only while the book can be reopened (renderHUD)
+  const reopenYearBook = () => { if (dayCounter.getAttribute("role") === "button") openYearBook(); };
+  dayCounter.addEventListener("click", reopenYearBook);
+  dayCounter.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    reopenYearBook();
+  });
   window.addEventListener("hashchange", previewYearBookFromAddress);
   previewYearBookFromAddress();
   // Auto-switch decorations, banner & music right when crossing 00:00 into/out of special dates!

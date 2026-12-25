@@ -281,5 +281,15 @@ window.SpecialDays = (() => {
     return null;
   }
 
-  return { getActive, daysUntil, localDateKey, daysTogether, milestone };
+  // The week of the one-year book (js/yearbook.js): one year after GAME_DATA.anniversary and the six days that follow.
+  // "before", "open" or "after"; it never comes round again.
+  function firstYear(now = new Date()) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((window.GAME_DATA && window.GAME_DATA.anniversary) || "");
+    if (!m) return "before";
+    const start = Date.UTC(Number(m[1]) + 1, Number(m[2]) - 1, Number(m[3]));
+    const day = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 86400000);
+    return day < 0 ? "before" : day < 7 ? "open" : "after";
+  }
+
+  return { getActive, daysUntil, localDateKey, daysTogether, milestone, firstYear };
 })();
