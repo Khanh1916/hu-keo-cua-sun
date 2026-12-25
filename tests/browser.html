@@ -176,6 +176,37 @@
       });
     }
 
+    await test("short phones: arrows, answers and hints stay inside the game window", async () => {
+      const problems = [];
+      const inside = (id) => {
+        const r = $(id).getBoundingClientRect();
+        const card = doc.querySelector(".modal-game").getBoundingClientRect();
+        return r.height > 0 && r.top >= card.top && r.bottom <= Math.min(card.bottom, w.innerHeight) + 0.5;
+      };
+      w.NonLaGame.setMode("quiet");
+      click($("btnPlayMiniGame"));
+      try {
+        for (const [width, height] of [[375, 553], [390, 664], [320, 568]]) {
+          frame.style.width = `${width}px`;
+          frame.style.height = `${height}px`;
+          for (const [key, ids] of [["crossing", ["dpadUp", "dpadDown", "mgTouchHint"]], ["nonla", ["nonlaChoiceA", "nonlaChoiceB", "btnPauseNonla"]]]) {
+            click(doc.querySelector(`.arcade-card[data-game="${key}"]`));
+            click($("btnStartMiniGame"));
+            await sleep(80);
+            ids.filter((id) => !inside(id)).forEach((id) => problems.push(`${width}×${height} ${key}: #${id} is cut off`));
+            const c = $("miniGameCanvas").getBoundingClientRect();
+            if (Math.abs(c.width / c.height - 240 / 280) > 0.02) problems.push(`${width}×${height} ${key}: the picture is squashed (${Math.round(c.width)}×${Math.round(c.height)})`);
+            w[GAMES[key]].stop();
+            click($("btnBackArcade"));
+          }
+        }
+      } finally {
+        frame.style.width = frame.style.height = "";
+        click($("btnCloseMiniGame"));
+      }
+      return problems;
+    });
+
     await test("Quán Bánh Mì Cay: tap ingredients and the customer to serve an order", async () => {
       const G = w.BanhMiGame;
       const problems = [];

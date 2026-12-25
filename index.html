@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=149" />
+  <link rel="stylesheet" href="css/style.css?v=150" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -222,7 +222,7 @@
     <div class="modal-card modal-game pixel-box">
       <div class="modal-header">
         <div class="arcade-title-wrap">
-          <button class="pixel-btn btn-cream btn-sm hidden" id="btnBackArcade">◀ Đổi game</button>
+          <button class="pixel-btn btn-cream btn-sm hidden" id="btnBackArcade" aria-label="Đổi trò khác" title="Đổi trò khác">◀</button>
           <h2 id="arcadeTitle">🎮 Vườn Trẻ Kim Đồng</h2>
         </div>
         <button class="close-btn pixel-btn" aria-label="Đóng" id="btnCloseMiniGame">✕</button>
@@ -354,17 +354,18 @@
 
         <!-- Non La L-N Controls -->
         <div id="nonlaControls" class="nonla-controls hidden">
-          <div class="nonla-top-bar">
-            <span id="nonlaMicStatus" class="nonla-mic-badge">🎤 Đang chờ mic...</span>
-            <div class="nonla-top-actions">
-              <button class="pixel-btn btn-cream btn-sm" id="btnPauseNonla">⏸ Tạm Dừng</button>
-              <button class="pixel-btn btn-cream btn-sm" id="btnToggleNonlaMode">Đổi sang Im lặng 🤫</button>
-            </div>
-          </div>
-          <div id="nonlaHeardBox" class="nonla-heard">Nghe thấy: <em>...</em></div>
+          <!-- the two answers come first, right under the picture: they are what the player taps -->
           <div id="nonlaQuietChoices" class="nonla-choices hidden">
             <button class="pixel-btn btn-cream nonla-choice-btn" id="nonlaChoiceA">A</button>
             <button class="pixel-btn btn-cream nonla-choice-btn" id="nonlaChoiceB">B</button>
+          </div>
+          <div id="nonlaHeardBox" class="nonla-heard">Nghe thấy: <em>...</em></div>
+          <div class="nonla-top-bar">
+            <span id="nonlaMicStatus" class="nonla-mic-badge">🎤 Đang chờ mic...</span>
+            <div class="nonla-top-actions">
+              <button class="pixel-btn btn-cream btn-sm" id="btnPauseNonla" aria-label="Tạm dừng">⏸</button>
+              <button class="pixel-btn btn-cream btn-sm" id="btnToggleNonlaMode">Đổi sang Im lặng 🤫</button>
+            </div>
           </div>
         </div>
 
@@ -633,25 +634,25 @@
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=149"></script>
-  <script defer src="js/lunar.js?v=149"></script>
-  <script defer src="js/weather.js?v=149"></script>
-  <script defer src="js/audio.js?v=149"></script>
-  <script defer src="js/sprites.js?v=149"></script>
-  <script defer src="js/room.js?v=149"></script>
-  <script defer src="js/minigame.js?v=149"></script>
-  <script defer src="js/game_crossing.js?v=149"></script>
-  <script defer src="js/game_flappy.js?v=149"></script>
-  <script defer src="js/game_nonla.js?v=149"></script>
-  <script defer src="js/game_memory.js?v=149"></script>
-  <script defer src="js/game_hide.js?v=149"></script>
-  <script defer src="js/game_banhmi.js?v=149"></script>
-  <script defer src="js/chinese.js?v=149"></script>
-  <script defer src="js/english.js?v=149"></script>
-  <script defer src="js/photos.js?v=149"></script>
-  <script defer src="js/journey.js?v=149"></script>
-  <script defer src="js/house.js?v=149"></script>
-  <script defer src="js/app.js?v=149"></script>
+  <script defer src="js/data.js?v=150"></script>
+  <script defer src="js/lunar.js?v=150"></script>
+  <script defer src="js/weather.js?v=150"></script>
+  <script defer src="js/audio.js?v=150"></script>
+  <script defer src="js/sprites.js?v=150"></script>
+  <script defer src="js/room.js?v=150"></script>
+  <script defer src="js/minigame.js?v=150"></script>
+  <script defer src="js/game_crossing.js?v=150"></script>
+  <script defer src="js/game_flappy.js?v=150"></script>
+  <script defer src="js/game_nonla.js?v=150"></script>
+  <script defer src="js/game_memory.js?v=150"></script>
+  <script defer src="js/game_hide.js?v=150"></script>
+  <script defer src="js/game_banhmi.js?v=150"></script>
+  <script defer src="js/chinese.js?v=150"></script>
+  <script defer src="js/english.js?v=150"></script>
+  <script defer src="js/photos.js?v=150"></script>
+  <script defer src="js/journey.js?v=150"></script>
+  <script defer src="js/house.js?v=150"></script>
+  <script defer src="js/app.js?v=150"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>
 </html>

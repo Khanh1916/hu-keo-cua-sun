@@ -1763,7 +1763,7 @@ document.addEventListener("DOMContentLoaded", () => {
       mod: () => FlappyGame
     },
     nonla: {
-      title: "👒 Nón Lá L-N (Chữa Ngọng)",
+      title: "👒 Nón Lá L-N",
       overlayTitle: "Thử Xem Ngọng L - N Cỡ Nào! 👒",
       overlayDesc: `Đọc to chuẩn các câu thử thách <strong>L / N</strong> vào Micro (<em>cần mở trên Chrome/Edge & cho phép Micro</em>).<br />Nếu trình duyệt/tab xem thử chặn Mic, bấm <strong>Đổi sang Im lặng 🤫</strong> để chơi chọn chữ ngay!`,
       hint: "Phát âm dứt khoát âm L và N • Đọc đúng liên tiếp để lên Chuỗi x3, x5 🔥",
@@ -2105,7 +2105,8 @@ document.addEventListener("DOMContentLoaded", () => {
     onPauseState(isPaused) {
       const btn = document.getElementById("btnPauseNonla");
       if (btn) {
-        btn.textContent = isPaused ? "▶ Tiếp Tục" : "⏸ Tạm Dừng";
+        btn.textContent = isPaused ? "▶" : "⏸";
+        btn.setAttribute("aria-label", isPaused ? "Chơi tiếp" : "Tạm dừng");
         btn.className = isPaused ? "pixel-btn btn-pink btn-sm" : "pixel-btn btn-cream btn-sm";
       }
     }

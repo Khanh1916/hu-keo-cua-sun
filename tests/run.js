@@ -143,6 +143,18 @@ check("page can be pinch-zoomed, game canvases cannot", [
     !/min-width:\s*0/.test(rule(".lang-pill-btn")) && ".lang-pill-btn needs min-width: 0",
     /white-space:\s*nowrap/.test(rule(".fc-counter")) ? null : ".fc-counter must be nowrap (🧩 0/5 broke onto two lines)"]);
 }
+check("short phones: the game picture shrinks so the arrows and the two answers under it stay in view", (() => {
+  const rule = (sel) => (css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`)) || [])[1] || "";
+  const out = [];
+  if (!/min-height:\s*0/.test(rule(".arcade-stage"))) out.push(".arcade-stage needs min-height: 0 (else nothing in it can shrink)");
+  if (!/flex:\s*0 1 auto/.test(rule(".minigame-canvas-wrap")) || !/min-height:\s*\d+px/.test(rule(".minigame-canvas-wrap"))) out.push(".minigame-canvas-wrap must be the part that shrinks, down to a floor");
+  if (!/height:\s*100%/.test(rule("#miniGameCanvas")) || !/width:\s*auto/.test(rule("#miniGameCanvas"))) out.push("#miniGameCanvas must follow the frame's height and keep its shape");
+  // vh ignores the address bar of a phone browser: a window limited by vh alone runs off the visible screen
+  [".modal-card", ".modal-chinese"].forEach((s) => { if (!/max-height:\s*min\(\d+vh,\s*100%\)/.test(rule(s))) out.push(`${s}: max-height must also stay within the visible screen (100%)`); });
+  const box = html.slice(html.indexOf('id="nonlaControls"'), html.indexOf('id="mgTouchHint"'));
+  if (!(box.indexOf('id="nonlaQuietChoices"') < box.indexOf('id="nonlaHeardBox"') && box.indexOf('id="nonlaQuietChoices"') < box.indexOf('id="nonlaMicStatus"'))) out.push("Nón Lá: the two answers must come first under the picture");
+  return out;
+})());
 check("font cache survives activate", /k !== FONT_CACHE/.test(sw) ? null : "activate deletes FONT_CACHE");
 
 // ---------------------------------------------------------------------------------------------------------------
