@@ -1486,9 +1486,30 @@ Anh yêu em nhiều hơn anh nói.`,
       title: "Ảnh em treo trên tường",
       say: "Có tấm nào mới thì treo thêm cho anh với Bông ngắm ná."
     },
-    // Khánh's letter, the last page: { id: "letter_year_1", title, body, sign }, in his own words only. While it is null
-    // Ngọc sees neither the page nor a letter; once written it also joins her other letters (allLetters in js/app.js).
-    letter: null,
+    // Khánh's letter, the last page. Put together (2026-12-25, at his request) from his own letters to her; he should read it
+    // before the day. It also joins her other letters once the book has opened (allLetters in js/app.js).
+    letter: {
+      id: "letter_year_1",
+      title: "Gửi Cục ba rọi của anh",
+      body: `Ngọc ơi,
+
+Hôm nay là tròn một năm kể từ ngày đầu mình quen nhau rồi đấy.
+
+Hồi mới biết em, ngày nào của anh trôi qua cũng giống ngày nào. Rồi em xuất hiện, nhẹ nhàng thôi, nhưng từ đó mỗi ngày của anh có thêm một điều để mong.
+
+Ở cạnh em, anh có người thật sự lắng nghe anh. Em nhớ cả những chuyện nhỏ xíu anh kể từ lâu, nhiều chuyện chính anh còn quên, ngầu đấy.
+
+Cảm ơn em vì đã cho anh được nói chuyện với em mỗi ngày, được hiểu em thêm một chút. Anh chưa bao giờ coi đó là điều hiển nhiên đâu.
+
+Năm tới anh không muốn hứa nhiều, vì lời hứa thì lúc nào cũng nói được. Anh chỉ mong em cứ nhìn anh của bây giờ, từng ngày một. Được ở bên em, dù chỉ là những ngày bình thường nhất, cũng là điều anh mong mỏi đấy.
+
+Lúc nào em mệt, ấm ức hay thấy nhớ thì cứ gọi cho anh, sáng sớm hay đêm muộn đều được.
+
+Thôi thư dài rồi, anh tạm kết ở đây, hẹn em ở thư sau ná. Đọc xong thì cất đi nhé, đừng đọc to lên trước mặt anh, anh ngại lắm.
+
+Anh yêu em nhiều hơn anh nói.`,
+      sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
+    },
     letterFoot: "Thư này anh để chung với mấy thư trước, lúc nào muốn đọc lại cũng được.",
     close: "Gấp sổ lại",
     again: "📖 Muốn xem lại thì chạm vào dòng đếm ngày ở trên cùng ná, tới hết 17/02."
