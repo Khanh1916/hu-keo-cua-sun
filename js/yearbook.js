@@ -321,6 +321,13 @@ window.YearBook = (() => {
     byId("yearCount").textContent = cover ? "" : `${at + 1} / ${pages.length}`;
     byId("btnYearPrev").hidden = cover;
     byId("btnYearNext").textContent = cover ? `${p.open} ▶` : at === pages.length - 1 ? window.GAME_DATA.yearBook.close : "Trang sau ▶";
+    markMore(); // last: a title of two lines makes the page shorter
+  }
+
+  // Phones hide the scroll bar, so a page that goes on below its foot fades out there.
+  function markMore() {
+    const sheet = byId("yearPage");
+    sheet.classList.toggle("more", sheet.scrollHeight - sheet.scrollTop - sheet.clientHeight > 12);
   }
 
   // Swipes and arrow keys stop at both ends: only the last page's button closes the book.
@@ -354,6 +361,8 @@ window.YearBook = (() => {
     let from = null;
     byId("btnYearPrev").addEventListener("click", () => turnPage(-1));
     byId("btnYearNext").addEventListener("click", () => (at === pages.length - 1 ? onDone() : turnPage(1)));
+    sheet.addEventListener("scroll", markMore, { passive: true });
+    window.addEventListener("resize", markMore);
     sheet.addEventListener("touchstart", (e) => {
       from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
     }, { passive: true });

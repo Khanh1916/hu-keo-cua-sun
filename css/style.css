@@ -3717,6 +3717,12 @@ body {
   min-width: 170px;
 }
 
+/* more to read below (js/yearbook.js, markMore) */
+.year-page.more {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
+}
+
 /* the day counter in the header while it reopens the book */
 .year-link {
   padding: 8px 0;
