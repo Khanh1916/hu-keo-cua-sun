@@ -1499,13 +1499,13 @@ Lúc em đọc tới đây thì lá thư này đã nằm chờ em gần hai thá
 
 Kể em nghe chuyện này. Trong căn phòng của hai đứa, khó vẽ nhất là em. Bản đầu trông mặt em vuông vức, kính thì hết mỏng lại to, tới cảnh ôm nhau thì tay em dài ngoằng, buồn cười lắm. Anh sửa đi sửa lại, tóc cũng đổi mấy kiểu mới ra cái bím vắt bên vai. Chắc vẫn chưa xinh bằng em ngoài đời đâu, em châm chước cho anh ná.
 
-Còn cái anh Khánh trong phòng thì sướng thật. Em ghé lúc nào là nó được gặp em lúc ấy, được em ôm, đêm em sợ ma còn được cầm đèn pin đứng canh. Nhiều hôm anh ngồi ở Hà Nội mà ghen với nó đấy.
+Còn cái anh Khánh trong phòng thì sướng thật. Em ghé lúc nào là nó được gặp em lúc ấy, được em ôm, đêm em sợ ma còn được cầm đèn pin đứng canh. Nhiều hôm anh ở nhà mà ghen với nó đấy.
 
 Lúc viết những dòng này, anh không biết hôm nay em đang ở đâu, vui hay buồn, có bận lắm không. Anh chỉ biết là ngày này năm ngoái anh may thật. Bao nhiêu người lướt qua nhau trên mạng, vậy mà hai đứa mình lại dừng lại nói chuyện.
 
 Sang năm thứ hai, anh xin một việc thôi: bớt phải nhìn em qua màn hình. Anh muốn đi bộ cạnh em, nghe em kể chuyện linh tinh cả buổi, rồi hai đứa kiếm cái gì đó ăn, no thì về.
 
-Em mà cười được một cái lúc đọc tới đây là anh giấu thư không uổng rồi.
+Em mà cười được một cái lúc đọc tới đây là anh giấu thư không phí rồi.
 
 Mừng hai đứa mình tròn một tuổi ná.`,
       sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
