@@ -1488,28 +1488,26 @@ Anh yêu em nhiều hơn anh nói.`,
       title: "Ảnh em treo trên tường",
       say: "Có tấm nào mới thì treo thêm cho anh với Bông ngắm ná."
     },
-    // Khánh's letter, the last page. Put together (2026-12-25, at his request) from his own letters to her; he should read it
-    // before the day. It also joins her other letters once the book has opened (allLetters in js/app.js).
+    // Khánh's letter, the last page. Drafted for him (2026-12-25, at his request) with nothing repeated from the letters she
+    // already has; he approves it before it goes out. It also joins her other letters once the book has opened (allLetters in js/app.js).
     letter: {
       id: "letter_year_1",
-      title: "Gửi Cục ba rọi của anh",
+      title: "Thư giấu ở trang cuối",
       body: `Ngọc ơi,
 
-Hôm nay là tròn một năm kể từ ngày đầu mình quen nhau rồi đấy.
+Lúc em đọc tới đây thì lá thư này đã nằm chờ em gần hai tháng rồi đấy. Anh viết từ cuối tháng 12, xong giấu xuống trang cuối, sợ em tìm ra sớm thì mất vui.
 
-Hồi mới biết em, ngày nào của anh trôi qua cũng giống ngày nào. Rồi em xuất hiện, nhẹ nhàng thôi, nhưng từ đó mỗi ngày của anh có thêm một điều để mong.
+Kể em nghe chuyện này. Trong căn phòng của hai đứa, khó vẽ nhất là em. Bản đầu trông mặt em vuông vức, kính thì hết mỏng lại to, tới cảnh ôm nhau thì tay em dài ngoằng, buồn cười lắm. Anh sửa đi sửa lại, tóc cũng đổi mấy kiểu mới ra cái bím vắt bên vai. Chắc vẫn chưa xinh bằng em ngoài đời đâu, em châm chước cho anh ná.
 
-Ở cạnh em, anh có người thật sự lắng nghe anh. Em nhớ cả những chuyện nhỏ xíu anh kể từ lâu, nhiều chuyện chính anh còn quên, ngầu đấy.
+Còn cái anh Khánh trong phòng thì sướng thật. Em ghé lúc nào là nó được gặp em lúc ấy, được em ôm, đêm em sợ ma còn được cầm đèn pin đứng canh. Nhiều hôm anh ngồi ở Hà Nội mà ghen với nó đấy.
 
-Cảm ơn em vì đã cho anh được nói chuyện với em mỗi ngày, được hiểu em thêm một chút. Anh chưa bao giờ coi đó là điều hiển nhiên đâu.
+Lúc viết những dòng này, anh không biết hôm nay em đang ở đâu, vui hay buồn, có bận lắm không. Anh chỉ biết là ngày này năm ngoái anh may thật. Bao nhiêu người lướt qua nhau trên mạng, vậy mà hai đứa mình lại dừng lại nói chuyện.
 
-Năm tới anh không muốn hứa nhiều, vì lời hứa thì lúc nào cũng nói được. Anh chỉ mong em cứ nhìn anh của bây giờ, từng ngày một. Được ở bên em, dù chỉ là những ngày bình thường nhất, cũng là điều anh mong mỏi đấy.
+Sang năm thứ hai, anh xin một việc thôi: bớt phải nhìn em qua màn hình. Anh muốn đi bộ cạnh em, nghe em kể chuyện linh tinh cả buổi, rồi hai đứa kiếm cái gì đó ăn, no thì về.
 
-Lúc nào em mệt, ấm ức hay thấy nhớ thì cứ gọi cho anh, sáng sớm hay đêm muộn đều được.
+Em mà cười được một cái lúc đọc tới đây là anh giấu thư không uổng rồi.
 
-Thôi thư dài rồi, anh tạm kết ở đây, hẹn em ở thư sau ná. Đọc xong thì cất đi nhé, đừng đọc to lên trước mặt anh, anh ngại lắm.
-
-Anh yêu em nhiều hơn anh nói.`,
+Mừng hai đứa mình tròn một tuổi ná.`,
       sign: "Người chồng hờ của em,\nLâm Thanh Cao <3"
     },
     letterFoot: "Thư này anh để chung với mấy thư trước, lúc nào muốn đọc lại cũng được.",
