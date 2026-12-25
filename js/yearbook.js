@@ -1,5 +1,6 @@
 // "Một năm của hai đứa": the book for 11/02/2027, one year since GAME_DATA.anniversary. A few short pages made only from
-// what this device has already saved. The words live in GAME_DATA.yearBook; app.js decides when the book opens.
+// what this device has already saved, then Khánh's letter. The words live in GAME_DATA.yearBook; app.js decides when the book
+// opens and keeps the letter in Thư Bí Mật afterwards.
 // It never saves, pays or sends anything, and everything Ngọc typed goes in through textContent.
 window.YearBook = (() => {
   "use strict";
@@ -65,14 +66,25 @@ window.YearBook = (() => {
       ["numbers", numbersPage(state, copy.numbers)],
       ["moments", momentsPage(state, copy.moments, data.moments)],
       ["answers", answersPage(state, copy.answers, data.dailyQuestions)],
-      ["photos", photosPage(photos)]
+      ["photos", photosPage(photos)],
+      ["letter", copy.letter && copy.letter.body ? { foot: copy.letterFoot } : null]
     ].filter(([, page]) => page).map(([kind, page]) => ({ kind, ...copy[kind], ...page }));
     return pages.length ? [{ kind: "cover", ...copy.cover }, ...pages] : [];
   }
 
-  // Made-up data for Khánh's preview (it says so itself): "nhieu" fills every page, "it" is a save of a few days,
-  // anything else is a brand-new save.
-  function sample(kind, data = window.GAME_DATA) {
+  // What Khánh's preview shows: made-up data (it says so itself), or this device's own when no kind is given. The letter he
+  // has not written yet gets a page that only a preview has, so he sees where it will go.
+  function preview(kind, own, data = window.GAME_DATA) {
+    const letter = data.yearBook.letter || {
+      title: "Thư của Khánh",
+      body: "Trang này đang chờ thư của Khánh.\n\nKhi chưa có thư, Ngọc không thấy trang này. Máy trống mà chưa có thư thì sổ không mở.",
+      sign: ""
+    };
+    return { ...(kind ? sample(kind, data) : own), data: { ...data, yearBook: { ...data.yearBook, letter } } };
+  }
+
+  // "nhieu" fills every page, "it" is a save of a few days, anything else is a brand-new save.
+  function sample(kind, data) {
     const ask = data.yearBook.answers.questions;
     const note = "Chữ mẫu, câu em viết hôm đó sẽ nằm ở đây.";
     if (kind === "nhieu") {
@@ -244,6 +256,7 @@ window.YearBook = (() => {
   let at = 0;
   let look = {};
   let onDone = () => {};
+  let onPage = () => {};
   let paint = null; // redraws the current page's picture
   let timer = 0;
 
@@ -300,6 +313,10 @@ window.YearBook = (() => {
         return el("figure", "", img, el("figcaption", "", photo.caption));
       })),
       say(p.say)
+    ],
+    letter: (p) => [
+      el("div", "year-letter", el("p", "letter-body", p.body), el("p", "letter-sign", p.sign)),
+      el("p", "year-foot", p.foot)
     ]
   };
 
@@ -321,7 +338,8 @@ window.YearBook = (() => {
     byId("yearCount").textContent = cover ? "" : `${at + 1} / ${pages.length}`;
     byId("btnYearPrev").hidden = cover;
     byId("btnYearNext").textContent = cover ? `${p.open} ▶` : at === pages.length - 1 ? window.GAME_DATA.yearBook.close : "Trang sau ▶";
-    markMore(); // last: a title of two lines makes the page shorter
+    markMore(); // after the title: one of two lines makes the page shorter
+    onPage(p);
   }
 
   // Phones hide the scroll bar, so a page that goes on below its foot fades out there.
@@ -343,6 +361,7 @@ window.YearBook = (() => {
     at = 0;
     look = options.look || {};
     onDone = options.onDone || (() => {});
+    onPage = options.onPage || (() => {});
     show(0);
     byId("yearBook").focus({ preventScroll: true });
     clearInterval(timer);
@@ -381,5 +400,5 @@ window.YearBook = (() => {
     });
   }
 
-  return { build, sample, init, open, stop };
+  return { build, preview, init, open, stop };
 })();

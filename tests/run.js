@@ -691,13 +691,15 @@ check("Một năm của hai đứa: every page comes from the save, a page witho
   const allMoments = data.moments.map((m) => m.id);
   const ask = data.yearBook.answers.questions;
   const answers = { "2026-12-18": { q: ask[1], text: "  hôm đó  " }, "2027-01-20": { q: ask[0], text: "hai đứa ơi" }, "2027-01-25": { q: ask[2], text: "hiền" }, "2027-02-01": { q: ask[3], text: "một ngày" } };
-  const build = (state, photos = []) => yearBook.build({ ...defaults, ...state }, photos);
+  // the pages of the save are checked without the letter, whether Khánh has written it by now or not
+  const withLetter = (letter) => ({ ...data, yearBook: { ...data.yearBook, letter } });
+  const build = (state, photos = [], letter = null) => yearBook.build({ ...defaults, ...state }, photos, withLetter(letter));
   const kinds = (pages) => pages.map((p) => p.kind).join(" ");
   const expect = (name, pages, want) => { if (kinds(pages) !== want) out.push(`${name}: pages "${kinds(pages)}", want "${want}"`); };
 
   // nothing saved yet (today already counts as a visit): no book at all, not a cover on its own
   expect("brand-new save", build({ visitDays: 1 }), "");
-  expect("empty object", yearBook.build({}), "");
+  expect("empty object", yearBook.build({}, [], withLetter(null)), "");
   // one kind of data at a time
   expect("two visits", build({ visitDays: 2 }), "cover numbers");
   expect("one record, nothing else", build({ visitDays: 1, bestHide: 40 }), "cover numbers");
@@ -729,9 +731,19 @@ check("Một năm của hai đứa: every page comes from the save, a page witho
   const one = build({ dailyAnswers: { "2027-01-20": { q: ask[0], text: long }, "2027-01-25": { q: ask[2], text: long } } })[1];
   if (one.items.length !== 1 || one.items[0].text !== long) out.push(`a long answer: ${one.items.length} shown, ${one.items[0].text.length} of ${long.length} characters`);
 
-  // the three previews
-  expect("preview trong", yearBook.build(yearBook.sample("trong").state), "");
-  expect("preview it", yearBook.build(yearBook.sample("it").state), "cover numbers moments answers");
+  // Khánh's letter is the last page once it is written, and enough on its own; without a text there is no such page
+  const letter = { id: "letter_year_1", title: "Thư", body: "Chữ của Khánh", sign: "Khánh" };
+  expect("new save, letter written", build({ visitDays: 1 }, [], letter), "cover letter");
+  expect("full save, letter written", build(full, [photo(1)], letter), "cover numbers moments answers photos letter");
+  expect("letter without a text", build({ visitDays: 1 }, [], { ...letter, body: "" }), "");
+
+  // previews ("nhieu" draws its photos, so it is tested in tests/browser.html): the missing letter leaves a marked page
+  const preview = (kind, given, own) => { const p = yearBook.preview(kind, own, withLetter(given)); return yearBook.build(p.state, p.photos, p.data); };
+  expect("preview trong", preview("trong", null), "cover letter");
+  expect("preview it", preview("it", null), "cover numbers moments answers letter");
+  expect("preview of this device", preview(undefined, null, { state: full, photos: [photo(1)] }), "cover numbers moments answers photos letter");
+  if (!/đang chờ thư/.test(preview("trong", null)[1].body)) out.push("the preview does not say that the letter is missing");
+  if (preview("trong", letter)[1].body !== letter.body) out.push("the preview hides the real letter");
   return out;
 })());
 check("Một năm của hai đứa: the words match the data, only kind questions, nothing saved, paid or sent", (() => {
@@ -751,6 +763,10 @@ check("Một năm của hai đứa: the words match the data, only kind question
     if (!text) out.push(`question ${q} does not exist`);
     else if (/mệt|buồn(?! cười)|dỗ| lo |khó chịu|giận/i.test(text)) out.push(`question ${q} can bring back a bad day: ${text}`);
   });
+  if (copy.letter !== null) {
+    ["id", "title", "body", "sign"].forEach((f) => { if (typeof copy.letter[f] !== "string" || !copy.letter[f].trim()) out.push(`the letter has no ${f}`); });
+    if (data.secretLetters.some((l) => l.id === copy.letter.id)) out.push(`the letter shares its id with ${copy.letter.id}`);
+  }
   const src = read("js/yearbook.js");
   if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(src)) out.push("yearbook.js builds HTML from strings (answers and captions are user text)");
   if (/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/.test(src)) out.push("yearbook.js talks to the network");
@@ -758,6 +774,26 @@ check("Một năm của hai đứa: the words match the data, only kind question
   if (/saveState|addRewards|state\.\w+ =/.test(extractFunction(app, "openYearBook"))) out.push("opening the book saves or pays something");
   if (!/if \(id === "modalYear"\) YearBook\.stop\(\)/.test(extractFunction(app, "closeModal"))) out.push("closing the book does not stop its picture");
   if (!/if \(bd\.id === "modalYear"\) return;/.test(app)) out.push("a stray tap beside the book closes it");
+  return out;
+})());
+check("Một năm của hai đứa: Khánh's letter stays in Thư Bí Mật, not listed before the book has opened or its week is over", (() => {
+  const out = [];
+  const letter = { id: "letter_year_1", title: "Thư", body: "Chữ của Khánh", sign: "Khánh" };
+  const lists = ({ phase, opened, read = [], written = letter }) => {
+    const src = ["allLetters", "isLetterUnlocked", "getUnreadUnlockedLetters"].map((fn) => extractFunction(app, fn)).join("; ");
+    // eslint-disable-next-line no-new-func
+    return Function("window", "DATA", "state", `${src}; return { all: allLetters(), unread: getUnreadUnlockedLetters() };`)(
+      { SpecialDays: { firstYear: () => phase } }, { secretLetters: [{ id: "letter_1", unlockLevel: 1 }], yearBook: { letter: written } },
+      { level: 1, yearBookOpened: opened, readLetters: ["letter_1", ...read] });
+  };
+  [["before", false, false], ["open", false, false], ["open", true, true], ["after", false, true], ["after", true, true]].forEach(([phase, opened, want]) => {
+    const { all, unread } = lists({ phase, opened });
+    if (all.includes(letter) !== want || unread.includes(letter) !== want) out.push(`${phase}, book ${opened ? "opened" : "not opened"}: listed ${all.includes(letter)}, unread ${unread.includes(letter)}, want ${want}`);
+  });
+  if (lists({ phase: "open", opened: true, read: [letter.id] }).unread.length) out.push("read in the book, still unread in Thư Bí Mật");
+  if (lists({ phase: "after", opened: true, written: null }).all.length !== 1) out.push("a letter that is not written is listed");
+  if ((app.match(/DATA\.secretLetters/g) || []).length !== (extractFunction(app, "allLetters").match(/DATA\.secretLetters/g) || []).length) out.push("app.js lists letters without allLetters()");
+  if (!/page\.kind === "letter" && !preview\) markLetterRead\(page\.id\)/.test(extractFunction(app, "openYearBook"))) out.push("reaching the letter in the book does not mark it read, or a preview does");
   return out;
 })());
 check("Một năm của hai đứa: opens by itself once, in 11–17/02/2027 only, after the greeting", (() => {

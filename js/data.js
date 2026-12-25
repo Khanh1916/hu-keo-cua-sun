@@ -1486,6 +1486,10 @@ Anh yêu em nhiều hơn anh nói.`,
       title: "Ảnh em treo trên tường",
       say: "Có tấm nào mới thì treo thêm cho anh với Bông ngắm ná."
     },
+    // Khánh's letter, the last page: { id: "letter_year_1", title, body, sign }, in his own words only. While it is null
+    // Ngọc sees neither the page nor a letter; once written it also stays in Thư Bí Mật (allLetters in js/app.js).
+    letter: null,
+    letterFoot: "Thư này vẫn ở trong Thư Bí Mật, lúc nào muốn đọc lại cũng được.",
     close: "Gấp sổ lại",
     again: "📖 Muốn xem lại thì chạm vào dòng đếm ngày ở trên cùng ná, tới hết 17/02."
   }

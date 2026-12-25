@@ -322,8 +322,23 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
+  // The one-year book's letter stays in Thư Bí Mật. Before the book has opened it is not listed at all, not even with a 🔒;
+  // if she never opens the app that week it turns up there afterwards, unread.
+  function allLetters() {
+    const letter = DATA.yearBook.letter;
+    const out = letter && letter.body && (state.yearBookOpened || window.SpecialDays.firstYear() === "after");
+    return out ? [...DATA.secretLetters, letter] : DATA.secretLetters;
+  }
+
+  function markLetterRead(id) {
+    if (state.readLetters.includes(id)) return;
+    state.readLetters.push(id);
+    saveState();
+    renderHUD();
+  }
+
   function getUnreadUnlockedLetters() {
-    return DATA.secretLetters.filter((l) => isLetterUnlocked(l) && !state.readLetters.includes(l.id));
+    return allLetters().filter((l) => isLetterUnlocked(l) && !state.readLetters.includes(l.id));
   }
 
   let letterNoticeDismissed = false;
@@ -550,11 +565,17 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // The one-year book (js/yearbook.js). Returns false, opening nothing, when there is nothing to put in it.
-  function openYearBook(from = state, photos = PhotoWall.list()) {
-    const pages = YearBook.build(from, photos);
+  // preview = { state, photos, data } to show instead of the real ones (previewYearBook).
+  function openYearBook(preview) {
+    const from = preview ? preview.state : state;
+    const pages = preview ? YearBook.build(from, preview.photos, preview.data) : YearBook.build(from, PhotoWall.list());
     if (!pages.length) return false;
     openModal("modalYear");
-    YearBook.open(pages, { look: from.wornOutfits, onDone: () => closeModal("modalYear") });
+    YearBook.open(pages, {
+      look: from.wornOutfits,
+      onDone: () => closeModal("modalYear"),
+      onPage: (page) => { if (page.kind === "letter" && !preview) markLetterRead(page.id); }
+    });
     return true;
   }
 
@@ -582,9 +603,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // For Khánh: see the book on any day. previewYearBook() in the console, or #mot-nam at the end of the address (handy on a
   // phone), shows this device's own data; "nhieu", "it" and "trong" (#mot-nam=it) show made-up data. Nothing is saved.
   window.previewYearBook = (kind) => whenPhotosRead(() => {
-    const made = kind && YearBook.sample(kind);
-    const opened = made ? openYearBook(made.state, made.photos) : openYearBook();
-    if (!opened) showToast("📖 Chưa có gì để đưa vào sổ, nên hôm đó sổ sẽ không mở.", 5000);
+    openYearBook(YearBook.preview(kind, { state, photos: PhotoWall.list() }));
   });
 
   function previewYearBookFromAddress() {
@@ -1050,12 +1069,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function openLetterReader(letter) {
     if (!letter) return;
     AudioManager.playNote();
-
-    if (!state.readLetters.includes(letter.id)) {
-      state.readLetters.push(letter.id);
-      saveState();
-      renderHUD();
-    }
+    markLetterRead(letter.id);
 
     document.getElementById("letterReaderTitle").textContent = letter.title;
     document.getElementById("letterReaderBody").textContent = letter.body;
@@ -1074,8 +1088,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Float unread unlocked letters to the top so new mail is visible right away.
     const ordered = [
-      ...DATA.secretLetters.filter((l) => isLetterUnlocked(l) && !state.readLetters.includes(l.id)),
-      ...DATA.secretLetters.filter((l) => !isLetterUnlocked(l) || state.readLetters.includes(l.id))
+      ...allLetters().filter((l) => isLetterUnlocked(l) && !state.readLetters.includes(l.id)),
+      ...allLetters().filter((l) => !isLetterUnlocked(l) || state.readLetters.includes(l.id))
     ];
 
     ordered.forEach((letter) => {
@@ -1120,7 +1134,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     listEl.querySelectorAll("[data-read]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        openLetterReader(DATA.secretLetters.find((l) => l.id === btn.dataset.read));
+        openLetterReader(allLetters().find((l) => l.id === btn.dataset.read));
       });
     });
   }
