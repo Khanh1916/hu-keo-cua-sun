@@ -136,51 +136,28 @@ body {
 
 /* HUD Header */
 .hud-header {
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   background: linear-gradient(180deg, #fffdf9 0%, #fff4f7 100%);
 }
 
 .hud-top-row {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.brand-area {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.game-title {
-  display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.game-title h1 {
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  line-height: 1.1;
-  color: var(--ink);
-  letter-spacing: 0.3px;
-}
-
-.candy-badge {
-  font-size: 18px;
+  gap: 8px;
 }
 
 .love-counter {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ink-soft);
+  gap: 3px 6px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
 }
 
 .pulse-heart {
@@ -194,23 +171,13 @@ body {
   50% { transform: scale(1.22); }
 }
 
-.route-tag {
-  background: var(--pink-soft);
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
-  padding: 0 6px;
-  font-family: var(--font-pixel);
-  font-size: 11px;
-  color: var(--ink);
-}
-
 .meet-tag {
   background: #fff3c4;
   border: 1.5px solid var(--ink);
   border-radius: 6px;
   padding: 0 6px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
   color: var(--ink);
 }
 
@@ -230,8 +197,8 @@ body {
 
 .hud-stats-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .stat-pill {
@@ -248,18 +215,20 @@ body {
 
 .level-pill {
   flex: 1;
+  min-width: 0;
 }
 
 .stat-label {
-  font-family: var(--font-pixel);
-  color: var(--pink-accent);
-  font-size: 14px;
+  color: var(--pink-hot);
   white-space: nowrap;
 }
 
+/* the exact points sit on the bar itself */
 .xp-bar-wrap {
+  position: relative;
   flex: 1;
-  height: 10px;
+  min-width: 0;
+  height: 17px;
   background: var(--cream-dark);
   border: 1.5px solid var(--ink);
   border-radius: 6px;
@@ -268,20 +237,22 @@ body {
 
 .xp-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f7a6c2 0%, #e46b94 100%);
+  background: linear-gradient(90deg, #fbd0e0 0%, #f7a6c2 100%);
   transition: width 0.3s ease;
 }
 
 .xp-text {
-  font-family: var(--font-pixel);
-  font-size: 12px;
-  color: var(--ink-soft);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  line-height: 1;
 }
 
 .candy-pill {
   background: #fff4d8;
-  font-family: var(--font-pixel);
-  font-size: 15px;
+  font-size: 14px;
   justify-content: center;
 }
 
@@ -611,6 +582,12 @@ body {
 
 .today-chip.ready {
   background: var(--gold-soft);
+}
+
+@media (max-width: 359px) {
+  .chip-word {
+    display: none;
+  }
 }
 
 /* Modals */

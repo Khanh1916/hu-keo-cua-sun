@@ -520,7 +520,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function meetCountdownLabel(days) {
     if (days === 0) return "💕 Hôm nay gặp nhau!";
     if (days === 1) return "📅 Mai gặp nhau rồi!";
-    return `📅 Còn ${days} ngày gặp nhau`;
+    return `📅 ${days} ngày nữa gặp`;
   }
 
   // Meeting day: Khánh greets once (no candy — the date is player-set, so it must not become a reward door).
@@ -636,8 +636,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderHUD() {
     const days = getDaysTogether();
     const ms = getMilestone();
-    document.getElementById("daysTogetherText").textContent = `${ms && ms.kind === "days" ? "🎉 " : ""}Ngày thứ ${days} bên nhau`;
     const meetDays = getMeetDays();
+    // one line even on a phone: the longer wording only while no meeting date shares it
+    document.getElementById("daysTogetherText").textContent = `${ms && ms.kind === "days" ? "🎉 " : ""}Ngày thứ ${days}${meetDays === null ? " bên nhau" : ""}`;
     const meetEl = document.getElementById("meetCountdownText");
     meetEl.classList.toggle("hidden", meetDays === null);
     if (meetDays !== null) meetEl.textContent = meetCountdownLabel(meetDays);

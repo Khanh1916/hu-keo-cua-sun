@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=151" />
+  <link rel="stylesheet" href="css/style.css?v=152" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -42,17 +42,11 @@
     <!-- Top HUD -->
     <header class="hud-header pixel-box">
       <div class="hud-top-row">
-        <div class="brand-area">
-          <div class="game-title">
-            <span class="candy-badge" aria-hidden="true">🍬</span>
-            <h1>Hũ Kẹo Của Sún</h1>
-          </div>
-          <div class="love-counter" id="loveCounter">
-            <span class="pulse-heart">♥</span>
-            <span id="daysTogetherText">Ngày thứ 1 bên nhau</span>
-            <span class="route-tag">HN ↔ HP</span>
-            <span class="meet-tag hidden" id="meetCountdownText"></span>
-          </div>
+        <h1 class="sr-only">Hũ Kẹo Của Sún</h1>
+        <div class="love-counter" id="loveCounter">
+          <span class="pulse-heart" aria-hidden="true">♥</span>
+          <span id="daysTogetherText">Ngày thứ 1 bên nhau</span>
+          <span class="meet-tag hidden" id="meetCountdownText"></span>
         </div>
         <div class="hud-controls">
           <button id="btnAudio" class="icon-btn pixel-btn" title="Bật/tắt nhạc & âm thanh" aria-label="Bật tắt âm thanh">
@@ -65,15 +59,15 @@
       </div>
 
       <div class="hud-stats-row">
-        <div class="stat-pill level-pill">
+        <div class="stat-pill level-pill" title="Độ thân mật">
           <span class="stat-label" id="levelBadge">Cấp 1</span>
-          <div class="xp-bar-wrap" title="Độ thân mật">
+          <div class="xp-bar-wrap">
             <div class="xp-bar-fill" id="xpBarFill" style="width: 0%"></div>
+            <span class="xp-text" id="xpText">0/50</span>
           </div>
-          <span class="xp-text" id="xpText">0/50</span>
         </div>
 
-        <button class="stat-pill today-chip" id="navQuests"><span aria-hidden="true">📋</span> <span id="todayChipText">0/3</span></button>
+        <button class="stat-pill today-chip" id="navQuests"><span aria-hidden="true">📋</span> <span class="chip-word">Hôm nay</span> <span id="todayChipText">0/3</span></button>
 
         <div class="stat-pill candy-pill" title="Hũ kẹo ngọt">
           <span>🍬</span>
@@ -626,25 +620,25 @@
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=151"></script>
-  <script defer src="js/lunar.js?v=151"></script>
-  <script defer src="js/weather.js?v=151"></script>
-  <script defer src="js/audio.js?v=151"></script>
-  <script defer src="js/sprites.js?v=151"></script>
-  <script defer src="js/room.js?v=151"></script>
-  <script defer src="js/minigame.js?v=151"></script>
-  <script defer src="js/game_crossing.js?v=151"></script>
-  <script defer src="js/game_flappy.js?v=151"></script>
-  <script defer src="js/game_nonla.js?v=151"></script>
-  <script defer src="js/game_memory.js?v=151"></script>
-  <script defer src="js/game_hide.js?v=151"></script>
-  <script defer src="js/game_banhmi.js?v=151"></script>
-  <script defer src="js/chinese.js?v=151"></script>
-  <script defer src="js/english.js?v=151"></script>
-  <script defer src="js/photos.js?v=151"></script>
-  <script defer src="js/journey.js?v=151"></script>
-  <script defer src="js/house.js?v=151"></script>
-  <script defer src="js/app.js?v=151"></script>
+  <script defer src="js/data.js?v=152"></script>
+  <script defer src="js/lunar.js?v=152"></script>
+  <script defer src="js/weather.js?v=152"></script>
+  <script defer src="js/audio.js?v=152"></script>
+  <script defer src="js/sprites.js?v=152"></script>
+  <script defer src="js/room.js?v=152"></script>
+  <script defer src="js/minigame.js?v=152"></script>
+  <script defer src="js/game_crossing.js?v=152"></script>
+  <script defer src="js/game_flappy.js?v=152"></script>
+  <script defer src="js/game_nonla.js?v=152"></script>
+  <script defer src="js/game_memory.js?v=152"></script>
+  <script defer src="js/game_hide.js?v=152"></script>
+  <script defer src="js/game_banhmi.js?v=152"></script>
+  <script defer src="js/chinese.js?v=152"></script>
+  <script defer src="js/english.js?v=152"></script>
+  <script defer src="js/photos.js?v=152"></script>
+  <script defer src="js/journey.js?v=152"></script>
+  <script defer src="js/house.js?v=152"></script>
+  <script defer src="js/app.js?v=152"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>
 </html>
