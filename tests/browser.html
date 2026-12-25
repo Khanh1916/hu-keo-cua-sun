@@ -466,6 +466,9 @@
       await sleep(100);
       if (!visible($("modalNotes")) || !visible($("panelLetters"))) problems.push("the letters did not open from the notice");
       if (!doc.querySelector("#letterList .letter-row.unread")) problems.push("unread letter row not highlighted");
+      const heads = [...doc.querySelectorAll("#letterList .letter-group")].map((h) => h.textContent).join();
+      if (heads !== "Thư anh gửi em,Thư mở dần") problems.push(`letter groups: ${heads}`);
+      if (doc.querySelectorAll("#letterList .letter-row").length !== w.GAME_DATA.secretLetters.length) problems.push("a letter is missing from the list");
       // read all of them but letter_6 (new letters join over time)
       const others = () => [...doc.querySelectorAll("#letterList .letter-row.unread [data-read]")].filter((b) => b.dataset.read !== "letter_6");
       if (!others().some((b) => b.dataset.read === "letter_1")) problems.push("letter_1 button missing");

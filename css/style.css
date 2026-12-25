@@ -1460,6 +1460,18 @@ body {
 }
 
 /* Secret Letters */
+.letter-group {
+  font-size: 14px;
+}
+
+.letter-group:not(:first-child) {
+  margin-top: 8px;
+}
+
+.letter-row > button {
+  flex: none;
+}
+
 .letter-row.unread {
   background: #fff1f6;
   border-color: var(--pink-accent);

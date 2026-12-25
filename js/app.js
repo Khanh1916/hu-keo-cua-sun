@@ -1117,50 +1117,52 @@ document.addEventListener("DOMContentLoaded", () => {
     readerEl.classList.add("hidden");
     listEl.innerHTML = "";
 
-    // Float unread unlocked letters to the top so new mail is visible right away.
-    const ordered = [
-      ...allLetters().filter((l) => isLetterUnlocked(l) && !state.readLetters.includes(l.id)),
-      ...allLetters().filter((l) => !isLetterUnlocked(l) || state.readLetters.includes(l.id))
+    const isNew = (l) => isLetterUnlocked(l) && !state.readLetters.includes(l.id);
+    // letters with a date were sent on that day (newest first), the others open one by one; new mail on top of its group
+    const all = allLetters();
+    const groups = [
+      ["Thư anh gửi em", all.filter((l) => l.sent).reverse()],
+      ["Thư mở dần", all.filter((l) => !l.sent)]
     ];
 
-    ordered.forEach((letter) => {
-      const unlocked = isLetterUnlocked(letter);
-      const isRead = state.readLetters.includes(letter.id);
+    groups.forEach(([name, letters]) => {
+      const head = document.createElement("h3");
+      head.className = "letter-group";
+      head.textContent = name;
+      listEl.appendChild(head);
 
-      let statusDesc = "";
-      if (unlocked) {
-        statusDesc = isRead ? "Đã đọc • Bấm để xem lại" : "Mới mở khóa! Chưa đọc";
-      } else {
+      [...letters.filter(isNew), ...letters.filter((l) => !isNew(l))].forEach((letter) => {
+        const unlocked = isLetterUnlocked(letter);
+        const fresh = isNew(letter);
+
         const parts = [];
-        if (state.level < letter.unlockLevel) {
-          parts.push(`Cấp ${state.level}/${letter.unlockLevel}`);
+        if (letter.sent) parts.push(`Gửi ngày ${letter.sent}`);
+        if (fresh) parts.push("em chưa đọc");
+        else if (unlocked && !letter.sent) parts.push("Đã đọc");
+        if (!unlocked) {
+          if (state.level < letter.unlockLevel) parts.push(`Cấp ${state.level}/${letter.unlockLevel}`);
+          if (letter.reqHugs && (state.hugCount || 0) < letter.reqHugs) parts.push(`ôm ${state.hugCount || 0}/${letter.reqHugs}`);
+          if (letter.reqDecor && (state.ownedDecor || []).length < letter.reqDecor && state.level < 22) {
+            parts.push(`đồ trang trí ${(state.ownedDecor || []).length}/${letter.reqDecor}`);
+          }
+          if (letter.reqJars && (state.jarReads || 0) < letter.reqJars) parts.push(`mở lọ ${state.jarReads || 0}/${letter.reqJars}`);
         }
-        if (letter.reqHugs && (state.hugCount || 0) < letter.reqHugs) {
-          parts.push(`Ôm ${state.hugCount || 0}/${letter.reqHugs}`);
-        }
-        if (letter.reqDecor && (state.ownedDecor || []).length < letter.reqDecor && state.level < 22) {
-          parts.push(`Đồ phòng ${(state.ownedDecor || []).length}/${letter.reqDecor}`);
-        }
-        if (letter.reqJars && (state.jarReads || 0) < letter.reqJars) {
-          parts.push(`Mở lọ ${state.jarReads || 0}/${letter.reqJars}`);
-        }
-        const progStr = parts.length > 0 ? ` [Tiến độ: ${parts.join(" • ")}]` : "";
-        statusDesc = `${letter.unlockDesc}${progStr}`;
-      }
+        const status = parts.join(", ");
 
-      const row = document.createElement("div");
-      row.className = `letter-row ${unlocked ? (isRead ? "" : "unread") : "locked"}`.trim();
-      row.innerHTML = `
+        const row = document.createElement("div");
+        row.className = `letter-row ${unlocked ? (fresh ? "unread" : "") : "locked"}`.trim();
+        row.innerHTML = `
         <div class="item-left">
-          <span class="item-emoji">${unlocked ? (isRead ? "📖" : "💌") : "🔒"}</span>
+          <span class="item-emoji">${unlocked ? (fresh ? "💌" : "📖") : "🔒"}</span>
           <div class="item-meta">
             <span class="item-title">${letter.title}</span>
-            <span class="item-desc">${statusDesc}</span>
+            <span class="item-desc">${status[0].toUpperCase()}${status.slice(1)}</span>
           </div>
         </div>
-        ${unlocked ? `<button class="pixel-btn btn-pink btn-sm" data-read="${letter.id}">Đọc thư</button>` : ""}
+        ${unlocked ? `<button class="pixel-btn btn-pink btn-sm" data-read="${letter.id}">${fresh ? "Đọc thư" : "Đọc lại"}</button>` : ""}
       `;
-      listEl.appendChild(row);
+        listEl.appendChild(row);
+      });
     });
 
     listEl.querySelectorAll("[data-read]").forEach((btn) => {

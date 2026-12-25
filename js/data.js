@@ -1041,7 +1041,8 @@ Cảm ơn em đã đến, để anh có người mà nhớ mỗi ngày. Anh khô
     },
     {
       id: "letter_6",
-      title: "Thư 6: Em có đang ổn đấy chứ?",
+      title: "Em có đang ổn đấy chứ?",
+      sent: "28/11/2026",
       unlockLevel: 1,
       unlockDesc: "Mở sẵn để gửi lời hỏi thăm tới em",
       body: `Em thân mến,
@@ -1053,7 +1054,8 @@ Anh ở đây vẫn hay nghĩ tới em, không biết bây giờ em còn nhớ a
     },
     {
       id: "letter_7",
-      title: "Thư 7: Gửi em, người anh luôn nghĩ về",
+      title: "Gửi em, người anh luôn nghĩ về",
+      sent: "24/12/2026",
       unlockLevel: 1,
       unlockDesc: "Mở sẵn để gửi tới em những ngày này",
       body: `Gửi em Ngọc, người anh luôn nghĩ về,
