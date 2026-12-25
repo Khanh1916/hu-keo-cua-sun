@@ -718,6 +718,162 @@ check("photo wall: on-device only, safe captions, hung in the room", (() => {
   if (!/onInteractFn\("photos"\)/.test(room) || !/PhotoWall\.open\(\)/.test(app)) out.push("tapping the photo string does nothing");
   return out;
 })());
+const yearBook = (() => {
+  const win = { GAME_DATA: data };
+  // eslint-disable-next-line no-new-func
+  Function("window", read("js/yearbook.js"))(win); // no DOM needed: only the open book touches it
+  return win.YearBook;
+})();
+check("Một năm của hai đứa: every page comes from the save, a page without data is left out, never a zero", (() => {
+  const out = [];
+  const defaults = extractLiteral(app, "const DEFAULT_STATE =");
+  const photo = (i) => ({ id: `p${i}`, image: "data:,", caption: i % 2 ? `ghi chú ${i}` : "", createdAt: Date.UTC(2027, 0, i, 5) });
+  const allMoments = data.moments.map((m) => m.id);
+  const ask = data.yearBook.answers.questions;
+  const answers = { "2026-12-18": { q: ask[1], text: "  hôm đó  " }, "2027-01-20": { q: ask[0], text: "hai đứa ơi" }, "2027-01-25": { q: ask[2], text: "hiền" }, "2027-02-01": { q: ask[3], text: "một ngày" } };
+  // the pages of the save are checked without the letter, whether Khánh has written it by now or not
+  const withLetter = (letter) => ({ ...data, yearBook: { ...data.yearBook, letter } });
+  const build = (state, photos = [], letter = null) => yearBook.build({ ...defaults, visitDays: 2, ...state }, photos, withLetter(letter));
+  const kinds = (pages) => pages.map((p) => p.kind).join(" ");
+  const expect = (name, pages, want) => { if (kinds(pages) !== want) out.push(`${name}: pages "${kinds(pages)}", want "${want}"`); };
+
+  // the first day on a phone: no book at all, not a cover on its own nor a page of what has just happened
+  expect("brand-new save", build({ visitDays: 1 }), "");
+  expect("first day, a few things done", build({ visitDays: 1, hugCount: 2, bestHide: 40, seenMoments: ["hug"], dailyAnswers: { "2027-02-11": answers["2027-01-25"] } }, [photo(1)]), "");
+  expect("empty object", yearBook.build({}, [], withLetter(null)), "");
+  // one kind of data at a time
+  expect("two visits", build({}), "cover numbers");
+  expect("one moment", build({ seenMoments: ["hug"] }), "cover numbers moments");
+  expect("one answer", build({ dailyAnswers: { "2027-01-25": answers["2027-01-25"] } }), "cover numbers answers");
+  expect("one photo", build({}, [photo(1)]), "cover numbers photos");
+  const [, few] = build({ bestHide: 40 });
+  if (few.counts.map((c) => c.n).join() !== "2" || few.bests.map((b) => b.n).join() !== "40") out.push(`two visits and a record: ${JSON.stringify(few)}`);
+  // everything
+  const full = { visitDays: 78, hugCount: 128, petCount: 96, bestScore: 320, bestHide: 75, seenMoments: allMoments, dailyAnswers: answers };
+  const pages = build(full, [1, 2, 3, 4, 5, 6].map(photo));
+  expect("full save", pages, "cover numbers moments answers photos");
+  const [, numbers, moments, said, photos] = pages;
+  if (numbers.counts.map((c) => c.n).join() !== "78,128,96") out.push(`counts: ${numbers.counts.map((c) => c.n)}`);
+  if (numbers.bests.map((b) => b.n).join() !== "320,75") out.push(`records shown: ${numbers.bests.map((b) => b.n)}`);
+  if (moments.items.length !== 6 || new Set(moments.items.map((m) => m.group)).size !== 6) out.push(`moments: ${moments.items.map((m) => m.id)}, want 6 from 6 groups`);
+  if (!moments.lead.includes(` ${allMoments.length} `)) out.push(`moments lead: ${moments.lead}`);
+  if (said.items.map((a) => a.text).join("|") !== "hai đứa ơi|hôm đó|hiền") out.push(`answers: ${JSON.stringify(said.items)}`);
+  if (!said.items[0].asked.startsWith(`20/1 · ${data.dailyQuestions[ask[0]]}`)) out.push(`answer heading: ${said.items[0].asked}`);
+  if (photos.items.length !== 3 || photos.items.some((p) => !p.caption)) out.push(`photos: ${JSON.stringify(photos.items)}`);
+  // the newest of a group first, unknown ids ignored, and no "có cả mấy cái này" when the page shows them all
+  const two = build({ seenMoments: ["cuoi", "gone_moment", "party"] })[2];
+  if (two.items.map((m) => m.id).join() !== "party,cuoi" || / này:/.test(two.lead) || !two.lead.includes(" 2 ")) out.push(`two moments: ${two.items.map((m) => m.id)} / ${two.lead}`);
+
+  // damaged saves: nothing odd reaches a page
+  const odd = { hugCount: -3, petCount: NaN, bestScore: null, bestHide: Infinity, seenMoments: [null, 5], dailyAnswers: { "2027-01-01": null, "2027-01-02": { q: ask[0] }, "2027-01-03": { q: 999, text: "lạc" }, "2027-01-04": { q: ask[1], text: "   " } } };
+  const bad = build(odd, [{}, null]);
+  expect("damaged save", bad, "cover numbers");
+  if (bad[1].counts.length !== 1 || bad[1].bests.length) out.push(`damaged save shows ${JSON.stringify(bad[1])}`);
+  expect("damaged save without its days", build({ ...odd, visitDays: "12" }, [{}, null]), "");
+
+  // her words are never cut; a long answer takes the place of others instead
+  const long = "chữ ".repeat(75).trim();
+  const one = build({ dailyAnswers: { "2027-01-20": { q: ask[0], text: long }, "2027-01-25": { q: ask[2], text: long } } })[2];
+  if (one.items.length !== 1 || one.items[0].text !== long) out.push(`a long answer: ${one.items.length} shown, ${one.items[0].text.length} of ${long.length} characters`);
+
+  // Khánh's letter is the last page once it is written, and enough on its own; without a text there is no such page
+  const letter = { id: "letter_year_1", title: "Thư", body: "Chữ của Khánh", sign: "Khánh" };
+  expect("new save, letter written", build({ visitDays: 1 }, [], letter), "cover letter");
+  expect("full save, letter written", build(full, [photo(1)], letter), "cover numbers moments answers photos letter");
+  expect("letter without a text", build({ visitDays: 1 }, [], { ...letter, body: "" }), "");
+
+  // previews ("nhieu" draws its photos, so it is tested in tests/browser.html): the missing letter leaves a marked page
+  const preview = (kind, given, own) => { const p = yearBook.preview(kind, own, withLetter(given)); return yearBook.build(p.state, p.photos, p.data); };
+  expect("preview trong", preview("trong", null), "cover letter");
+  expect("preview it", preview("it", null), "cover numbers moments answers letter");
+  expect("preview of this device", preview(undefined, null, { state: full, photos: [photo(1)] }), "cover numbers moments answers photos letter");
+  if (!/đang chờ thư/.test(preview("trong", null)[1].body)) out.push("the preview does not say that the letter is missing");
+  if (preview("trong", letter)[1].body !== letter.body) out.push("the preview hides the real letter");
+  return out;
+})());
+check("Một năm của hai đứa: the words match the data, only kind questions, nothing saved, paid or sent", (() => {
+  const out = [];
+  const copy = data.yearBook;
+  const [y, m, d] = data.anniversary.split("-");
+  if (copy.cover.dates !== `${d}/${m}/${y} – ${d}/${m}/${Number(y) + 1}`) out.push(`cover dates "${copy.cover.dates}" do not match the anniversary ${data.anniversary}`);
+  const defaults = extractLiteral(app, "const DEFAULT_STATE =");
+  [...copy.numbers.counts, ...copy.numbers.bests].forEach(({ key }) => { if (defaults[key] !== 0) out.push(`${key} is not a counter in DEFAULT_STATE`); });
+  const records = [...app.matchAll(/bestKey: "(\w+)"/g)].map((x) => x[1]).sort().join();
+  if (copy.numbers.bests.map((b) => b.key).sort().join() !== records) out.push(`records: the book has ${copy.numbers.bests.map((b) => b.key)}, the arcade ${records}`);
+  const groups = [...new Set(data.moments.map((x) => x.group))].sort().join();
+  if ([...copy.moments.groups].sort().join() !== groups) out.push(`moment groups: the book has ${copy.moments.groups}, the data ${groups}`);
+  if (new Set(copy.answers.questions).size !== copy.answers.questions.length) out.push("a question is listed twice");
+  copy.answers.questions.forEach((q) => {
+    const text = data.dailyQuestions[q];
+    if (!text) out.push(`question ${q} does not exist`);
+    else if (/mệt|buồn(?! cười)|dỗ| lo |khó chịu|giận/i.test(text)) out.push(`question ${q} can bring back a bad day: ${text}`);
+  });
+  if (copy.letter !== null) {
+    ["id", "title", "body", "sign"].forEach((f) => { if (typeof copy.letter[f] !== "string" || !copy.letter[f].trim()) out.push(`the letter has no ${f}`); });
+    if (data.secretLetters.some((l) => l.id === copy.letter.id)) out.push(`the letter shares its id with ${copy.letter.id}`);
+  }
+  const src = read("js/yearbook.js");
+  if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(src)) out.push("yearbook.js builds HTML from strings (answers and captions are user text)");
+  if (/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/.test(src)) out.push("yearbook.js talks to the network");
+  if (/localStorage|GameState|addRewards|addXP|candy|\bsave\(/.test(src)) out.push("yearbook.js saves or pays something");
+  if (/saveState|addRewards|state\.\w+ =/.test(extractFunction(app, "openYearBook"))) out.push("opening the book saves or pays something");
+  if (!/if \(id === "modalYear"\) YearBook\.stop\(\)/.test(extractFunction(app, "closeModal"))) out.push("closing the book does not stop its picture");
+  if (!/if \(bd\.id === "modalYear"\) return;/.test(app)) out.push("a stray tap beside the book closes it");
+  return out;
+})());
+check("Một năm của hai đứa: Khánh's letter joins the other letters, not listed before the book has opened or its week is over", (() => {
+  const out = [];
+  const letter = { id: "letter_year_1", title: "Thư", body: "Chữ của Khánh", sign: "Khánh" };
+  const lists = ({ phase, opened, read = [], written = letter }) => {
+    const src = ["allLetters", "isLetterUnlocked", "getUnreadUnlockedLetters"].map((fn) => extractFunction(app, fn)).join("; ");
+    // eslint-disable-next-line no-new-func
+    return Function("window", "DATA", "state", `${src}; return { all: allLetters(), unread: getUnreadUnlockedLetters() };`)(
+      { SpecialDays: { firstYear: () => phase } }, { secretLetters: [{ id: "letter_1", unlockLevel: 1 }], yearBook: { letter: written } },
+      { level: 1, yearBookOpened: opened, readLetters: ["letter_1", ...read] });
+  };
+  [["before", false, false], ["open", false, false], ["open", true, true], ["after", false, true], ["after", true, true]].forEach(([phase, opened, want]) => {
+    const { all, unread } = lists({ phase, opened });
+    if (all.includes(letter) !== want || unread.includes(letter) !== want) out.push(`${phase}, book ${opened ? "opened" : "not opened"}: listed ${all.includes(letter)}, unread ${unread.includes(letter)}, want ${want}`);
+  });
+  if (lists({ phase: "open", opened: true, read: [letter.id] }).unread.length) out.push("read in the book, still unread in the list");
+  if (lists({ phase: "after", opened: true, written: null }).all.length !== 1) out.push("a letter that is not written is listed");
+  if ((app.match(/DATA\.secretLetters/g) || []).length !== (extractFunction(app, "allLetters").match(/DATA\.secretLetters/g) || []).length) out.push("app.js lists letters without allLetters()");
+  if (!/page\.kind === "letter" && !preview\) markLetterRead\(page\.id\)/.test(extractFunction(app, "openYearBook"))) out.push("reaching the letter in the book does not mark it read, or a preview does");
+  return out;
+})());
+check("Một năm của hai đứa: opens by itself once, in 11–17/02/2027 only, after the greeting", (() => {
+  const out = [];
+  const win = { GAME_DATA: { anniversary: data.anniversary } };
+  // eslint-disable-next-line no-new-func
+  Function("window", read("js/lunar.js"))(win);
+  const want = { "2026-02-11": "before", "2026-12-25": "before", "2027-01-11": "before", "2027-02-10": "before", "2027-02-11": "open", "2027-02-14": "open",
+    "2027-02-17": "open", "2027-02-18": "after", "2027-03-11": "after", "2028-02-11": "after" };
+  Object.entries(want).forEach(([d, w]) => ["00:00:00", "23:59:59"].forEach((h) => {
+    const got = win.SpecialDays.firstYear(new Date(`${d}T${h}`));
+    if (got !== w) out.push(`firstYear(${d} ${h}) = ${got}, want ${w}`);
+  }));
+  // the real offerYearBook with everything around it stubbed
+  const run = ({ phase = "open", opened = false, hidden = false, welcome = 0, modal = false, showing = "", pages = true }) => {
+    const log = [];
+    const state = { yearBookOpened: opened };
+    const doc = { hidden, querySelector: () => (modal ? {} : null), getElementById: (id) => ({ classList: { contains: () => id !== showing } }) };
+    // eslint-disable-next-line no-new-func
+    Function("window", "document", "state", "pendingWelcomeDays", "setTimeout", "openYearBook", "saveState",
+      `let yearBookHint = false; ${extractFunction(app, "offerYearBook")}; offerYearBook();`)({ SpecialDays: { firstYear: () => phase } }, doc, state, welcome,
+      () => log.push("wait"), () => { log.push("open"); return pages; }, () => log.push(`save ${state.yearBookOpened}`));
+    return log.join(", ");
+  };
+  [["in the week", {}, "open, save true"], ["an ordinary day", { phase: "before" }, ""], ["after the week", { phase: "after" }, ""], ["already opened", { opened: true }, ""],
+    ["nothing to show", { pages: false }, "open"], ["Khánh is talking", { showing: "speechBubble" }, "wait"], ["a toast is up", { showing: "toast" }, "wait"],
+    ["a window or a game is open", { modal: true }, "wait"], ["a welcome-back hug is coming", { welcome: 3 }, "wait"], ["the app is in the background", { hidden: true }, "wait"]]
+    .forEach(([name, given, expected]) => { const got = run(given); if (got !== expected) out.push(`${name}: "${got}", want "${expected}"`); });
+  if (/addRewards|candy/.test(extractFunction(app, "offerYearBook"))) out.push("the book pays");
+  if (extractLiteral(app, "const DEFAULT_STATE =").yearBookOpened !== false) out.push("yearBookOpened is not in DEFAULT_STATE");
+  if (!/whenPhotosRead\(offerYearBook\)/.test(extractFunction(app, "syncClockAndEvents"))) out.push("nothing offers the book when the day changes");
+  if (!/state\.yearBookOpened && window\.SpecialDays\.firstYear\(\) === "open"/.test(extractFunction(app, "renderHUD"))) out.push("the day counter is not limited to that week");
+  if (!/17\/02/.test(data.yearBook.again)) out.push("the hint does not say until when the book can be reopened");
+  return out;
+})());
 check("new-feature achievements are re-checked on paths that pay no rewards", (() => {
   const out = [];
   if (!/if \(newVisit\) checkAchievements\(\)/.test(extractFunction(app, "syncDailyReset"))) out.push("a new visit day does not re-check achievements (visit_7, plant_bloom)");

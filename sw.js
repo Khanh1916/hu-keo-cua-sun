@@ -1,6 +1,6 @@
 // Single source of truth for the cache/asset version.
 // When bumping: change ASSET_VERSION here AND every "?v=" in index.html to the same number.
-const ASSET_VERSION = "156";
+const ASSET_VERSION = "157";
 const CACHE_NAME = `hu-keo-sun-v${ASSET_VERSION}`;
 // Google Fonts (Pixelify Sans + Quicksand) live in their own cache that survives version bumps:
 // the font files never change for a given URL, and without them offline mode falls back to system fonts.
@@ -34,6 +34,7 @@ const CORE_ASSETS = [
   `./js/photos.js${q}`,
   `./js/journey.js${q}`,
   `./js/house.js${q}`,
+  `./js/yearbook.js${q}`,
   `./js/app.js${q}`
 ];
 

@@ -1437,5 +1437,60 @@ Anh yêu em nhiều hơn anh nói.`,
         "Hà Nội với Hải Phòng chung một ông trăng, em nhỉ, nghe gần hơn hẳn."
       ]
     }
+  },
+
+  // "Một năm của hai đứa" (js/yearbook.js): a book for 11/02/2027. The app only has records since 11/2026, so these pages
+  // never speak for the whole year; the first nine months belong to Khánh's letter.
+  yearBook: {
+    cover: {
+      title: "Một năm của hai đứa",
+      dates: "11/02/2026 – 11/02/2027",
+      lead: "Tròn một năm rồi đấy em. Anh gom mấy thứ trong phòng mình vào cuốn sổ này, em lật xem ná.",
+      open: "Mở sổ"
+    },
+    numbers: {
+      title: "Từ ngày có căn phòng này",
+      lead: "Phòng này có từ tháng\u00a011, nên sổ đếm từ hồi ấy:",
+      counts: [
+        { key: "visitDays", label: "ngày em ghé phòng" },
+        { key: "hugCount", label: "cái ôm em dành cho anh" },
+        { key: "petCount", label: "lần Bông được em vuốt" }
+      ],
+      bestTitle: "Kỷ lục em đang giữ",
+      bests: [
+        { key: "bestScore", label: "Hứng Kẹo" },
+        { key: "bestCrossing", label: "Qua Đường" },
+        { key: "bestFlappy", label: "Bông Bay" },
+        { key: "bestNonla", label: "Nón Lá" },
+        { key: "bestMemory", label: "Ghép Cặp" },
+        { key: "bestHide", label: "Trốn Tìm" },
+        { key: "bestBanhMi", label: "Quán Bánh Mì" }
+      ],
+      say: "Hôm nào bận thì thôi, hôm nào em ghé là anh vui rồi."
+    },
+    moments: {
+      title: "Những lúc em bắt gặp",
+      lead: "Em bắt gặp {n} khoảnh khắc trong phòng rồi đấy. Có cả mấy cái này:",
+      leadAll: "Em bắt gặp {n} khoảnh khắc trong phòng rồi đấy:", // every one of them fits on the page
+      groups: ["Bí mật", "Ngoài cửa sổ", "Ngọc sợ ma", "Cử chỉ thân mật", "Hai đứa", "Bé Bông", "Mỗi ngày"], // hardest to find first
+      say: "Cái nào cũng là anh giấu sẵn, chờ em tìm ra đấy."
+    },
+    answers: {
+      title: "Em từng viết",
+      // indexes in dailyQuestions, best ones first. Only questions about the two of them or light ones: a page like this
+      // must never bring back a tired, sad or worried day.
+      questions: [38, 5, 43, 50, 70, 7, 36, 54, 72, 56, 21, 18, 17, 2, 22, 3, 44, 6, 35, 12, 13, 29, 30, 8, 33],
+      say: "Chữ này chỉ nằm trong máy em thôi, anh không đọc được đâu. Câu nào muốn kể thì gửi anh ná."
+    },
+    photos: {
+      title: "Ảnh em treo trên tường",
+      say: "Có tấm nào mới thì treo thêm cho anh với Bông ngắm ná."
+    },
+    // Khánh's letter, the last page: { id: "letter_year_1", title, body, sign }, in his own words only. While it is null
+    // Ngọc sees neither the page nor a letter; once written it also joins her other letters (allLetters in js/app.js).
+    letter: null,
+    letterFoot: "Thư này anh để chung với mấy thư trước, lúc nào muốn đọc lại cũng được.",
+    close: "Gấp sổ lại",
+    again: "📖 Muốn xem lại thì chạm vào dòng đếm ngày ở trên cùng ná, tới hết 17/02."
   }
 };

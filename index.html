@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=156" />
+  <link rel="stylesheet" href="css/style.css?v=157" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -605,28 +605,45 @@
     </div>
   </div>
 
+  <!-- MODAL: the one-year book (js/yearbook.js) -->
+  <div class="modal-backdrop hidden" id="modalYear">
+    <div class="modal-card pixel-box year-book" id="yearBook" role="dialog" aria-modal="true" aria-label="Một năm của hai đứa" tabindex="-1">
+      <div class="year-head">
+        <h2 id="yearTitle"></h2>
+        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalYear">✕</button>
+      </div>
+      <div class="year-page" id="yearPage" aria-live="polite"></div>
+      <div class="year-nav">
+        <button class="pixel-btn btn-cream" id="btnYearPrev" aria-label="Trang trước">◀</button>
+        <span id="yearCount"></span>
+        <button class="pixel-btn btn-pink" id="btnYearNext"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=156"></script>
-  <script defer src="js/lunar.js?v=156"></script>
-  <script defer src="js/weather.js?v=156"></script>
-  <script defer src="js/audio.js?v=156"></script>
-  <script defer src="js/sprites.js?v=156"></script>
-  <script defer src="js/room.js?v=156"></script>
-  <script defer src="js/minigame.js?v=156"></script>
-  <script defer src="js/game_crossing.js?v=156"></script>
-  <script defer src="js/game_flappy.js?v=156"></script>
-  <script defer src="js/game_nonla.js?v=156"></script>
-  <script defer src="js/game_memory.js?v=156"></script>
-  <script defer src="js/game_hide.js?v=156"></script>
-  <script defer src="js/game_banhmi.js?v=156"></script>
-  <script defer src="js/chinese.js?v=156"></script>
-  <script defer src="js/english.js?v=156"></script>
-  <script defer src="js/photos.js?v=156"></script>
-  <script defer src="js/journey.js?v=156"></script>
-  <script defer src="js/house.js?v=156"></script>
-  <script defer src="js/app.js?v=156"></script>
+  <script defer src="js/data.js?v=157"></script>
+  <script defer src="js/lunar.js?v=157"></script>
+  <script defer src="js/weather.js?v=157"></script>
+  <script defer src="js/audio.js?v=157"></script>
+  <script defer src="js/sprites.js?v=157"></script>
+  <script defer src="js/room.js?v=157"></script>
+  <script defer src="js/minigame.js?v=157"></script>
+  <script defer src="js/game_crossing.js?v=157"></script>
+  <script defer src="js/game_flappy.js?v=157"></script>
+  <script defer src="js/game_nonla.js?v=157"></script>
+  <script defer src="js/game_memory.js?v=157"></script>
+  <script defer src="js/game_hide.js?v=157"></script>
+  <script defer src="js/game_banhmi.js?v=157"></script>
+  <script defer src="js/chinese.js?v=157"></script>
+  <script defer src="js/english.js?v=157"></script>
+  <script defer src="js/photos.js?v=157"></script>
+  <script defer src="js/journey.js?v=157"></script>
+  <script defer src="js/house.js?v=157"></script>
+  <script defer src="js/yearbook.js?v=157"></script>
+  <script defer src="js/app.js?v=157"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>
 </html>
