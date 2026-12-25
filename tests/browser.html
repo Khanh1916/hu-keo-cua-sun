@@ -433,11 +433,14 @@
       await sleep(100);
       if (!visible($("modalLetters"))) problems.push("#modalLetters did not open from notice");
       if (!doc.querySelector("#letterList .letter-row.unread")) problems.push("unread letter row not highlighted");
-      const btnL1 = doc.querySelector('#letterList [data-read="letter_1"]');
-      if (!btnL1) problems.push("letter_1 button missing");
-      else click(btnL1);
-      click($("btnBackLetters"));
-      await sleep(80);
+      // read all of them but letter_6 (new letters join over time)
+      const others = () => [...doc.querySelectorAll("#letterList .letter-row.unread [data-read]")].filter((b) => b.dataset.read !== "letter_6");
+      if (!others().some((b) => b.dataset.read === "letter_1")) problems.push("letter_1 button missing");
+      for (let i = 0; i < 20 && others().length; i++) {
+        click(others()[0]);
+        click($("btnBackLetters"));
+        await sleep(40);
+      }
       click(doc.querySelector("#modalLetters [aria-label='Đóng']"));
       await sleep(80);
       if (!visible($("letterNotice"))) problems.push("#letterNotice hid while letter_6 is still unread");
