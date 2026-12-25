@@ -781,7 +781,7 @@ check("Một năm của hai đứa: the words match the data, only kind question
   if (!/if \(bd\.id === "modalYear"\) return;/.test(app)) out.push("a stray tap beside the book closes it");
   return out;
 })());
-check("Một năm của hai đứa: Khánh's letter stays in Thư Bí Mật, not listed before the book has opened or its week is over", (() => {
+check("Một năm của hai đứa: Khánh's letter joins the other letters, not listed before the book has opened or its week is over", (() => {
   const out = [];
   const letter = { id: "letter_year_1", title: "Thư", body: "Chữ của Khánh", sign: "Khánh" };
   const lists = ({ phase, opened, read = [], written = letter }) => {
@@ -795,7 +795,7 @@ check("Một năm của hai đứa: Khánh's letter stays in Thư Bí Mật, not
     const { all, unread } = lists({ phase, opened });
     if (all.includes(letter) !== want || unread.includes(letter) !== want) out.push(`${phase}, book ${opened ? "opened" : "not opened"}: listed ${all.includes(letter)}, unread ${unread.includes(letter)}, want ${want}`);
   });
-  if (lists({ phase: "open", opened: true, read: [letter.id] }).unread.length) out.push("read in the book, still unread in Thư Bí Mật");
+  if (lists({ phase: "open", opened: true, read: [letter.id] }).unread.length) out.push("read in the book, still unread in the list");
   if (lists({ phase: "after", opened: true, written: null }).all.length !== 1) out.push("a letter that is not written is listed");
   if ((app.match(/DATA\.secretLetters/g) || []).length !== (extractFunction(app, "allLetters").match(/DATA\.secretLetters/g) || []).length) out.push("app.js lists letters without allLetters()");
   if (!/page\.kind === "letter" && !preview\) markLetterRead\(page\.id\)/.test(extractFunction(app, "openYearBook"))) out.push("reaching the letter in the book does not mark it read, or a preview does");

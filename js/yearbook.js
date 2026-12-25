@@ -1,6 +1,6 @@
 // "Một năm của hai đứa": the book for 11/02/2027, one year since GAME_DATA.anniversary. A few short pages made only from
 // what this device has already saved, then Khánh's letter. The words live in GAME_DATA.yearBook; app.js decides when the book
-// opens and keeps the letter in Thư Bí Mật afterwards.
+// opens and puts the letter with her other letters afterwards.
 // It never saves, pays or sends anything, and everything Ngọc typed goes in through textContent.
 window.YearBook = (() => {
   "use strict";

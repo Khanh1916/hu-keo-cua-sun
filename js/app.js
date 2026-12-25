@@ -322,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
-  // The one-year book's letter stays in Thư Bí Mật. Before the book has opened it is not listed at all, not even with a 🔒;
+  // The one-year book's letter joins the others. Before the book has opened it is not listed at all, not even with a 🔒;
   // if she never opens the app that week it turns up there afterwards, unread.
   function allLetters() {
     const letter = DATA.yearBook.letter;
