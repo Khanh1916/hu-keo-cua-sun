@@ -194,7 +194,8 @@
     const [title,action,prop,line]=rooms[area];
     const tabs=byId("houseTabs"), controls=byId("houseActions");
     byId("houseTitle").textContent="🏡 "+title;
-    byId("houseLine").textContent=message || `Bông đang ${mood(s)}. ${holiday ? GAME_DATA.specialDays[holiday]?.giftLabel || "" : "Cả nhà làm gì hôm nay nhỉ?"}`;
+    // (a holiday shows its greeting: the gift label looked like a present waiting here, but it is given on opening the app)
+    byId("houseLine").textContent=message || `Bông đang ${mood(s)}. ${GAME_DATA.specialDays[holiday]?.banner || "Cả nhà làm gì hôm nay nhỉ?"}`;
     tabs.replaceChildren();
     rooms.forEach(([name],i)=>button(tabs,name,()=>{area=i; active=false; refresh();},i===area));
     const paddles = byId("rallyControls");
