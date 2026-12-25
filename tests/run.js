@@ -143,6 +143,17 @@ check("page can be pinch-zoomed, game canvases cannot", [
     !/min-width:\s*0/.test(rule(".lang-pill-btn")) && ".lang-pill-btn needs min-width: 0",
     /white-space:\s*nowrap/.test(rule(".fc-counter")) ? null : ".fc-counter must be nowrap (🧩 0/5 broke onto two lines)"]);
 }
+check("small text stays readable: 12 px or more, and never in the pixel font", (() => {
+  const css = read("css/style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const out = [], tiny = [".unread-dot", ".xp-text"]; // a number inside a dot or a bar
+  for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const s = sel.trim(), px = Number((body.match(/font-size:\s*([\d.]+)px/) || [])[1]);
+    if (px < 12 && !tiny.includes(s)) out.push(`${s}: ${px} px`);
+    if (px < 13 && /var\(--font-pixel\)/.test(body)) out.push(`${s}: ${px} px in the pixel font (no Vietnamese accents, 2 and 8 look alike)`);
+  }
+  return out;
+})());
+
 check("short phones: the game picture shrinks so the arrows and the two answers under it stay in view", (() => {
   const rule = (sel) => (css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`)) || [])[1] || "";
   const out = [];

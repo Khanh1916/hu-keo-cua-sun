@@ -3426,7 +3426,7 @@ window.EnglishApp = (() => {
     quizAnswered = false;
     const optText = (opt) => (q.mode === "listen"
       ? `<strong>${opt.word}</strong>`
-      : `<strong>${opt.word}</strong> <em style="font-size: 11.5px; color: #8c7365; font-weight: normal; margin-left: 4px;">${opt.ipa}</em>`);
+      : `<strong>${opt.word}</strong> <em style="font-size: 12px; color: #8c7365; font-weight: normal; margin-left: 4px;">${opt.ipa}</em>`);
 
     container.innerHTML = `
       <div class="chinese-quiz-wrap">
@@ -3847,7 +3847,7 @@ window.EnglishApp = (() => {
         <div class="chinese-empty-starred">
           <div style="font-size: 32px; margin-bottom: 6px;">📖</div>
           <p style="font-weight: 700; color: #5a3825; font-size: 13.5px;">Chưa có từ vựng nào trong mục này</p>
-          <p style="font-size: 11.5px; color: #8c7365; margin: 8px 0;">Em chỉ cần bấm nút <strong>☆ Lưu</strong> ở các bài học để lưu lại ôn luyện nhé!</p>
+          <p style="font-size: 12px; color: #8c7365; margin: 8px 0;">Em chỉ cần bấm nút <strong>☆ Lưu</strong> ở các bài học để lưu lại ôn luyện nhé!</p>
           <button class="btn-empty-action" id="btnGoToDailyEn">🎯 Đến Học 5 Từ Hôm Nay</button>
         </div>
       `;
