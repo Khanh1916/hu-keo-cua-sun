@@ -2,7 +2,7 @@
 window.Journey = (() => {
   "use strict";
   const games = {
-    catch: "Hứng Kẹo", crossing: "Qua Đường", flappy: "Bông Bay", memory: "Lật Thẻ",
+    catch: "Hứng Kẹo", crossing: "Qua Đường", flappy: "Bông Bay", memory: "Ghép Cặp",
     nonla: "Nón Lá", banhmi: "Quán Bánh Mì", hide: "Bông Trốn Tìm"
   };
   const activities = [

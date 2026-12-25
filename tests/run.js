@@ -1031,6 +1031,25 @@ check("every arcade game is wired: meta, best score, pause list, exit list, init
   return out;
 })());
 
+check("one name for each thing: challenges call a game what its card calls it, daily tasks name the real button", (() => {
+  const out = [];
+  const names = extractLiteral(read("js/journey.js"), "const games = ");
+  const metaSrc = app.slice(app.indexOf("const ARCADE_META = {"), app.indexOf("function stopAllGames"));
+  Object.entries(names).forEach(([k, name]) => {
+    const card = (html.match(new RegExp(`data-game="${k}"[\\s\\S]*?class="arcade-name">([^<]+)<`)) || [])[1] || "";
+    const block = (metaSrc.match(new RegExp(`\\n    ${k}: \\{([\\s\\S]*?)\\n    \\}`)) || [])[1] || "";
+    const title = (block.match(/\btitle: "([^"]+)"/) || [])[1] || "";
+    const start = (block.match(/overlayTitle: "([^"]+)"/) || [])[1] || "";
+    if (!card.includes(name)) out.push(`${k}: challenges say "${name}", the card says "${card}"`);
+    if (!title.includes(name)) out.push(`${k}: challenges say "${name}", the game window says "${title}"`);
+    // a start screen may open with a question or a shout instead of the name, never with another name
+    if (!start.includes(name) && !/[?!]/.test(start)) out.push(`${k}: the start screen calls it "${start}"`);
+  });
+  const hug = (html.match(/id="btnHug"[\s\S]*?class="action-name">([^<]+)</) || [])[1] || "";
+  if (!hug || !extractFunction(app, "renderQuestsModal").includes(hug)) out.push(`the hug task does not name its button ("${hug}")`);
+  return out;
+})());
+
 check("Ghép Cặp Kỷ Niệm: pays candy per pair and full victory bonus (not capped at 3)", (() => {
   const vm = require("vm");
   const out = [];

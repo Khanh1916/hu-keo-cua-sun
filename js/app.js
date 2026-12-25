@@ -709,7 +709,7 @@ document.addEventListener("DOMContentLoaded", () => {
         id: "hug",
         icon: "🫂",
         title: "Ôm anh một cái thật chặt",
-        desc: "Bấm nút 'Ôm một cái' ngoài phòng khách để nạp năng lượng",
+        desc: "Bấm nút Ôm anh ngay dưới căn phòng",
         done: q.hugDone
       },
       {
@@ -1746,7 +1746,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     crossing: {
       title: "🚗 Qua Đường Đi Bông!",
-      overlayTitle: "Bông Sang Đường 🐱",
+      overlayTitle: "Qua Đường Đi Bông! 🚗",
       overlayDesc: `Giúp bé Bông nhảy qua đường phố né xe, và nhảy lên <strong>thuyền gỗ</strong> để qua sông an toàn!<br />Né cọc đường, chú ý dấu ! báo xe cứu thương khi trời mưa hoặc nắng. Đủ kẹo thì sao ⭐ +15 điểm!`,
       hint: "Vuốt lên/xuống/trái/phải trên màn hình, dùng nút D-pad bên dưới hoặc phím mũi tên!",
       bestKey: "bestCrossing",
