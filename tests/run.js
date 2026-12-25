@@ -659,8 +659,6 @@ return handleBanhMiRegulars;`)(regState, (xp, c) => { regPaid += c; }, () => { t
   if (!/banhMiCandy: 0/.test(di)) out.push("banhMiCandy missing from DEFAULT_STATE.dailyInteractions (daily reset)");
   if (!/state\.dailyInteractions = \{ \.\.\.freshDefaults\(\)\.dailyInteractions/.test(extractFunction(app, "syncDailyReset")))
     out.push("syncDailyReset must deep-copy dailyInteractions (it holds an array; a shallow copy shares it between days)");
-  if (!/addRewards\(QUEST_XP, QUEST_CANDY\)/.test(app) || !/quest-reward-val[\s\S]{0,120}QUEST_CANDY/.test(app))
-    out.push("daily quests must pay and show QUEST_CANDY (the panel once said +15 while paying +25)");
   return out;
 })());
 check("study candy: one STUDY_CANDY table per module, used by every reward and its text", ["js/chinese.js", "js/english.js"].flatMap((f) => {
@@ -1090,7 +1088,72 @@ check("one name for each thing: challenges call a game what its card calls it, d
     if (!start.includes(name) && !/[?!]/.test(start)) out.push(`${k}: the start screen calls it "${start}"`);
   });
   const hug = (html.match(/id="btnHug"[\s\S]*?class="action-name">([^<]+)</) || [])[1] || "";
-  if (!hug || !extractFunction(app, "renderQuestsModal").includes(hug)) out.push(`the hug task does not name its button ("${hug}")`);
+  if (!hug || !extractFunction(app, "todayGroups").includes(hug)) out.push(`the hug task does not name its button ("${hug}")`);
+  return out;
+})());
+
+check("Hôm nay: one button collects everything that is ready, each reward once, and the list shows what is paid", (() => {
+  const vm = require("vm");
+  const out = [];
+  const st = { dailyQuests: { hugDone: false, feedDone: false, gameDone: false, claimed: false } };
+  const box = { window: {}, console };
+  Object.assign(box.window, { SpecialDays: { localDateKey: () => "2026-12-25" } });
+  box.GameState = { get: () => st, updateTodayChip() {} };
+  vm.createContext(box);
+  vm.runInContext(read("js/journey.js"), box);
+  const J = box.window.Journey;
+  const num = (name) => Number((app.match(new RegExp(`const ${name} = (\\d+);`)) || [])[1]);
+  const [QUEST_XP, QUEST_CANDY] = [num("QUEST_XP"), num("QUEST_CANDY")];
+  let paid = [];
+  let api;
+  try {
+    // eslint-disable-next-line no-new-func
+    api = new Function("state", "Journey", "QUEST_XP", "QUEST_CANDY", "addRewards", `
+const syncDailyReset = () => {}, AudioManager = { playClick() {}, playLevelUp() {} };
+let said = ""; function renderToday(got = "") { said = got; }
+${extractFunction(app, "todayGroups")}
+${extractFunction(app, "claimToday")}
+return { todayGroups, claim: () => { claimToday(); return said; } };`)(st, J, QUEST_XP, QUEST_CANDY, (xp, candy) => paid.push([xp, candy]));
+  } catch (e) {
+    return [`cannot load todayGroups/claimToday (${e.message})`];
+  }
+  const claim = () => { paid = []; const said = api.claim(); return { said, xp: paid.reduce((s, p) => s + p[0], 0), candy: paid.reduce((s, p) => s + p[1], 0) }; };
+  const expect = (label, r, xp, candy) => {
+    if (r.xp !== xp || r.candy !== candy) out.push(`${label}: paid ${r.xp} XP and ${r.candy} candy, want ${xp} and ${candy}`);
+    if (xp && !r.said.includes(`+${xp} XP`)) out.push(`${label}: the message "${r.said}" does not say +${xp} XP`);
+    if (candy && !r.said.includes(`+${candy} 🍬`)) out.push(`${label}: the message "${r.said}" does not say +${candy} 🍬`);
+    if (!xp && !candy && r.said) out.push(`${label}: says "${r.said}" although nothing was paid`);
+  };
+  const [daily] = api.todayGroups();
+  if (!daily.gift.includes(`+${QUEST_CANDY} 🍬`) || !daily.gift.includes(`+${QUEST_XP} XP`)) out.push(`the list says "${daily.gift}", the three tasks pay ${QUEST_CANDY} 🍬 and ${QUEST_XP} XP`);
+  if (/\+\d+ (🍬|XP)/.test(html.slice(html.indexOf('id="modalToday"'), html.indexOf("Chinese HSK Learning")))) out.push("index.html types a reward that only the code knows");
+  st.dailyQuests.hugDone = st.dailyQuests.feedDone = true;
+  expect("two of three tasks", claim(), 0, 0);
+  // the third day of the week comes from today's own claim, so one tap must be enough for both
+  const book = J.calendar(st);
+  book.week.days = ["2026-12-21", "2026-12-22"];
+  book.week.games = ["catch", "hide", "nonla"];
+  st.dailyQuests.gameDone = true;
+  const first = claim();
+  expect("three tasks + the week", first, QUEST_XP, QUEST_CANDY);
+  if (book.trophies.length !== 1 || !first.said.includes(book.trophies[0])) out.push("the week's trophy was not handed over with the same tap");
+  expect("a second tap", claim(), 0, 0);
+  if (book.trophies.length !== 1) out.push("a second tap hung another trophy");
+  [["errand", J.errands[book.today.errand]], ["score goal", J.missions[book.today.game]]].forEach(([, g]) => { book.today.progress[g.key] = g.goal; });
+  expect("the two extras", claim(), 5, 0);
+  book.visits = 14;
+  expect("14 visits", claim(), 0, 20);
+  if (book.gifts !== 2) out.push(`14 visits opened ${book.gifts} gifts, want 2`);
+  for (let week = 0; week < 9; week++) {
+    book.week.claimed = false;
+    claim();
+  }
+  if (J.goals()[1].gift !== "+15 XP") out.push(`after ten weeks the weekly gift is still "${J.goals()[1].gift}"`);
+  book.week.claimed = false;
+  expect("a week with every trophy already hung", claim(), 15, 0);
+  expect("everything taken", claim(), 0, 0);
+  // journey.js only says what is due; app.js pays it in one place
+  if (/candy \+=|addXP|addRewards/.test(read("js/journey.js").replace(/won\.candy \+=/g, ""))) out.push("journey.js pays by itself");
   return out;
 })());
 

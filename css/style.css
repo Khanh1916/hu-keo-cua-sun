@@ -1314,13 +1314,13 @@ body {
 }
 
 /* Shop List */
-.shop-list, .letter-list, .achieve-list, .quest-list {
+.shop-list, .letter-list, .achieve-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.shop-row, .letter-row, .achieve-row, .quest-row {
+.shop-row, .letter-row, .achieve-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1360,136 +1360,81 @@ body {
   line-height: 1.3;
 }
 
-/* Daily Quests */
-.quest-row.done {
-  background: #f4faf4;
+/* 📋 Hôm nay: one list of goals, one button that stays in view */
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.quest-badge {
-  font-size: 11.5px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 99px;
-  border: 1.5px solid var(--ink);
-  white-space: nowrap;
-}
-
-.quest-badge.done {
-  background: #d4edda;
-  color: #155724;
-}
-
-.quest-badge.pending {
-  background: #fff3cd;
-  color: #856404;
-}
-
-.quest-reward-box {
-  margin-top: 14px;
-  padding: 12px 14px;
-  background: #fff0f5;
-  border: 1.5px solid rgba(214, 51, 108, 0.25);
-  border-radius: 14px;
-  box-shadow: 0 3px 8px rgba(214, 51, 108, 0.08);
+.goal-group h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  box-sizing: border-box;
-  width: 100%;
+  gap: 8px;
+  font-size: 14px;
 }
 
-.quest-reward-info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.quest-reward-title {
+.goal-gift {
+  flex: none;
+  padding: 2px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  background: var(--cream-dark);
   font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
-.quest-reward-val {
+.goal-group.ready .goal-gift {
+  background: var(--gold-soft);
+}
+
+.goal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0 4px;
+  border-bottom: 1px dashed var(--cream-dark);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.goal-label small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.goal-count {
+  font-weight: 700;
+}
+
+.goal-row.done {
+  color: var(--ink-soft);
+}
+
+.goal-row.done .goal-count {
+  color: #2b8a3e;
+}
+
+.goal-claim {
+  position: sticky;
+  bottom: -14px; /* the padding of .modal-card */
+  margin: 0 -14px -14px;
+  padding: 8px 14px 14px;
+  background: var(--cream);
+  text-align: center;
   font-size: 13px;
   font-weight: 700;
-  color: #d6336c;
 }
 
-.btn-claim-quests {
-  flex: 0 0 auto;
-  padding: 10px 18px;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 99px;
-  border: none;
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  line-height: 1.2;
-  box-sizing: border-box;
-  letter-spacing: 0.3px;
-  transition: all 0.15s ease;
-  user-select: none;
+.goal-claim p:not(:empty) {
+  margin-bottom: 6px;
 }
 
-.btn-claim-quests.ready {
-  background: linear-gradient(135deg, #ff6b8b 0%, #ff8e53 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(255, 107, 139, 0.35), 0 2px 0 #d93d68;
-}
-
-.btn-claim-quests.ready:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(255, 107, 139, 0.45), 0 2px 0 #d93d68;
-  filter: brightness(1.04);
-}
-
-.btn-claim-quests.ready:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 4px rgba(255, 107, 139, 0.3);
-}
-
-.btn-claim-quests.claimed {
-  background: linear-gradient(135deg, #40c057 0%, #2f9e44 100%);
-  color: #ffffff;
-  box-shadow: 0 3px 8px rgba(47, 158, 68, 0.3), 0 2px 0 #2b8a3e;
-  opacity: 0.95;
-  cursor: default;
-}
-
-.btn-claim-quests.incomplete {
-  background: #f1f3f5;
-  color: #8c7365;
-  border: 1.5px solid rgba(74, 48, 44, 0.15);
-  box-shadow: none;
-  cursor: not-allowed;
-  opacity: 0.8;
-}
-
-@media (max-width: 440px) {
-  .quest-reward-box {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-    gap: 10px;
-    padding: 12px 14px;
-    height: auto;
-  }
-  .quest-reward-info {
-    align-items: center;
-    text-align: center;
-    width: 100%;
-  }
-  .btn-claim-quests {
-    width: 100%;
-    flex: 0 0 auto;
-  }
+.goal-claim button {
+  width: 100%;
+  padding: 9px;
+  font-size: 14px;
 }
 
 /* Secret Letters */
@@ -3472,19 +3417,6 @@ textarea:focus-visible,
   text-align: center;
   font: bold 14px/1.4 sans-serif;
 }
-
-.journal {
-  padding: 12px;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: #fff4d9;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.journal h3 { font-size: 15px; color: #90384e; }
-.journal h3:not(:first-child) { margin-top: 14px; border-top: 1px dashed #b88260; padding-top: 10px; }
-.journal button { margin-top: 6px; min-height: 36px; }
-.journal button:disabled { opacity: .65; cursor: default; }
 
 .game-option { font-weight: 700; font-size: 13px; max-width: 100%; }
 .game-option select {

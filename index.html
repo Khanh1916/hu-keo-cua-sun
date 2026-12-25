@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=154" />
+  <link rel="stylesheet" href="css/style.css?v=155" />
 </head>
 <body>
   <!-- iOS Native Taptic Engine Haptic Bridge (iOS 18+ WebKit Switch Trick) -->
@@ -58,7 +58,7 @@
           </div>
         </div>
 
-        <button class="stat-pill today-chip" id="navQuests"><span aria-hidden="true">📋</span> <span class="chip-word">Hôm nay</span> <span id="todayChipText">0/3</span></button>
+        <button class="stat-pill today-chip" id="navToday"><span aria-hidden="true">📋</span> <span class="chip-word">Hôm nay</span> <span id="todayChipText">0/3</span></button>
 
         <div class="stat-pill candy-pill" title="Hũ kẹo ngọt">
           <span>🍬</span>
@@ -502,22 +502,17 @@
   </div>
 
   <!-- MODAL: Daily Quests -->
-  <div class="modal-backdrop hidden" id="modalQuests">
+  <div class="modal-backdrop hidden" id="modalToday">
     <div class="modal-card pixel-box">
       <div class="modal-header">
-        <h2>📋 Nhiệm Vụ Mỗi Ngày</h2>
-        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalQuests">✕</button>
+        <h2>📋 Hôm Nay</h2>
+        <button class="close-btn pixel-btn" aria-label="Đóng" data-close="modalToday">✕</button>
       </div>
-      <p class="modal-subtitle">Hoàn thành 3 việc nhỏ mỗi ngày cùng nhau để nhận kẹo &amp; điểm thân mật (Làm mới vào 00:00):</p>
-      <div class="quest-list" id="questList"></div>
-      <div class="quest-reward-box" id="questRewardBox">
-        <div class="quest-reward-info">
-          <span class="quest-reward-title">🎁 Thưởng Ngày:</span>
-          <span class="quest-reward-val">+35 🍬 Kẹo &amp; +35 XP</span>
-        </div>
-        <button class="btn-claim-quests" id="btnClaimQuests">Nhận Thưởng</button>
+      <div class="goal-list" id="todayList"></div>
+      <div class="goal-claim">
+        <p id="todayGot" role="status"></p>
+        <button class="pixel-btn btn-pink" id="btnClaimToday">🎁 Nhận quà</button>
       </div>
-      <section id="journey" class="journal"></section>
     </div>
   </div>
 
@@ -609,25 +604,25 @@
   <!-- Toast notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script defer src="js/data.js?v=154"></script>
-  <script defer src="js/lunar.js?v=154"></script>
-  <script defer src="js/weather.js?v=154"></script>
-  <script defer src="js/audio.js?v=154"></script>
-  <script defer src="js/sprites.js?v=154"></script>
-  <script defer src="js/room.js?v=154"></script>
-  <script defer src="js/minigame.js?v=154"></script>
-  <script defer src="js/game_crossing.js?v=154"></script>
-  <script defer src="js/game_flappy.js?v=154"></script>
-  <script defer src="js/game_nonla.js?v=154"></script>
-  <script defer src="js/game_memory.js?v=154"></script>
-  <script defer src="js/game_hide.js?v=154"></script>
-  <script defer src="js/game_banhmi.js?v=154"></script>
-  <script defer src="js/chinese.js?v=154"></script>
-  <script defer src="js/english.js?v=154"></script>
-  <script defer src="js/photos.js?v=154"></script>
-  <script defer src="js/journey.js?v=154"></script>
-  <script defer src="js/house.js?v=154"></script>
-  <script defer src="js/app.js?v=154"></script>
+  <script defer src="js/data.js?v=155"></script>
+  <script defer src="js/lunar.js?v=155"></script>
+  <script defer src="js/weather.js?v=155"></script>
+  <script defer src="js/audio.js?v=155"></script>
+  <script defer src="js/sprites.js?v=155"></script>
+  <script defer src="js/room.js?v=155"></script>
+  <script defer src="js/minigame.js?v=155"></script>
+  <script defer src="js/game_crossing.js?v=155"></script>
+  <script defer src="js/game_flappy.js?v=155"></script>
+  <script defer src="js/game_nonla.js?v=155"></script>
+  <script defer src="js/game_memory.js?v=155"></script>
+  <script defer src="js/game_hide.js?v=155"></script>
+  <script defer src="js/game_banhmi.js?v=155"></script>
+  <script defer src="js/chinese.js?v=155"></script>
+  <script defer src="js/english.js?v=155"></script>
+  <script defer src="js/photos.js?v=155"></script>
+  <script defer src="js/journey.js?v=155"></script>
+  <script defer src="js/house.js?v=155"></script>
+  <script defer src="js/app.js?v=155"></script>
   <div id="saveWarning" role="alert" hidden></div>
 </body>
 </html>

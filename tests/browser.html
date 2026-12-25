@@ -233,7 +233,7 @@
         if (doc.documentElement.scrollWidth > w.innerWidth) problems.push(`${width}×${height}: the page scrolls sideways`);
       }
       frame.style.width = frame.style.height = "";
-      for (const [nav, win] of [["navNotes", "modalNotes"], ["navHome", "modalHouse"], ["navMemories", "modalMemories"], ["btnPlayMiniGame", "modalMiniGame"], ["navQuests", "modalQuests"]]) {
+      for (const [nav, win] of [["navNotes", "modalNotes"], ["navHome", "modalHouse"], ["navMemories", "modalMemories"], ["btnPlayMiniGame", "modalMiniGame"], ["navToday", "modalToday"]]) {
         click($(nav));
         if (!visible($(win))) problems.push(`#${nav} did not open #${win}`);
         for (const tab of $(win).querySelectorAll(".tab-btn")) {
@@ -735,16 +735,26 @@
       const book = J.calendar(state);
       book.visits = 7;
       book.gifts = 0;
-      book.week.days = ["a", "b", "c"];
+      book.week.days = ["a", "b"]; // today's own claim is the third
+      Object.assign(state.dailyQuests, { hugDone: true, feedDone: true, gameDone: true, claimed: false });
+      state.level = 40; // no level-up on the way
+      state.xp = 0;
+      w.GameState.checkAchievements();
       for (const game of Object.keys(J.games)) J.record(game, 80);
       for (let i = 0; i < 3; i++) J.record(J.errands[book.today.errand].key);
       const { candy, xp } = state;
-      J.render();
-      for (let pass = 0; pass < 2; pass++) {
-        for (let i = 0; i < 3; i++) click($("journey").querySelectorAll("button")[i]);
-      }
-      if (state.candy !== candy + 10 || state.xp !== xp + 5 || book.trophies.length !== 1 ||
+      if ($("todayChipText").textContent !== "🎁") return "the chip in the header does not announce the gift";
+      click($("navToday"));
+      // daily, extras and stamps; the week still needs today's claim, which the same tap makes
+      if ($("todayList").querySelectorAll(".goal-group.ready").length !== 3) return "not every finished goal is marked ready";
+      click($("btnClaimToday"));
+      const said = $("todayGot").textContent;
+      click($("btnClaimToday"));
+      if (state.candy !== candy + 45 || state.xp !== xp + 40 || book.trophies.length !== 1 ||
           !book.today.claimed || !book.week.claimed || book.gifts !== 1) return "incorrect payout";
+      if (!said.includes("+45 🍬") || !said.includes("+40 XP") || !said.includes(book.trophies[0])) return `the message is "${said}"`;
+      if (!$("btnClaimToday").disabled || $("todayChipText").textContent !== "✓") return "the button or the chip still offers a gift";
+      click(doc.querySelector('[data-close="modalToday"]'));
     });
 
     await test("all home activities, switches, petting and collections use the shared save", async () => {

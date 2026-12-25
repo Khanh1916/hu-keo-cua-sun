@@ -23,9 +23,11 @@ Năm nút ở cuối màn hình, nút có nhiều phần thì mở một cửa s
 
 ## Thử thách và quà
 
-Nút **📋** ở đầu trang mở nhiệm vụ. Mỗi ngày có thêm một việc nhỏ và một mục tiêu điểm từ 36 lựa chọn. Hoàn thành cả hai rồi nhấn nhận 5 XP. Mục tiêu điểm tính theo một ván.
+Nút **📋 Hôm nay** ở đầu trang mở danh sách việc trong ngày. Khi có quà, nút hiện 🎁. Nút **🎁 Nhận quà** trong cửa sổ đó nhận hết những gì đã xong.
 
-Tuần mới bắt đầu vào thứ Hai. Nhận thưởng nhiệm vụ ngày trong 3 ngày khác nhau và đạt ít nhất 30 điểm ở 3 trò khác nhau để mở một món trang trí. Sau khi có đủ 4 món, phần thưởng tuần là 15 XP. Cứ ghé thăm đủ 7 ngày sẽ được nhận 10 kẹo. Các ngày không cần liên tiếp.
+Ngoài ba việc nhỏ, mỗi ngày có thêm một việc và một mục tiêu điểm từ 36 lựa chọn. Xong cả hai được 5 XP. Mục tiêu điểm tính theo một ván.
+
+Tuần mới bắt đầu vào thứ Hai. Nhận quà ba việc nhỏ trong 3 ngày khác nhau và đạt ít nhất 30 điểm ở 3 trò khác nhau để mở một món trang trí. Sau khi có đủ 4 món, phần thưởng tuần là 15 XP. Cứ ghé thăm đủ 7 ngày sẽ được nhận 10 kẹo. Các ngày không cần liên tiếp.
 
 | Trò chơi | Mẹo |
 | --- | --- |

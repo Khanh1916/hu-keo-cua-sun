@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Daily quests (3 small tasks): one claim per day.
+  // The three small tasks of the day: one claim per day.
   const QUEST_CANDY = 35;
   const QUEST_XP = 35;
 
@@ -165,7 +165,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Study modules report one-off feats (perfect fill-in / listening / tone round, review cleared); pays nothing itself.
     markStudyFeat: (id) => markStudyFeat(id),
     // photos.js calls this after the wall changes (photo count is not in the save)
-    checkAchievements: () => checkAchievements()
+    checkAchievements: () => checkAchievements(),
+    updateTodayChip: () => updateTodayChip()
   };
   // Study modules call window.showToast; it used to be closure-private so their toasts never appeared.
   window.showToast = (msg) => showToast(msg);
@@ -704,107 +705,88 @@ document.addEventListener("DOMContentLoaded", () => {
     updateTodayChip();
   }
 
-  // The "📋" chip in the header: how many of today's three tasks are done, gold while the reward is waiting
-  function updateTodayChip() {
-    const q = state.dailyQuests || {};
-    const done = [q.hugDone, q.feedDone, q.gameDone].filter(Boolean).length;
-    const ready = done === 3 && !q.claimed;
-    const chip = document.getElementById("navQuests");
-    chip.classList.toggle("ready", ready);
-    document.getElementById("todayChipText").textContent = q.claimed ? "✓" : ready ? "🎁" : `${done}/3`;
-    chip.setAttribute("aria-label", `Nhiệm vụ hôm nay: ${q.claimed ? "đã nhận thưởng" : ready ? "xong cả 3 việc, vào nhận thưởng" : `xong ${done} trên 3 việc`}`);
-  }
-
-  function renderQuestsModal() {
-    syncDailyReset();
-    Journey.render();
-    const listEl = document.getElementById("questList");
-    if (!listEl) return;
-    listEl.innerHTML = "";
+  // 📋 "Hôm nay": the three small tasks, then what journey.js adds (extras, the week, visit stamps)
+  function todayGroups() {
     const q = state.dailyQuests;
-
-    const quests = [
-      {
-        id: "hug",
-        icon: "🫂",
-        title: "Ôm anh một cái thật chặt",
-        desc: "Bấm nút Ôm anh ngay dưới căn phòng",
-        done: q.hugDone
-      },
-      {
-        id: "feed",
-        icon: "🍲",
-        title: "Chăm sóc dạ dày & bé mèo",
-        desc: "Đãi anh món ngon Hải Phòng hoặc vuốt ve bé mèo Bông",
-        done: q.feedDone
-      },
-      {
-        id: "game",
-        icon: "🎮",
-        title: "Vui chơi ở Vườn trẻ Kim Đồng",
-        desc: "Chơi 1 ván mini-game đạt từ 50 điểm trở lên",
-        done: q.gameDone
-      }
-    ];
-
-    quests.forEach((item) => {
-      const row = document.createElement("div");
-      row.className = `quest-row ${item.done ? "done" : ""}`;
-      row.innerHTML = `
-        <div class="item-left">
-          <span class="item-emoji">${item.icon}</span>
-          <div class="item-meta">
-            <span class="item-title">${item.title}</span>
-            <span class="item-desc">${item.desc}</span>
-          </div>
-        </div>
-        <span class="quest-badge ${item.done ? "done" : "pending"}">${item.done ? "Đã xong ✓" : "Chưa xong (0/1)"}</span>
-      `;
-      listEl.appendChild(row);
-    });
-
-    const rewardVal = document.querySelector("#questRewardBox .quest-reward-val");
-    if (rewardVal) rewardVal.textContent = `+${QUEST_CANDY} 🍬 Kẹo & +${QUEST_XP} XP`;
-
-    const allDone = q.hugDone && q.feedDone && q.gameDone;
-    const btnClaim = document.getElementById("btnClaimQuests");
-    if (btnClaim) {
-      if (q.claimed) {
-        btnClaim.textContent = "🎉 Đã Nhận Hôm Nay";
-        btnClaim.className = "btn-claim-quests claimed";
-        btnClaim.disabled = true;
-      } else if (allDone) {
-        btnClaim.textContent = "✨ Nhận Thưởng Ngay";
-        btnClaim.className = "btn-claim-quests ready";
-        btnClaim.disabled = false;
-      } else {
-        const count = (q.hugDone ? 1 : 0) + (q.feedDone ? 1 : 0) + (q.gameDone ? 1 : 0);
-        btnClaim.textContent = `Chưa Hoàn Thành (${count}/3)`;
-        btnClaim.className = "btn-claim-quests incomplete";
-        btnClaim.disabled = true;
-      }
-    }
+    const task = (icon, label, done) => ({ icon, label, now: done ? 1 : 0, goal: 1, note: "" });
+    return [{
+      title: "Ba việc nhỏ hôm nay",
+      gift: `+${QUEST_CANDY} 🍬 +${QUEST_XP} XP`,
+      claimed: q.claimed,
+      ready: !q.claimed && q.hugDone && q.feedDone && q.gameDone,
+      rows: [
+        task("🫂", "Ôm anh một cái", q.hugDone),
+        task("🍲", "Cho ăn hoặc vuốt Bông", q.feedDone),
+        task("🎮", "Chơi một ván từ 50 điểm", q.gameDone)
+      ]
+    }, ...Journey.goals()];
   }
 
-  function claimDailyQuests() {
+  // The chip in the header: how many of the three tasks are done, a gold 🎁 while anything can be collected
+  function updateTodayChip() {
+    const groups = todayGroups();
+    const done = groups[0].rows.filter((r) => r.now >= r.goal).length;
+    const ready = groups.some((g) => g.ready);
+    const chip = document.getElementById("navToday");
+    chip.classList.toggle("ready", ready);
+    document.getElementById("todayChipText").textContent = ready ? "🎁" : groups[0].claimed ? "✓" : `${done}/3`;
+    chip.setAttribute("aria-label", `Việc hôm nay: ${ready ? "có quà chờ em nhận" : groups[0].claimed ? "đã nhận quà" : `xong ${done} trên 3 việc`}`);
+  }
+
+  // One list and one button, which collects whatever is ready
+  function renderToday(got = "") {
+    syncDailyReset();
+    const make = (tag, className, text) => {
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = text;
+      return el;
+    };
+    const groups = todayGroups();
+    document.getElementById("todayList").replaceChildren(...groups.map((g) => {
+      const box = make("section", `goal-group${g.ready ? " ready" : ""}`, "");
+      const head = make("h3", "", g.title);
+      head.append(make("span", "goal-gift", g.claimed ? "Đã nhận ✓" : g.gift));
+      box.append(head, ...g.rows.map((r) => {
+        const done = r.now >= r.goal;
+        const row = make("div", `goal-row${done ? " done" : ""}`, "");
+        const label = make("span", "goal-label", r.icon ? `${r.icon} ${r.label}` : r.label);
+        if (r.note) label.append(make("small", "", r.note));
+        row.append(label, make("span", "goal-count", done ? "✓" : `${r.now}/${r.goal}`));
+        return row;
+      }));
+      return box;
+    }));
+    const ready = groups.some((g) => g.ready);
+    const btn = document.getElementById("btnClaimToday");
+    btn.disabled = !ready;
+    btn.textContent = ready ? "🎁 Nhận quà" : groups[0].claimed ? "Hôm nay nhận quà rồi ✓" : "Xong ba việc nhỏ là có quà";
+    document.getElementById("todayGot").textContent = got;
+  }
+
+  function claimToday() {
     syncDailyReset();
     AudioManager.playClick();
-    const q = state.dailyQuests;
-    if (!q || q.claimed) return;
-    const allDone = q.hugDone && q.feedDone && q.gameDone;
-    if (!allDone) {
-      showToast("Hãy hoàn thành đủ cả 3 việc nhỏ trước nhé!");
-      return;
+    const daily = todayGroups()[0].ready;
+    if (daily) {
+      state.dailyQuests.claimed = true;
+      Journey.record("quest"); // one more day towards the week, so before Journey.collect()
     }
-    Journey.record("quest");
-    q.claimed = true;
-    addRewards(QUEST_XP, QUEST_CANDY);
-    saveState();
-    renderHUD();
-    renderQuestsModal();
-    updateTodayChip();
-    AudioManager.playLevelUp();
-    showToast(`🎉 Đã nhận thưởng ngày: +${QUEST_CANDY} 🍬 & +${QUEST_XP} XP!`);
+    const won = Journey.collect();
+    if (daily) {
+      won.xp += QUEST_XP;
+      won.candy += QUEST_CANDY;
+    }
+    const got = [
+      won.candy && `+${won.candy} 🍬`,
+      won.xp && `+${won.xp} XP`,
+      won.trophy && `${won.trophy} treo trong Nhà mình`
+    ].filter(Boolean);
+    if (got.length) {
+      addRewards(won.xp, won.candy);
+      AudioManager.playLevelUp();
+    }
+    renderToday(got.length ? `Em vừa nhận: ${got.join(", ")}` : ""); // nothing: midnight passed with the window open
   }
 
   // Render Food Tray with Daily Free Meals & Candy Sink
@@ -2428,11 +2410,11 @@ document.addEventListener("DOMContentLoaded", () => {
     letterNoticeDismissed = true;
     document.getElementById("letterNotice").classList.add("hidden");
   });
-  document.getElementById("navQuests").addEventListener("click", () => {
-    renderQuestsModal();
-    openModal("modalQuests");
+  document.getElementById("navToday").addEventListener("click", () => {
+    renderToday();
+    openModal("modalToday");
   });
-  document.getElementById("btnClaimQuests").addEventListener("click", claimDailyQuests);
+  document.getElementById("btnClaimToday").addEventListener("click", claimToday);
   document.getElementById("btnSettings").addEventListener("click", () => openModal("modalSettings"));
 
   // Next meeting date (wall calendar + HUD countdown)
@@ -2828,7 +2810,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dateChanged) {
         Journey.calendar(state);
         saveState();
-        if (!document.getElementById("modalQuests").classList.contains("hidden")) renderQuestsModal();
+        if (!document.getElementById("modalToday").classList.contains("hidden")) renderToday();
         const game = ARCADE_META[activeGameKey].mod();
         if (game?.isRunning()) renderRunCandy(game.getCandies ? game.getCandies() : game.getHud().candies);
         checkSpecialDayEvent();

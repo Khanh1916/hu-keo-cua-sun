@@ -5,16 +5,18 @@ window.Journey = (() => {
     catch: "Hứng Kẹo", crossing: "Qua Đường", flappy: "Bông Bay", memory: "Ghép Cặp",
     nonla: "Nón Lá", banhmi: "Quán Bánh Mì", hide: "Bông Trốn Tìm"
   };
+  // named like the buttons that count towards them
   const activities = [
-    ["hug", "Ôm nhau", "lần"], ["pet", "Vuốt ve Bông", "lần"],
-    ["jar", "Đọc lời nhắn", "lần"], ["study", "Hoàn thành bài học", "lần"],
-    ["food", "Đãi cả nhà", "bữa"]
+    ["hug", "Ôm anh", "lần"], ["pet", "Vuốt Bông", "lần"],
+    ["jar", "Mở lọ lời nhắn", "lần"], ["study", "Học xong", "bài"],
+    ["food", "Cho ăn", "bữa"]
   ];
   const missions = Object.keys(games).flatMap(key => [30, 50, 80].map(goal =>
-    ({ key, goal, label: `${games[key]} · ${goal} điểm trong một ván` })));
+    ({ key, goal, label: `${games[key]}: một ván từ ${goal} điểm` })));
   const errands = activities.flatMap(([key, verb, noun]) => [1, 2, 3].map(goal =>
     ({ key, goal, label: `${verb} ${goal} ${noun}` })));
   const trophies = ["🌙 Trăng mật ong", "🎏 Cá gió", "🌻 Hướng dương", "🪁 Diều hồng"];
+  const EXTRA_XP = 5, WEEK_XP = 15, STAMP_DAYS = 7, STAMP_CANDY = 10;
   const dayKey = () => window.SpecialDays.localDateKey();
   // Validate the saved calendar once on import, not on every tap.
   function normalize(book) {
@@ -74,62 +76,52 @@ window.Journey = (() => {
       counts[key] = (counts[key] || 0) + 1;
     }
     if (key === "quest" && !week.days.includes(today.key)) week.days.push(today.key);
+    GameState.updateTodayChip();
   }
-  function render() {
-    const host = document.getElementById("journey");
-    const state = GameState.get();
-    const book = calendar(state);
+  const nextTrophy = book => trophies.find(x => !book.trophies.includes(x)) || "";
+  const stamps = book => book.visits - book.gifts * STAMP_DAYS;
+
+  // What the "Hôm nay" window lists below the three daily tasks. Pays nothing: see collect().
+  function goals() {
+    const book = calendar(GameState.get());
     const { today, week } = book;
-    const goals = [errands[today.errand], missions[today.game]];
-    const progress = g => Math.min(g.goal, today.progress[g.key] || 0);
-    const ready = goals.every(g => progress(g) === g.goal);
-    const weekly = week.games.length >= 3 && week.days.length >= 3;
-    const prize = trophies.find(x => !book.trophies.includes(x));
-    host.replaceChildren();
-    function line(text, tag = "p") {
-      const el = document.createElement(tag);
-      el.textContent = text;
-      host.append(el);
-      return el;
-    }
-    function claim(text, enabled, taken, action) {
-      const button = line(taken ? "Đã nhận ✓" : text, "button");
-      button.className = "pixel-btn btn-cream btn-sm";
-      button.disabled = taken || !enabled;
-      button.onclick = () => {
-        if (today.key !== dayKey() || book !== GameState.get().journey || !button.isConnected) return render();
-        button.disabled = true;
-        action();
-        GameState.save();
-        GameState.renderHUD();
-        render();
-      };
-    }
-    line("🎯 Thử thách thêm hôm nay", "h3");
-    for (const goal of goals) line(`${goal.label} · ${progress(goal)}/${goal.goal}`);
-    claim("Nhận 5 XP", ready, today.claimed, () => {
-      today.claimed = true;
-      GameState.addXP(5);
-    });
-    line("🗓 Tuần này · từ thứ Hai", "h3");
-    line(`Nhận thưởng ngày ${Math.min(week.days.length, 3)}/3 ngày · Đạt 30 điểm ở ${Math.min(week.games.length, 3)}/3 trò`);
-    if (week.games.length) line(week.games.map(k => games[k]).join(" · "));
-    claim(prize ? "Treo " + prize : "Nhận 15 XP", weekly, week.claimed, () => {
-      week.claimed = true;
-      if (prize) {
-        book.trophies.push(prize);
-        remember("Trang trí nhà với " + prize);
-      } else GameState.addXP(15);
-    });
-    line("💌 Dấu chân Bông", "h3");
-    const stamps = book.visits - book.gifts * 7;
-    line(`${Math.min(7, stamps)}/7 ngày ghé thăm · Nghỉ một hôm vẫn giữ dấu.`);
-    claim("Mở quà · 10 🍬", stamps >= 7, false, () => {
-      book.gifts++;
-      state.candy += 10;
-      remember("Mở quà bảy ngày cùng Bông");
-    });
-    GameState.save();
+    const group = (title, gift, claimed, rows) =>
+      ({ title, gift, claimed, rows, ready: !claimed && rows.every(r => r.now >= r.goal) });
+    const row = (label, count, goal, note = "") => ({ label, now: Math.min(goal, count), goal, note });
+    return [
+      group("Làm thêm nếu thích", `+${EXTRA_XP} XP`, today.claimed,
+        [errands[today.errand], missions[today.game]].map(g => row(g.label, today.progress[g.key] || 0, g.goal))),
+      group("Tuần này", nextTrophy(book) || `+${WEEK_XP} XP`, week.claimed, [
+        row("Nhận quà ba việc nhỏ đủ 3 ngày", week.days.length, 3),
+        row("Được 30 điểm ở 3 trò khác nhau", week.games.length, 3, week.games.map(k => games[k]).join(", "))]),
+      group("Dấu chân Bông", `+${STAMP_CANDY} 🍬`, false,
+        [row(`Ghé thăm ${STAMP_DAYS} ngày, nghỉ một hôm vẫn giữ dấu`, stamps(book), STAMP_DAYS)])
+    ];
   }
-  return { normalize, calendar, record, render, remember, games, missions, errands };
+
+  // Marks everything that is ready as taken and says what it is worth; app.js pays it.
+  function collect() {
+    const book = calendar(GameState.get());
+    const [extra, weekly, visits] = goals();
+    const won = { xp: 0, candy: 0, trophy: "" };
+    if (extra.ready) {
+      book.today.claimed = true;
+      won.xp += EXTRA_XP;
+    }
+    if (weekly.ready) {
+      book.week.claimed = true;
+      won.trophy = nextTrophy(book);
+      if (won.trophy) {
+        book.trophies.push(won.trophy);
+        remember("Trang trí nhà với " + won.trophy);
+      } else won.xp += WEEK_XP;
+    }
+    if (visits.ready) remember("Mở quà bảy ngày cùng Bông");
+    while (stamps(book) >= STAMP_DAYS) {
+      book.gifts++;
+      won.candy += STAMP_CANDY;
+    }
+    return won;
+  }
+  return { normalize, calendar, record, goals, collect, remember, games, missions, errands };
 })();
